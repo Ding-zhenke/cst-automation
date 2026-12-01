@@ -1,11 +1,15 @@
 ---
 name: cst-circuit
-description: Configure or run CST Design Studio circuit analysis tasks, including existing static SP, network or transient field-circuit co-simulation, and native HB cross-checks.
+description: Configure or run CST Design Studio static SP, network or transient co-simulation and native HB cross-checks. Reconstruct fixed-carrier fields across pump conditions from CST port fields and ADS HB waves.
 ---
 
 # CST 电路任务与场路联合
 
 完整阅读本入口及当前操作要求的引用章节，按[完整阅读规则](../README.md#完整阅读规则)补读和恢复。
+
+## 固定载波场重构
+
+若交付物是同一 RF 频点在不同泵浦或偏置下的电场图，且三维 EM 保持线性、非线性器件位于 ADS 电路中，按[单端口场基与 HB 入射波](references/fixed-carrier-field.md)逐工况合成。从已存场基和 HB 数据开始；标明缺少的端口、频点或工况，按当前授权补齐所需数据。
 
 ## 选择任务
 

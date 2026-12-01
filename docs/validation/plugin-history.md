@@ -2,6 +2,8 @@
 
 下列条目按当时的发布内容留档。现行规则由[技能索引](../../skills/README.md)维护。
 
+0.3.126 在场路技能增加[固定载波场重构](../../skills/cst-circuit/references/fixed-carrier-field.md)。变更泵浦或电路偏置时，复用线性 EM 的单端口复数场，并按工况交接 ADS HB 入射波。
+
 0.3.125 的结果技能直接使用所属会话导出复数矢量场或三维模型 PNG。网格技能注明 FIT 近区密度的有效设置。运行库分别提供 `model3d-export-v1` 和 `fit-mesh-density-v1`。
 
 0.3.122 将 3 端口及以上 Touchstone v1 写出调整为矩阵行序与每行最多四组参数，

@@ -40,6 +40,7 @@ exit $LASTEXITCODE
 | SDK、许可证、原任务异常、超时或弹窗 | [诊断](cst-diagnostics/SKILL.md) | 核对原 job、工程、PID 与日志，遇到弹窗再查窗口归属。需要接续原任务时进入所属会话。 |
 | 查看或编辑 CST Design Studio 原理图，补连引脚、改元件属性、移动符号或连接 EM 块 | [Design Studio 原理图](cst-schematic/SKILL.md) | 只读时交付请求项；改图后保存并核对位置、连接或属性。 |
 | 配置或运行已有 Design Studio 电路任务，包括静态 SP、瞬态场路联合、CST 原生 HB | [电路任务与场路联合](cst-circuit/SKILL.md) | 仅配置时止于保存和读回。常规 HB 验证用 ADS，启动 CST HB 需明确请求。 |
+| 固定 RF 载波，比较不同泵频、泵幅或偏置下的电场图 | [固定载波场重构](cst-circuit/SKILL.md#固定载波场重构) | 线性三维模型和端口定义相同时复用 CST 单端口复数场，从各工况 ADS HB 结果取入射波。 |
 | 创建、打开或编辑 ADS 原理图，把静态参数复制到 HB 供手调 | [ADS 原理图](keysight-ads-schematic/SKILL.md) | 核对目标 cell、保存值和网表。要求打开窗口时追加桌面 API 章节。 |
 | 配置或运行 ADS DC、SP、HB、原生扫频或优化 | [ADS 电路仿真](keysight-ads-simulation/SKILL.md) | 仅配置时止于控制器和网表核对；运行时核对本次日志、数据集及完整扫描轴。 |
 | 读取已有 ADS `.ds`、提取曲线、生成或打开 `.dds` | [ADS 结果与显示](keysight-ads-results/SKILL.md) | 读数止于已保存的数据；要求原生显示窗口时追加窗口核验。 |
