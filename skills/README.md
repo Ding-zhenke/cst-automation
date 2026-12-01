@@ -26,10 +26,11 @@ exit $LASTEXITCODE
 MCP 为可选兼容层，启用时 `get_capabilities` 列出工具，`get_api_help` 提供相同查询。
 查询不连接 CST；源码具备某方法也不代表运行中的 worker 已支持它。
 
-优先使用已有 API、所属会话和日志或结果文件。导出场数据和三维模型图直接走[结果技能](cst-results/SKILL.md)。需要截取特定原生窗口、读取影响判断且接口缺失的界面信息，或处理程序化诊断无法解决的弹窗时，再使用 Computer Use。集中完成当前阶段的界面操作后返回 API 流程。
+优先使用已有 API、所属会话和日志或结果文件。导出场数据和三维模型图直接走[结果技能](cst-results/SKILL.md)。只需检查当前窗口外观、原理图布局、已显示结果或弹窗时，使用[只读窗口截图](../docs/guides/window-snapshots.md)，查看一次返回的 PNG；不为截图启动 Computer Use、枚举控件树或切换 quiet mode。只有需要打开未显示的对话框、切换页面或操作控件且 API 无法完成时，才使用 Computer Use，集中完成后返回 API 流程。截图是视觉证据，精确参数与数值验收仍从 API 或数据读取。
 
 | 当前请求 | 首选技能 | 何时追加 |
 |---|---|---|
+| 查看当前 CST 窗口、原理图布局或可见弹窗 | [诊断：只读截图](cst-diagnostics/SKILL.md) | 使用已核实 PID/创建时间和 HWND 截一张图；仅在确需导航或控件操作时追加 Computer Use。 |
 | 复评可重构超表面接触、两态幅相、功率或宽带/PB 结论 | [超表面复评](cst-metasurface-review/SKILL.md) | 读取当前问题对应的几何或结果证据；修改工程、启动求解分别进入对应技能。 |
 | 把二极管集总加载换成物理端口，在原理图接回器件并扫结构参数 | [超表面场路联合](cst-metasurface-cosimulation/SKILL.md) | 完整加载 S 矩阵逐工况导出；需要场图时单独核对场基和加载态权重。 |
 | 读取已导出 CSV、Touchstone 或工程里的已有曲线 | [结果读取](cst-results/SKILL.md) | 从已有数据得到请求的数值或曲线；读取活动工程时追加所属会话。 |

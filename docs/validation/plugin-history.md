@@ -2,6 +2,8 @@
 
 下列条目按当时的发布内容留档。现行规则由[技能索引](../../skills/README.md)维护。
 
+0.3.129 汇集本地尚未发布的更新，在0.3.128超表面场路流程基础上加入[只读窗口截图](../guides/window-snapshots.md)的技能入口与证据边界。截图只检查当前可见窗口，保留PID、创建时间、HWND和图像摘要；精确数值仍从API和原始结果读取。
+
 0.3.128 增加[超表面场路联合](../../skills/cst-metasurface-cosimulation/SKILL.md)：器件加载处端口化、同工程DS接回、3D结构逐点更新和完整加载S矩阵导出。运行库支持保存正Run与不可覆盖study快照两种来源；插件包含可导入CST的独立Python SP审计模板。默认路径明确为skill→Python API/所属会话CLI，MCP按需启用。场图仍需对应结构的复场基和加载态复波，未把S矩阵导出声明为自动场重构。
 
 0.3.127 增加[超表面复评](../../skills/cst-metasurface-review/SKILL.md)，按几何、器件、两态幅相、功率闭合与收敛证据分析已有设计。新增[API 发现入口](../guides/api-discovery.md)及 MCP 只读 `get_api_help`，显示实际 Python 签名、会话白名单和当前注册工具；插件仍不自动安装运行库或注册 MCP。运行库保留[旧 CST 2026 兼容修复](../guides/cst2026-compatibility.md)，不覆盖新版单位分流与扫描轴校验。

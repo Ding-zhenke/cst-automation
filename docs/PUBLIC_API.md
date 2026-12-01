@@ -1,5 +1,36 @@
 # cst-automation 与领域包的公共接口
 
+## Read-only visible window snapshots
+
+`cst_solver.window_capture.list_windows(*, pid, expected_creation_time)` lists
+top-level windows of one identified process using Win32 metadata, without a UIA
+control tree. `capture_window(output_path, *, pid, expected_creation_time, hwnd,
+max_size=1600, crop=None)` captures the visible screen rectangle of one explicitly
+selected window and writes a new PNG plus a JSON receipt. Process identity uses
+the exact decimal FILETIME string returned by `cst_solver.host.process_identity`,
+not Unix seconds. Identity and window bounds are checked before and after capture.
+
+The optional `screenshot` extra supplies Pillow. The longest image edge defaults
+to 1600 pixels; `max_size=0` retains native resolution. `crop=(left, top, right,
+bottom)` selects physical pixels relative to the window rectangle before scaling.
+The receipt records identity, screen bounds, clipping, output dimensions and hash.
+Existing output files are not overwritten. Hidden/minimized/DWM-cloaked windows,
+regions outside the virtual desktop bounding rectangle,
+inaccessible desktops and changed identities fail without foregrounding, restoring
+or moving a window. Overlap from other windows may appear in the image: occlusion
+is unknown, and process identity is not proof of pixel provenance.
+Gaps between physical monitors inside the virtual desktop rectangle are not
+verified; the receipt explicitly reports this limit.
+
+CLI: `python -m cst_solver.window_capture list --pid PID
+--expected-creation-time FILETIME`; `capture` additionally requires `--hwnd HWND
+--output ABS.png`, with optional `--max-size N` and `--crop L T R B`.
+Only compact JSON and file paths are returned, never image base64 or a UIA tree.
+There is no CST SDK call, attach, worker upgrade, quiet-mode change, mouse/keyboard
+operation or solver submission. This module is not a session operation or an MCP
+tool. Visual evidence cannot certify hidden settings, numerical results, idle
+state or failure recovery. See [window snapshots](guides/window-snapshots.md).
+
 ## Schematic S-parameter study exports
 
 `CircuitResult(project_path).export_touchstone(destination, *, matrix_paths,
