@@ -38,7 +38,13 @@ class WCSMixin:
 
         恢复 WCS 与全局坐标系对齐，原点和轴向归零。
         """
-        f1 = """WCS.Reset
+        f1 = """With WCS
+     .ActivateWCS "global"
+     .SetNormal "0", "0", "1"
+     .SetUVector "1", "0", "0"
+     .SetOrigin "0", "0", "0"
+     .ActivateWCS "global"
+End With
 """
         self.cst_file.model3d.add_to_history("WCS Reset", f1)
 

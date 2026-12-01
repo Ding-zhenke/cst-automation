@@ -31,7 +31,8 @@ class UnitsMixin:
         :param inductance: str, 电感单位，如 'nH', 'uH', 'H'
         :param capacitance: str, 电容单位，如 'pF', 'uF', 'F'
         """
-        temperature = {'Celsius': 'degC', 'Kelvin': 'K', 'Fahrenheit': 'degF'}.get(temperature, temperature)
+        temperature = {'celsius': 'degC', 'kelvin': 'K', 'fahrenheit': 'degF'}.get(
+            str(temperature).lower(), temperature)
         f1 = f"""With Units
      .SetUnit "Frequency", "{frequency}"
      .SetUnit "Length", "{length}"
@@ -57,13 +58,17 @@ End With"""
         查询当前工程中指定类型的单位
 
         :param unit_type: str, 单位类型
-            'length'/'frequency'/'time'/'temperature'
-        :return: str, 单位字符串
+            length/frequency/time/temperature，或关联 schematic 的电气量；大小写不敏感
+        :return: str, 单位字符串；未知维度或读回失败返回 'unknown'
         """
         try:
-            units = self.cst_file.model3d.Units
-            dimensions = {'length': 'Length', 'frequency': 'Frequency', 'time': 'Time', 'temperature': 'Temperature'}
-            if unit_type in dimensions:
-                return units.GetUnit(dimensions[unit_type])
+            dimension = str(unit_type).lower()
+            if dimension in ('length', 'frequency', 'time', 'temperature'):
+                units = self.cst_file.model3d.Units
+            elif dimension in ('voltage', 'current', 'resistance', 'inductance', 'capacitance'):
+                units = self.cst_file.schematic.Units
+            else:
+                return 'unknown'
+            return units.GetUnit(dimension.capitalize())
         except Exception:
             return 'unknown'

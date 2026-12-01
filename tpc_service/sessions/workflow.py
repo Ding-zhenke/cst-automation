@@ -10,6 +10,7 @@ from .store import alive, read, write, identifier
 
 CAPABILITY = 'parameter-em-hb-v1'
 EM_ONLY_CAPABILITY = 'parameter-em-only-v2'
+STUDY_CAPABILITY = 'circuit-parameter-study-v1'
 READ_CIRCUIT = frozenset(('inspect', 'read_results', 'read_run_parameters', 'read_sp_impedances', 'package', 'stage_postprocessing_template'))
 PARAMETER_SWEEPS = frozenset(('configure_sweep', 'configure_discrete_sweep',
     'add_sweep_parameter_arbitrary_points', 'add_parameter_sweep_sequence', 'add_sweep_parameter_samples'))
@@ -137,6 +138,47 @@ def check_evidence(folder, project):
         reject('artifact_changed', 'Accepted analysis report changed; collect evidence again')
 
 
+def standalone_study_guard(folder, state, project, settings, *, job=None):
+    """Bind one explicit study to an idle unbound owned project's saved inputs.
+
+    This is not a substitute for a bound parameter/EM/HB contract. The native
+    study backend still validates its leaf task, parameter bindings, single
+    self-EM dependency and fresh per-case results before accepting any case.
+    """
+    from cst_automation.circuit_studies import normalize_parameter_study
+    from .job_index import JobIndex
+    try:
+        if (set(settings) - {'operation', 'spec', 'workflow'}
+                or settings.get('workflow', 'circuit') != 'circuit'):
+            raise ValueError('Explicit run_parameter_study/spec settings only')
+        study = normalize_parameter_study(settings.get('spec'))
+        sources = study['task']['results'] + study.get('em', {}).get('results', [])
+        if any(item['run_id'] != 0 for item in sources):
+            raise ValueError('Study execution requires current run 0 and immutable case archives')
+    except (ValueError, TypeError, KeyError) as exc:
+        reject('study_request_invalid', str(exc))
+    if (not project or project.get('tab_closed') or not project.get('saved')
+            or state.get('status') != 'ready' or state.get('uncertain_jobs') or state.get('launch_intent')
+            or any(row['job_id'] != (job or {}).get('job_id') for row in JobIndex.load(folder).active_jobs())):
+        reject('study_idle_required', 'Study requires an idle, saved, registered project with no unresolved jobs')
+    if project.get('workflow') or marker(project['path']).exists():
+        reject('route_unsupported', 'Standalone study cannot bypass a protected workflow or its ownership marker')
+    if state['backend'] == 'cst' and (job is not None or (state.get('worker') and alive(state['worker']))):
+        if STUDY_CAPABILITY not in state.get('worker_capabilities', []):
+            reject('worker_upgrade_required', 'Parameter study requires a compatible owning worker; wait for safe upgrade')
+    try:
+        saved_digest = file_digest(project['path'])
+    except OSError as exc:
+        reject('project_changed', str(exc))
+    if saved_digest != project.get('saved_digest'):
+        reject('project_changed', 'Saved study project changed outside its owning session')
+    expected = {'kind': STUDY_CAPABILITY, 'spec_digest': digest(study),
+                'project_path': str(Path(project['path']).resolve()), 'saved_digest': saved_digest}
+    if job is not None and job.get('workflow_guard') != expected:
+        reject('stale_request', 'Study specification or saved project changed after submission')
+    return expected
+
+
 def preflight(folder, state, operation, params, *, job=None):
     project_for_mode = state['projects'].get(params.get('project_id'))
     bound = project_for_mode.get('workflow') if project_for_mode else None
@@ -151,6 +193,21 @@ def preflight(folder, state, operation, params, *, job=None):
         from .initial_parameters import preflight as initial_preflight
         initial_preflight(folder, state, params, job=job)
         return None
+    if operation == 'circuit' and params.get('settings', {}).get('operation') == 'expose_em_port_references':
+        from cst_automation.circuit_port_references import validate_request, CAPABILITY as REFERENCES_CAPABILITY
+        settings = params['settings']
+        try:
+            if params.get('kind') != 'build' or set(settings) - {'operation', 'workflow', 'block_name', 'expected_pins', 'allow_layout_reset'}:
+                raise ValueError('Port reference exposure is an explicit build operation')
+            if settings.get('workflow', 'circuit') != 'circuit':
+                raise ValueError('Circuit workflow required')
+            validate_request(settings.get('block_name'), expected_pins=settings.get('expected_pins'),
+                             allow_layout_reset=settings.get('allow_layout_reset', False))
+        except (ValueError, TypeError) as exc:
+            reject('request_invalid', str(exc))
+        if state['backend'] == 'cst' and (job is not None or (state.get('worker') and alive(state['worker']))):
+            if REFERENCES_CAPABILITY not in state.get('worker_capabilities', []):
+                reject('worker_upgrade_required', 'EM reference pins require a compatible owning worker')
     from cst_automation.task_disable import is_request, normalize, CAPABILITY as DISABLE_CAPABILITY
     if is_request(operation, params):
         try:
@@ -230,6 +287,10 @@ def preflight(folder, state, operation, params, *, job=None):
             reject('transient_request_invalid', 'Explicit task/results required; MOR reuse and cancellation are unsupported')
     if standalone_transient and workflow:
         reject('route_unsupported', 'Standalone transient cannot bypass an existing protected workflow')
+    standalone_study = (operation == 'circuit' and params.get('kind') == 'study'
+        and params.get('settings', {}).get('operation') == 'run_parameter_study')
+    if standalone_study and not workflow:
+        return standalone_study_guard(folder, state, project, params['settings'], job=job)
     if not workflow:
         if project and marker(project['path']).exists():
             reject('owner_mismatch', 'Protected project has no matching session contract')

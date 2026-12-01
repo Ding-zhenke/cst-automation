@@ -13,6 +13,8 @@ description: Configure or run CST Design Studio static SP, network or transient 
 
 ## 选择任务
 
+- **超表面二极管位置端口化、原理图加载及结构参数扫描**，使用[超表面场路联合](../cst-metasurface-cosimulation/SKILL.md)。固定线性 RLC 两态走静态 SP，不因出现二极管就追加 HB 或瞬态。
+
 - **配置或运行已有电路任务**时，先确定工程、任务名、分析模式与交付物。实际操作使用[所属会话](../cst-sessions/SKILL.md)和[许可宿主、后台启动器](../README.md#执行环境)。通过受支持的原生 API 设置与提交；必要的原生命令依官方文档核实。缺少接口时记录具体缺项，真实阻塞弹窗按[诊断](../cst-diagnostics/SKILL.md)处理。若交付物是原理图、元件位置、引脚或连线，直接使用 [Design Studio 原理图](../cst-schematic/SKILL.md)。
 - **常规 HB 验证和扫频默认用 [ADS](../keysight-ads-simulation/SKILL.md)**。从已验收的 CST EM 导出 Touchstone，保持端口、参考阻抗、偏置、泵浦和探测条件一致；双音有限功率和泵浦小信号分别报告。按[ADS 双音 HB 参考](references/ads-hb.md)处理版本、谱线和日志。
 - **CST Design Studio HB 用于交叉核对或定位差异，须用户明确要求启动 CST HB 后才提交。** 只读已有结果、配置和保存 HB 扫描均在相应授权内完成。只配置时不为验收运行 EM、DC、网格、HB、扫描或 Post 模板。
@@ -23,7 +25,7 @@ description: Configure or run CST Design Studio static SP, network or transient 
 2. 对受管的参数→EM→HB 链，按[工作流契约](../../docs/guides/workflow_enforcement.md)绑定规格。服务在提交与执行时核对当前成功 EM 回执、已接受的数值报告和原生设置。调用方仍须分析原始数据，检查专业条件。多轮任务先恢复[要求与证据清单](../cst-sessions/references/workflow-checkpoint.md)，核对源/负载、矩阵、扫描轴和模板输入，在依赖阶段提交前运行清单检查。
 3. 对使用 `run_checked` 的任务，提交真实任务名、模式、结果树路径与整数 run_id，常规新运行用 `reuse="never"`。对已绑定的静态 SP，使用与实际拓扑和源条件相符的受管入口；带指定 50 Ω 控制链的零偏流程按[静态 SP 执行契约](../../docs/guides/diode_workflow_integration.md#native-zero-bias-sp-gap)核实适用性。用 `inspect_dependencies` 核对依赖路径及摘要，并按任务日志和 schematic 域的 `CircuitResult` 验证本次运行及实际结果。
 4. **启动 CST HB 或父扫描前**完整阅读[HB 放行与首错停止](references/hb-and-postprocessing.md#hb-运行前的放行门槛)。逐块核对 DC 至全部保留混频的实际数据覆盖；拓扑或 EM 输入改变后先验证双向代表工况的工作点、实际入射、匹配与谱线。首个初始化或数值失败即停止后续组，缺有效输入的下游模板跳过。停止或中断后按[3D 与 DS 的空闲边界](../../docs/guides/solver_stop_scope.md)查目标序列及回执。
-5. **评估二极管**时，与 S 参数及性能指标一并交付各管实际 A−K 总电压 VAK(t)、工况与来源。分量、相位、公共源时钟、自动出图及缺项按[逐管电压交付](../cst-device-characterization/references/signals-and-evidence.md#逐管电压交付)核对；当次明确缩小范围按其要求。只分析已有数据时不额外求解。
+5. **评估非线性二极管的实际工作状态**时，与 S 参数及性能指标一并交付各管实际 A−K 总电压 VAK(t)、工况与来源。分量、相位、公共源时钟、自动出图及缺项按[逐管电压交付](../cst-device-characterization/references/signals-and-evidence.md#逐管电压交付)核对。固定线性 RLC 状态的静态 SP 只交付该等效模型的加载响应，不要求为此新增瞬态；只分析已有数据时不额外求解。
 
 ## 按操作读取
 

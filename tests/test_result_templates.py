@@ -50,9 +50,17 @@ def test_unsafe_names_never_create_library(tmp_path, group, name):
 def directory_link(target, link):
     if os.name == 'nt':
         import _winapi
-        _winapi.CreateJunction(str(target), str(link))
+        # CPython's helper adds the NT target prefix itself. Passing an existing
+        # extended prefix can create a dangling junction instead of this fixture.
+        junction_target = str(target)
+        if junction_target.startswith('\\\\?\\UNC\\'):
+            junction_target = '\\\\' + junction_target[8:]
+        elif junction_target.startswith('\\\\?\\'):
+            junction_target = junction_target[4:]
+        _winapi.CreateJunction(junction_target, str(link))
     else:
         link.symlink_to(target, target_is_directory=True)
+    assert link.is_dir() and link.samefile(target), 'Fixture must redirect to the real outside directory'
 
 
 def test_staging_rejects_link_redirecting_group_outside_library(tmp_path):

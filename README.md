@@ -4,6 +4,12 @@
 
 **简体中文** · [English](README.en.md)　|　[动手试一个例子](#用一份-csv-开始) · [接入 Codex](#接入-codex) · [全部技能](skills/README.md)
 
+[AI 查找 API：场景、签名与 MCP 路由](docs/guides/api-discovery.md) · [超表面设计与结果复评](skills/cst-metasurface-review/SKILL.md)
+
+默认由 AI 按技能调用 Python API 或所属会话 CLI，MCP 按需启用。
+[超表面场路联合](skills/cst-metasurface-cosimulation/SKILL.md)覆盖二极管处端口化、原理图加载、
+3D 结构参数逐点更新及完整 S 矩阵导出；场图需另有对应结构的复场基和加载态激励。
+
 如果你有一份 S 参数 CSV，可以直接问「哪些频率满足匹配要求？」。如果你要建一个波导，可以先让 AI 画出两个端口的位置和方向，审过图再写入 CST。下面的例子给出了可以直接发给 Codex 的指令，以及应该收到的图、工程和数据文件。
 
 ## 用一份 CSV 开始
@@ -77,13 +83,13 @@ Codex 可以通过 `Result.export_touchstone_sweep` 交付每个工况的 `run_<
 
 ## 接入 Codex
 
-**在源码仓库内使用。** 在 Windows PowerShell 中克隆仓库、创建虚拟环境并安装依赖，然后用 Codex 打开这个目录。Python 核心库支持 3.9+。下面的命令请使用 **Python 3.10 或更高版本**，它会同时安装绘图与 MCP 依赖，适合从上面的 CSV 例子开始。
+**在源码仓库内使用。** 在 Windows PowerShell 中克隆仓库、创建虚拟环境并安装依赖，然后用 Codex 打开这个目录。Python 核心库支持 3.9+，真实 CST 连接还须匹配本机 SDK。下面安装核心与绘图依赖；需要 MCP 时另加 `mcp` 可选依赖（要求 Python 3.10+）。
 
 ```powershell
 git clone https://github.com/Ding-zhenke/cst-automation.git
 cd cst-automation
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[mcp,plot]"
+.\.venv\Scripts\python.exe -m pip install -e ".[plot]"
 ```
 
 在 Codex 的第一个对话中输入这段话即可开始。

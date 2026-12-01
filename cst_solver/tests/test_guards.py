@@ -119,6 +119,11 @@ class _FakeModel3D:
         self.rebuilds += 1
         self.calls.append(('full_history_rebuild',))
 
+    def RebuildOnParametricChange(self, show_dialog, full_rebuild):
+        self.rebuilds += 1
+        self.calls.append(('RebuildOnParametricChange', show_dialog, full_rebuild))
+        return True
+
     def Rebuild(self):
         self.rebuilds += 1
         self.calls.append(('Rebuild',))
@@ -403,10 +408,24 @@ def test_update_clears_dirty(app):
 
     _quiet(app.update)
     assert app.cst_file.model3d.rebuilds == 1
+    assert ('RebuildOnParametricChange', False, False) in app.cst_file.model3d.calls
+    assert ('full_history_rebuild',) not in app.cst_file.model3d.calls
     assert not get_guard_state(app).param_dirty
 
     _, warns, exc = _catch(app.run)
     assert warns == [] and exc is None
+
+
+def test_failed_parametric_update_keeps_dirty_state(app):
+    _quiet(app.para, 'w', 14)
+    app.cst_file.model3d.solids.append('wg1')
+    _quiet(app.para, 'w', 15)
+    app.cst_file.model3d.RebuildOnParametricChange = lambda *args: False
+
+    with pytest.raises(RuntimeError, match='parameter-only history update failed'):
+        app.update()
+    assert get_guard_state(app).param_dirty
+    assert ('full_history_rebuild',) not in app.cst_file.model3d.calls
 
 
 def test_log_flag_1_does_not_dirty(app):

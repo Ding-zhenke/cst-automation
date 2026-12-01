@@ -11,6 +11,23 @@ from urllib.parse import unquote, urlsplit
 from zipfile import ZIP_DEFLATED, ZipFile
 
 
+# A portable result template is also a Python-package module. Bundle the same
+# source bytes at the skill's runnable-resource path instead of maintaining a
+# second checked-in copy or including the complete runtime in the plugin.
+MAPPED_RESOURCES = {
+    Path("skills/cst-result-templates/scripts/schematic_sp_audit.py"):
+        Path("cst_automation/templates/schematic_sp_audit.py"),
+}
+
+
+def mapped_resources(root, skill_dirs):
+    """Return explicit plugin-target -> canonical-source paths for chosen skills."""
+    chosen = {path.resolve() for path in skill_dirs}
+    return {(root / target).resolve(): (root / source).resolve()
+            for target, source in MAPPED_RESOURCES.items()
+            if (root / target).parents[1].resolve() in chosen}
+
+
 def local_links(markdown):
     """Yield relative inline Markdown links outside fenced examples."""
     for line in re.sub(r"^```[^\n]*\n.*?^```[^\n]*$", "", markdown, flags=re.M | re.S).splitlines():
@@ -22,6 +39,15 @@ def local_links(markdown):
 
 def release_files(root, skill_dirs):
     files = {root / "skills/README.md", root / "docs/guides/codex-plugin.md"}
+    resources = mapped_resources(root, skill_dirs)
+    for destination, source in resources.items():
+        source.relative_to(root)
+        destination.relative_to(root)
+        if not source.is_file():
+            raise ValueError(f"Missing canonical plugin resource: {source.relative_to(root)}")
+        if destination.exists():
+            raise ValueError(f"Mapped plugin resource must not have a second source copy: {destination.relative_to(root)}")
+        files.add(source)
     for directory in skill_dirs:
         files.add(directory / "SKILL.md")
         for pattern in ("LICENSE", "scripts/*.py", "scripts/*.ps1",
@@ -35,6 +61,9 @@ def release_files(root, skill_dirs):
             if not name:
                 continue
             target = (source.parent / name).resolve()
+            # The target exists only in the built plugin. Accept precisely this
+            # declared mapping, not arbitrary non-Markdown repository inputs.
+            target = resources.get(target, target)
             if target in files:
                 continue
             relative = target.relative_to(root)
@@ -73,9 +102,11 @@ def build_plugin(root: Path) -> Path:
     # Explicit inputs keep environments, projects, credentials, and work/ out.
     entries = [(template, ".codex-plugin/plugin.json"), (root / "LICENSE", "LICENSE"),
                (template.parents[1] / "README.md", "README.md")]
+    resource_targets = {source: target for target, source in mapped_resources(root, skill_dirs).items()}
     for source in release_files(root, skill_dirs):
         source.resolve().relative_to(root)
-        entries.append((source, source.relative_to(root).as_posix()))
+        target = resource_targets.get(source, source)
+        entries.append((source, target.relative_to(root).as_posix()))
 
     output_dir = root / "dist"
     output_dir.mkdir(exist_ok=True)

@@ -21,6 +21,65 @@ def test_full_tensor_uses_owned_model_and_invalid_batch_has_no_side_effects():
         dispatch(App(), [{'method': 'new_component', 'args': ['must-not-run']}, invalid])
     assert history == []
 
+
+@pytest.mark.parametrize('arguments', [
+    {'id_val': 1}, {'id_val': 'front'},
+    {'id_val': 'Zmax', 'number_of_modes': 0},
+    {'id_val': 'Zmax', 'number_of_modes': True},
+    {'id_val': 'Zmax', 'number_of_modes': 2.5},
+    {'id_val': 'Zmax', 'label': 'not-supported'},
+    {'id_val': 'Zmax', 'folder': 'not-supported'},
+    {'id_val': 'Zmax', 'reference_plane_distance': float('nan')},
+    {'id_val': 'Zmax', 'reference_plane_distance': float('inf')},
+    {'id_val': 'Zmax', 'reference_plane_distance': True},
+    {'id_val': 'Zmax', 'reference_plane_distance': '"\nEnd With'},
+    {'id_val': 'Zmax', 'reference_plane_distance': 'a+'},
+])
+def test_invalid_floquet_request_rejects_entire_batch_before_history(arguments):
+    from tpc_service.errors import ServiceError
+    from tpc_service.sessions.model_api import dispatch
+    from cst_solver.simulation.ports import PortMixin
+
+    history = []
+    class App(PortMixin):
+        cst_file = SimpleNamespace(model3d=SimpleNamespace(
+            add_to_history=lambda name, text: history.append((name, text))))
+        def new_component(self, name):
+            history.append(('component', name))
+
+    with pytest.raises(ServiceError) as rejected:
+        dispatch(App(), [{'method': 'new_component', 'args': ['must-not-run']},
+                         {'method': 'create_floquet_port', 'kwargs': arguments}])
+    assert rejected.value.code == 'invalid_session_argument'
+    assert history == []
+    with pytest.raises(ValueError):
+        App().create_floquet_port(**arguments)
+    assert history == []
+
+
+def test_floquet_two_faces_use_owned_app_and_preserve_symbolic_reference_plane():
+    from tpc_service.sessions.model_api import dispatch, METHODS
+    from cst_solver.simulation.ports import PortMixin
+    from cst_automation.discovery import describe_api
+
+    history = []
+    class App(PortMixin):
+        cst_file = SimpleNamespace(model3d=SimpleNamespace(
+            add_to_history=lambda name, text: history.append((name, text))))
+
+    result = dispatch(App(), [
+        {'method': 'create_floquet_port', 'args': ['Zmin', 4],
+         'kwargs': {'reference_plane_distance': '-(D+h)/2'}},
+        {'method': 'create_floquet_port', 'args': ['zmax', 2]},
+    ])
+    assert result['python_api_calls'] == 2
+    assert '.Port "Zmin"' in history[0][1]
+    assert '.SetDistanceToReferencePlane "-(D+h)/2"' in history[0][1]
+    assert '.Port "Zmax"' in history[1][1]
+    assert all('.Reset' not in code for _, code in history)
+    assert {'reset_wcs', 'create_polygon_3d', 'create_line', 'create_floquet_port'} <= METHODS
+    assert describe_api('setup.create_floquet_port')['matches'][0]['session_model_api_allowed'] is True
+
 def params(calls):
     return dict(project_id='p', stage_id='s', calls=calls,
         preview_digest=hashlib.sha256(json.dumps(calls,sort_keys=True,ensure_ascii=False).encode()).hexdigest())

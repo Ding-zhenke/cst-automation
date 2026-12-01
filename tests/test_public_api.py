@@ -17,6 +17,8 @@ class Block(importlib.abc.MetaPathFinder):
             raise RuntimeError("forbidden import: " + fullname)
 sys.meta_path.insert(0, Block())
 import cst_solver, tpc_service, cst_mcp, cst_automation
+from cst_automation.discovery import describe_api
+assert describe_api("setup.create_brick")["matches"]
 assert "cst" not in sys.modules
 '''
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, creationflags=hidden_console_flags())

@@ -176,12 +176,14 @@ class CurvesMixin:
         :param name: str, 直线名称
         :param curve: str, 归属曲线组
         """
-        f1 = f"""With Line
+        # CST Line is two-dimensional. Polygon3D preserves both endpoints and
+        # their z expressions without changing the active working coordinates.
+        f1 = f"""With Polygon3D
             .Reset
             .Name "{name}"
             .Curve "{curve}"
-            .Point1 "{x1}", "{y1}", "{z1}"
-            .Point2 "{x2}", "{y2}", "{z2}"
+            .Point "{x1}", "{y1}", "{z1}"
+            .Point "{x2}", "{y2}", "{z2}"
             .Create
         End With
         """

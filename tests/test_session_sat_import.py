@@ -17,7 +17,7 @@ def test_import_sab_dispatches_real_sat_command(tmp_path):
     assert '.TypePECForNewMaterials "True"' in history[0]
 
 
-@pytest.mark.parametrize('filename,tpn', [('', 'True'), ('relative.sab', 'True'), ('missing.sab', 'True'), ('any.sab', 'True"\n.Read'), ('any.sab', True)])
+@pytest.mark.parametrize('filename,tpn', [('', 'True'), ('relative.sab', 'True'), ('missing.sab', 'True'), ('any.sab', 'True"\n.Read'), ('any.sab', 1)])
 def test_import_sat_rejects_invalid_inputs_before_dispatch(tmp_path, filename, tpn):
     if filename.startswith('any'):
         filename = str(tmp_path / filename)

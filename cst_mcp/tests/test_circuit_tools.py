@@ -99,18 +99,24 @@ def test_circuit_stdio_handshake_and_offline_preview(tmp_path):
     import subprocess
     import threading
     import queue
-    # Use the base executable on Windows: the venv redirector may outlive its child
-    # while retaining pipe handles. Each RPC has a deadline; cleanup is bounded.
-    command = getattr(sys, "_base_executable", sys.executable) if os.name == "nt" else sys.executable
-    env = dict(os.environ, CST_AUTOMATION_BACKEND="fake", PYTHONDONTWRITEBYTECODE="1")
+    from pathlib import Path
+    # Keep the tested environment's dependencies: _base_executable bypasses the
+    # venv and may have neither cst_mcp nor the MCP SDK. Close stdin normally so
+    # the server and Windows venv redirector both exit before closing pipe handles.
+    command = sys.executable
+    root = Path(__file__).resolve().parents[2]
+    env = dict(os.environ, CST_AUTOMATION_BACKEND="fake", PYTHONDONTWRITEBYTECODE="1",
+               PYTHONPATH=str(root), PYTHONIOENCODING="utf-8")
     messages = queue.Queue()
-    with (tmp_path / "stdio-stderr.log").open("w", encoding="utf-8") as err:
+    error_path = tmp_path / "stdio-stderr.log"
+    with error_path.open("w", encoding="utf-8") as err:
         proc = subprocess.Popen([command, "-B", "-u", "-m", "cst_mcp", "--enable-circuit", "--workdir", str(tmp_path)],
                                 stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=err, text=True, encoding="utf-8", env=env,
-                                creationflags=hidden_console_flags())
+                                cwd=str(tmp_path), creationflags=hidden_console_flags())
         def receive():
             for line in proc.stdout:
                 messages.put(line)
+            messages.put(None)
         thread = threading.Thread(target=receive, daemon=True)
         thread.start()
         def send(data):
@@ -119,7 +125,10 @@ def test_circuit_stdio_handshake_and_offline_preview(tmp_path):
         def reply(identity):
             while True:
                 try: raw = messages.get(timeout=8)
-                except queue.Empty: pytest.fail("No MCP response before deadline")
+                except queue.Empty:
+                    pytest.fail("No MCP response before deadline: " + error_path.read_text(encoding="utf-8"))
+                if raw is None:
+                    pytest.fail("MCP server closed stdout: " + error_path.read_text(encoding="utf-8"))
                 data = json.loads(raw)
                 if data.get("id") == identity: return data
         try:
@@ -133,14 +142,17 @@ def test_circuit_stdio_handshake_and_offline_preview(tmp_path):
             assert not result.get("isError")
             assert result["structuredContent"]["evidence"] == "offline_preview"
         finally:
-            proc.terminate()
+            try: proc.stdin.close()
+            except OSError: pass
             try: proc.wait(timeout=5)
             except subprocess.TimeoutExpired:
-                proc.kill()
-                proc.wait(timeout=5)
-            proc.stdin.close()
-            proc.stdout.close()
+                proc.terminate()
+                try: proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    proc.kill()
+                    proc.wait(timeout=5)
             thread.join(timeout=1)
+            proc.stdout.close()
 
 
 def test_em_time_settings_tool_queues_build_and_preserves_explicit_settings(circuit_tools):

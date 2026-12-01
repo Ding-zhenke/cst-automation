@@ -25,7 +25,11 @@ def _spec(name: str, description: str, properties: Dict[str, Any],
 
 
 TOOL_SPECS: List[Dict[str, Any]] = [
-    _spec("get_capabilities", "Describe installed CST and available runtime capabilities.", {}),
+    _spec("get_capabilities", "Discover the environment, currently registered tools and optional session/circuit routes without starting CST.", {}),
+    _spec("get_api_help", "Find installed setup, result, circuit, study or session API signatures by name; offline, without starting CST.",
+          {"query": {"type": "string", "minLength": 1},
+           "limit": {"type": "integer", "minimum": 1, "maximum": 25, "default": 10}},
+          ["query"]),
     _spec("open_project", "Register an existing CST project with the task service.",
           {"project_path": {"type": "string"}, "copy": {"type": "boolean", "default": True}},
           ["project_path"], read_only=False),
@@ -100,11 +104,35 @@ def handle_get_capabilities(arguments: Dict[str, Any]) -> Dict[str, Any]:
     from cst_mcp.runtime import describe_runtime
     from cst_solver.environment import diagnose_environment
 
-    return tool_payload({"runtime": describe_runtime(),
+    registered = {spec['name']: spec for spec in TOOL_SPECS}
+    session = registered.get('submit_cst_session_operation')
+    discovery = {
+        'tools': [{'name': spec['name'], 'read_only':
+                   (spec.get('annotations') or {}).get('readOnlyHint') is True}
+                  for spec in TOOL_SPECS],
+        'sessions_registered': session is not None,
+        'circuit_registered': 'inspect_circuit' in registered,
+        'session_operations': (list(session['inputSchema']['properties']['operation']['enum'])
+                               if session else []),
+        'signature_lookup': 'get_api_help',
+        'guide': 'docs/guides/api-discovery.md',
+        'evidence': 'registered interfaces only; check the owning worker before native operations',
+    }
+    return tool_payload({"runtime": describe_runtime(), "api_discovery": discovery,
                          "cst_environment": diagnose_environment(probe=False),
                          "evidence": {"import": "offline-capable",
                                       "readback": "not tested by capability discovery",
                                       "solver": "not tested by capability discovery"}})
+
+
+def handle_get_api_help(arguments: Dict[str, Any]) -> Dict[str, Any]:
+    from cst_automation.discovery import describe_api
+
+    try:
+        return tool_payload({'api': describe_api(arguments.get('query'),
+                                                limit=arguments.get('limit', 10))})
+    except ValueError as exc:
+        raise ToolError('invalid_arguments', str(exc)) from exc
 
 
 def handle_open_project(arguments: Dict[str, Any]) -> Dict[str, Any]:
