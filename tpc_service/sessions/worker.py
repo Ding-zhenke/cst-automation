@@ -292,6 +292,10 @@ def run(folder):
             state['worker_capabilities'].append('circuit-position-v1')
             state['worker_capabilities'].append('circuit-native-position-v1')
             state['worker_capabilities'].append('circuit-task-execution-v1')
+            from .workflow import STUDY_CAPABILITY
+            state['worker_capabilities'].append(STUDY_CAPABILITY)
+            from cst_automation.circuit_port_references import CAPABILITY as REFERENCES_CAPABILITY
+            state['worker_capabilities'].append(REFERENCES_CAPABILITY)
             state['worker_capabilities'].append('builtin-result-template-v1')
             state['worker_capabilities'].append('sp-impedance-read-v1')
             state['worker_capabilities'].append('circuit-source-property-readback-v1')

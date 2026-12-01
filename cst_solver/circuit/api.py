@@ -53,6 +53,18 @@ class CircuitAPI:
             raise CircuitError("circuit_topology_invalid", "Block pins unavailable", block_name=block_name)
         return block["pins"]
 
+    def expose_em_port_references(self, block_name, *, expected_pins, allow_layout_reset=False):
+        """Expose self-EM reference terminals before wiring; caller owns saving.
+
+        expected_pins is the current ordered list of native pin_name values.
+        Enabling resets custom pin names/layout and requires allow_layout_reset.
+        This does not infer a 3D port/mode/polarity map or run a solver.
+        """
+        from .port_references import expose_em_port_references
+        self._spec = None
+        return expose_em_port_references(self, block_name, expected_pins=expected_pins,
+                                         allow_layout_reset=allow_layout_reset)
+
     def apply(self, spec, *, conflict="error"):
         if conflict != "error":
             raise CircuitError("circuit_spec_invalid", "Only conflict='error' is supported")

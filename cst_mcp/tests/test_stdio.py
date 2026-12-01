@@ -55,12 +55,17 @@ sys.meta_path.insert(0, BlockCST())
                     assert initialized.serverInfo.name == 'cst-automation-mcp'
                     listed = await session.list_tools()
                     by_name = {tool.name: tool for tool in listed.tools}
-                    assert len(by_name) == 9
+                    assert len(by_name) == 10
+                    assert by_name['get_api_help'].annotations.readOnlyHint is True
                     assert by_name['run_simulation'].annotations.readOnlyHint is False
                     caps = await session.call_tool('get_capabilities', {})
                     assert not caps.isError
                     assert caps.structuredContent['runtime']['backend'] == 'fake'
                     assert caps.structuredContent['cst_environment']['status'] == 'unavailable'
+                    help_result = await session.call_tool('get_api_help', {'query': 'Result.get_run_ids'})
+                    assert not help_result.isError
+                    assert help_result.structuredContent['api']['matches'][0]['name'] == 'Result.get_run_ids'
+                    assert not workdir.exists()  # Discovery must not construct a service or worker.
                     for name, args, code in (
                         ('not_registered', {}, 'unknown_tool'),
                         ('get_job_status', {}, 'invalid_arguments'),

@@ -346,16 +346,18 @@ End With"""
         """
         配置参数扫描（简单版）
 
-        :param sequence: str, 扫描序列定义
+        :param sequence: str, 要启用的已有扫描序列名；空字符串保留原选择
         :param start: bool, 是否立即启动扫描
         """
-        start_cmd = '.Start' if start else ''
-        f1 = f"""With ParameterSweep
-     .Reset
-     .SetSequence "{sequence}"
-     {start_cmd}
-End With"""
-        self.cst_file.model3d.add_to_history("ParameterSweep", f1)
+        if sequence != '':
+            from .sweep import validate_sequence_name
+            validate_sequence_name(sequence)
+            f1 = f'''With ParameterSweep
+     .EnableSequence "{sequence}", "True"
+End With'''
+            self.cst_file.model3d.add_to_history("ParameterSweep", f1)
+        if start:
+            self.start_parameter_sweep()
 
     # ================================================================
     # ParameterSweep 增强版（参考 py4cst-ccly）
@@ -409,10 +411,8 @@ End With"""
         self.cst_file.model3d.add_to_history('Discrete parameter sweep', code)
 
     def start_parameter_sweep(self):
-        """启动参数扫描"""
-        f1 = """ParameterSweep.Start
-"""
-        self.cst_file.model3d.add_to_history("ParamSweep Start", f1)
+        """原生启动扫描；不放入 History 事务，避免嵌套宏上下文错误。"""
+        self.cst_file.model3d.ParameterSweep.Start()
 
     def configure_optimizer(self, goal='', max_iterations='100'):
         """

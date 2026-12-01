@@ -21,6 +21,15 @@ def test_scaled_import(tmp_path,tpn):
     assert '.TypePECForNewMaterials "False"' in h[0][1]
 
 
+@pytest.mark.parametrize('tpn', [True, 'True'])
+def test_pec_material_option_matches_public_api(tmp_path, tpn):
+    p = tmp_path / 'source.sat'
+    p.write_text('test')
+    a, h = sink()
+    dispatch(a, [{'method': 'import_sat', 'args': [str(p)], 'kwargs': {'tpn': tpn}}])
+    assert '.TypePECForNewMaterials "True"' in h[0][1]
+
+
 def test_old_defaults():
     a,h=sink();a.import_sat('source.sat')
     assert '.ScaleToUnit "0"' in h[0][1]

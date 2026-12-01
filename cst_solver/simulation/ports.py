@@ -8,6 +8,34 @@ CST 端口设置 Mixin 模块
 """
 
 import warnings
+import math
+from numbers import Integral, Real
+
+
+def floquet_port_command(id_val, number_of_modes=2, label='', folder='', *,
+                         reference_plane_distance=0):
+    """Validate a Floquet request offline and return its face and history text."""
+    from cst_solver.expressions import validate_expression
+
+    if not isinstance(id_val, str) or id_val.lower() not in ('zmin', 'zmax'):
+        raise ValueError("Floquet port must be 'Zmin' or 'Zmax', not a numeric port ID")
+    if isinstance(number_of_modes, bool) or not isinstance(number_of_modes, Integral) or number_of_modes < 1:
+        raise ValueError('number_of_modes must be a positive integer')
+    if label or folder:
+        raise ValueError('Floquet ports do not support label/folder; leave them empty')
+    if isinstance(reference_plane_distance, str):
+        validate_expression(reference_plane_distance)
+    elif (isinstance(reference_plane_distance, bool)
+          or not isinstance(reference_plane_distance, Real)
+          or not math.isfinite(reference_plane_distance)):
+        raise ValueError('reference_plane_distance must be finite or a CST expression')
+    port = id_val.capitalize()
+    code = f'''With FloquetPort
+     .Port "{port}"
+     .SetNumberOfModesConsidered "{number_of_modes}"
+     .SetDistanceToReferencePlane "{reference_plane_distance}"
+End With'''
+    return port, code
 
 #: ``Port.Orientation`` 的**合法值全集** —— CST 的位置枚举
 #: （官方 VBA 帮助：Port Object → Orientation，"the direction of the excitation"）。
@@ -474,27 +502,23 @@ End With
     # ================================================================
 
     def create_floquet_port(self, id_val, number_of_modes=2,
-                            label='', folder=''):
+                            label='', folder='', *, reference_plane_distance=0):
         """
-        创建 Floquet 端口（周期性端口）
-        适用于周期结构、频率选择表面 (FSS)、超表面等场景
+        配置周期结构的 Zmin 或 Zmax Floquet 端口。
 
-        :param id_val: int/str, 端口编号
+        CST由unit-cell与Z面开放边界形成端口；此方法不修改边界、不重置
+        另一端口或全局模式排序。必须先配置周期边界。
+
+        :param id_val: str, 'Zmin'/'Zmax'（不接受歧义的数字端口编号）
         :param number_of_modes: int, 模式数量，默认 2（TE0,0 + TM0,0）
-        :param label: str, 端口标签
-        :param folder: str, 端口归属文件夹
+        :param label: str, 兼容保留参数；CST Floquet不支持，必须为空
+        :param folder: str, 兼容保留参数；CST Floquet不支持，必须为空
+        :param reference_plane_distance: float/str, 去嵌参考面距离或CST表达式
         """
-        f1 = f"""With FloquetPort
-     .Reset
-     .PortNumber "{id_val}"
-     .Label "{label}"
-     .Folder "{folder}"
-     .NumberOfModes "{number_of_modes}"
-     .Distance "0"
-     .Create
-End With"""
+        port, f1 = floquet_port_command(id_val, number_of_modes, label, folder,
+                                        reference_plane_distance=reference_plane_distance)
         self.cst_file.model3d.add_to_history(
-            f"FloquetPort: {id_val}", f1)
+            f"FloquetPort: {port}", f1)
 
     def create_cable_port(self, id_val, label='', impedance=50):
         """

@@ -1,3 +1,64 @@
+## 2026-12-01 Metasurface circuit studies and schematic S exports
+
+Added saved schematic full-matrix Touchstone exports and immutable study-case
+exports, self-EM reference-pin configuration, guarded owned-session study
+admission, a standalone Python SP audit template and a metasurface co-simulation
+skill. Python API / owning CLI is the default; MCP remains optional.
+
+- Development-tree offline suite: **3020 passed, 2 deselected, 9 warnings**
+  (339.60 s). No GUI or cst_live tests were selected.
+- Owned studies/reference-pin focused regression: **125 passed**. Isolated
+  publication-tree export, template, packaging, discovery and route regression:
+  **135 passed**. The publication snapshot excludes unrelated concurrent work.
+- Tests cover complete matrices, positive native Run coverage, archived Run 0
+  snapshots without reopening CST, parameter/case provenance, partial exports,
+  reference-impedance conflicts, atomic publication, old-worker rejection,
+  workflow protection and partial reference-pin writes without retry.
+- No CST instance, production project or solver was started for this change.
+  Native API commands and template callbacks were checked against installed
+  CST 2026 documentation; Python tests use fake objects. A real periodic
+  Floquet/internal-port sweep and loaded-field reconstruction remain unvalidated.
+- The fixed-topology self-EM study currently recomputes EM for each point. It
+  does not claim geometry-level EM cache reuse. Touchstone output requires an
+  already matching common positive real wave-reference impedance.
+
+Local receipts and logs are under `work/20261201_metasurface_cosim`; private
+simulation projects and historical queues are not included in the release.
+
+
+## 2026-12-01 Local API, skill and MCP maintenance
+
+Updated from upstream `cedd71f`, retaining local CST compatibility fixes. Added
+offline signature discovery, current MCP registry reporting, a guarded Floquet
+session route and a metasurface-review skill. SAT/SAB session preflight now
+accepts the same boolean/string material option as its public Python API.
+
+- Python 3.12 / MCP SDK 1.30.0: full offline suite after the production fixes
+  returned **2885 passed, 2 failed, 2 deselected**. The remaining failures were
+  an obsolete boolean-rejection test and a Windows junction fixture that
+  prepended the NT target prefix twice when pytest used extended paths.
+  Both fixtures were corrected without changing production behavior; all
+  **29 tests** in their three affected modules then passed. This is combined
+  full-suite and targeted evidence, not a claimed single zero-failure full run.
+- The earlier full run (2860 passed / 23 failed) is retained. Four archive
+  failures were Windows path-length issues, reproduced successfully using an
+  extended temporary path in the same isolated audit directory. Existing
+  guards/geometry tests were updated to use the current native update method
+  and actual WARNING classification; INFO remains saved but unverified.
+- Fresh wheel in an independent virtual environment, with source PYTHONPATH
+  removed: offline imports, real MCP stdio handshake, 10-tool discovery,
+  `get_api_help` and structured errors passed. Wheel and sdist builds passed.
+- Plugin 0.3.127: 22 skills / 132 packaged files; ZIP, local marketplace,
+  isolated profile and desktop profile were byte-identical. Unrelated host
+  configuration was unchanged. No global MCP registration was added.
+- CST 2026 SDK import probe passed with the explicitly selected installation
+  and matching cp312 ABI. This is import evidence only: no CST project was
+  opened, no solver started and no device performance revalidated.
+
+Local logs, initial failures, source preservation, installation receipts and
+private design provenance remain under `work/20261201_library_skill_audit`.
+The plugin and this record carry no private simulation data.
+
 ## 2026-11-26 CST 2026 所属会话场与结构图导出
 
 独立会话打开已保存时域计算的冻结副本，通过 `capture_model_view_png` 导出了可见三维实体和坐标网格的 PNG。`export_complex_field_ascii` 和手工导出使用同一电场树项和采样步长，两份 ASCII 文件的 SHA-256 相同。校验覆盖文件中的全部坐标及 Ex、Ey、Ez 实部和虚部。此次复核基于已有结果，无新增求解。

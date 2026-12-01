@@ -74,6 +74,10 @@ def test_first_native_call_guidance_at_each_skill_entry():
 def test_plugin_is_self_contained_and_preserves_skills(tmp_path):
     for directory in ("skills", "docs", "plugins"):
         shutil.copytree(ROOT / directory, tmp_path / directory)
+    for canonical in builder.MAPPED_RESOURCES.values():
+        destination = tmp_path / canonical
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(ROOT / canonical, destination)
     shutil.copyfile(ROOT / "LICENSE", tmp_path / "LICENSE")
     # Unrelated local files must never enter a plugin release.
     (tmp_path / ".env").write_text("PRIVATE=example", encoding="utf-8")
@@ -94,6 +98,10 @@ def test_plugin_is_self_contained_and_preserves_skills(tmp_path):
         assert manifest["skills"] == "./skills/"
         assert bundle.read('skills/README.md') == before['skills/README.md']
         assert "mcpServers" not in manifest
+        for target, canonical in builder.MAPPED_RESOURCES.items():
+            assert bundle.read(target.as_posix()) == (ROOT / canonical).read_bytes()
+            assert canonical.as_posix() not in names
+        assert "cst_automation/templates/prepare.py" not in names
         entries = sorted(n for n in names if n.startswith("skills/") and n.endswith("/SKILL.md"))
         assert set(entries) == {p for p in before if p.endswith("/SKILL.md")}
         assert {"README.md", "skills/keysight-ads-simulation/LICENSE",
@@ -142,4 +150,24 @@ def test_link_to_repository_private_file_refuses_build(tmp_path):
     guide.parent.mkdir(parents=True)
     guide.touch()
     with pytest.raises(ValueError, match="outside plugin inputs"):
+        builder.release_files(tmp_path, [skill])
+
+
+def test_mapped_template_link_resolves_without_a_duplicate_source(tmp_path):
+    skill = tmp_path / "skills/cst-result-templates"
+    skill.mkdir(parents=True)
+    (skill / "SKILL.md").write_text("[Python template](scripts/schematic_sp_audit.py)", encoding="utf-8")
+    (tmp_path / "skills/README.md").touch()
+    guide = tmp_path / "docs/guides/codex-plugin.md"
+    guide.parent.mkdir(parents=True)
+    guide.touch()
+    canonical = tmp_path / next(iter(builder.MAPPED_RESOURCES.values()))
+    canonical.parent.mkdir(parents=True)
+    canonical.write_text("# canonical template\n", encoding="utf-8")
+    assert canonical in builder.release_files(tmp_path, [skill])
+    target = tmp_path / next(iter(builder.MAPPED_RESOURCES))
+    assert not target.exists()
+    target.parent.mkdir(parents=True)
+    target.write_text("# stale duplicate\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="second source copy"):
         builder.release_files(tmp_path, [skill])

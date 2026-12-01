@@ -21,10 +21,17 @@ exit $LASTEXITCODE
 
 ## 任务入口
 
+不确定某个操作的函数名、参数或 MCP 路由时，查[API 快速发现](../docs/guides/api-discovery.md)：
+默认 `cst_automation.discovery.describe_api` 查询安装库真实签名；实际操作用 Python API 或所属会话 CLI。
+MCP 为可选兼容层，启用时 `get_capabilities` 列出工具，`get_api_help` 提供相同查询。
+查询不连接 CST；源码具备某方法也不代表运行中的 worker 已支持它。
+
 优先使用已有 API、所属会话和日志或结果文件。导出场数据和三维模型图直接走[结果技能](cst-results/SKILL.md)。需要截取特定原生窗口、读取影响判断且接口缺失的界面信息，或处理程序化诊断无法解决的弹窗时，再使用 Computer Use。集中完成当前阶段的界面操作后返回 API 流程。
 
 | 当前请求 | 首选技能 | 何时追加 |
 |---|---|---|
+| 复评可重构超表面接触、两态幅相、功率或宽带/PB 结论 | [超表面复评](cst-metasurface-review/SKILL.md) | 读取当前问题对应的几何或结果证据；修改工程、启动求解分别进入对应技能。 |
+| 把二极管集总加载换成物理端口，在原理图接回器件并扫结构参数 | [超表面场路联合](cst-metasurface-cosimulation/SKILL.md) | 完整加载 S 矩阵逐工况导出；需要场图时单独核对场基和加载态权重。 |
 | 读取已导出 CSV、Touchstone 或工程里的已有曲线 | [结果读取](cst-results/SKILL.md) | 从已有数据得到请求的数值或曲线；读取活动工程时追加所属会话。 |
 | 把已保存的 EM 扫参逐点导出为 Touchstone | [结果导出](cst-results/SKILL.md) | 交付各正 Run ID 的文件和参数清单，核对端口、频率轴及复数矩阵。 |
 | 给 3D 工程或 Design Studio Post 任务添加内置 Result Template，例如自动 Touchstone Export | [结果模板配置](cst-result-templates/SKILL.md) | 按目标选 3D 或 DS 设置；仅配置时止于模板保存重开的回执。 |
@@ -47,7 +54,7 @@ exit $LASTEXITCODE
 | ADS LineCalc、物理版图、Momentum/RFPro、DRC、Gerber/Drill | [ADS 版图与制造](keysight-ads-layout/SKILL.md) | 按尺寸、版图、EM 配置或求解、制造文件选择相应章节。 |
 | ADS 启动异常、许可错误、`fopen(NULL)`、Get Started 弹窗或 exit hangs | [ADS 故障诊断](keysight-ads-simulation/references/troubleshooting.md) | 按现象读取对应诊断章节；使用 Agent Bridge 时查[桥接说明](keysight-ads-simulation/references/ads-agent-bridge.md)。 |
 | 二极管建模、接口、极性、偏置 | [二极管加载](cst-diode-loading/SKILL.md) | 做性能评估时追加表征。 |
-| 工况、指标、逐管电压或性能结论 | [器件表征](cst-device-characterization/SKILL.md) | 二极管评估交付实际 VAK(t)、相应指标和来源。 |
+| 工况、指标、逐管电压或性能结论 | [器件表征](cst-device-characterization/SKILL.md) | 非线性驱动或工作点评估交付实际 VAK(t)；固定 RLC 两态按超表面复评限定结论。 |
 | 几何预览与科研图 | [绘图](cst-figures/SKILL.md) | 使用实际参数和结果；输出图片本身不授权工程变更。 |
 | 单管同工程静态 SP，或将指定工况的已加载两端口矩阵导出为 S2P | [单管静态 SP 与 Touchstone](cst-single-diode-static-sp/SKILL.md) | 按配置、运行、读取已有 SP 或验证自动导出选择章节。 |
 | 隔离器 CST EM、同工程零偏静态 SP 与泵浦 ADS HB 的交接或候选迭代 | [隔离器流程](diode-isolator-design-workflow/SKILL.md) | 进入当前阶段时核对候选身份及上游证据。 |

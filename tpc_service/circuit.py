@@ -51,6 +51,7 @@ def register_circuit_handlers(service, *, replace=False, app_factory=None, autho
                "solve": {"run_task", "run_network_transient"}, "study": {"parameter_sequence", "run_parameter_study"}}
 
     allowed['build'].add('add_builtin_result_template')
+    allowed['build'].add('expose_em_port_references')
 
     def handle(*, project, params, job, backend):
         app = None
@@ -58,6 +59,15 @@ def register_circuit_handlers(service, *, replace=False, app_factory=None, autho
             operation = params.get("operation")
             if operation not in allowed.get(job["kind"], set()):
                 raise CircuitError("circuit_spec_invalid", "Unknown kind/operation combination")
+            if operation == 'expose_em_port_references':
+                if not borrowed_project or set(params) - {'operation', 'workflow', 'block_name', 'expected_pins', 'allow_layout_reset'}:
+                    raise CircuitError('circuit_spec_invalid', 'Port references require the owning session and explicit settings')
+                from cst_automation.circuit_port_references import validate_request
+                try:
+                    validate_request(params.get('block_name'), expected_pins=params.get('expected_pins'),
+                                     allow_layout_reset=params.get('allow_layout_reset', False))
+                except ValueError as exc:
+                    raise CircuitError('circuit_spec_invalid', str(exc)) from exc
             if operation == 'disable_tasks':
                 from cst_automation.task_disable import normalize
                 normalize(params)
@@ -235,9 +245,12 @@ def register_circuit_handlers(service, *, replace=False, app_factory=None, autho
                     expected_registration_sha256=params.get('expected_registration_sha256'))
                 return ok_result(saved=report['saved'], result_summary=report,
                     artifacts=[artifact(str(path), kind='project'), artifact(report['audit_path'], kind='registration_audit')])
-            if operation in ("configure_task_execution", "set_position", "disable_tasks", "configure", 'configure_transient_task', 'configure_steady_state_task', 'configure_em_time_settings', 'configure_task_ports', 'configure_nonlinear_model'):
+            if operation in ("expose_em_port_references", "configure_task_execution", "set_position", "disable_tasks", "configure", 'configure_transient_task', 'configure_steady_state_task', 'configure_em_time_settings', 'configure_task_ports', 'configure_nonlinear_model'):
                 try:
-                    if operation == 'configure_task_execution':
+                    if operation == 'expose_em_port_references':
+                        report = api.expose_em_port_references(params['block_name'], expected_pins=params['expected_pins'],
+                            allow_layout_reset=params.get('allow_layout_reset', False))
+                    elif operation == 'configure_task_execution':
                         report = api.configure_task_execution(params['task_name'], params['expected_type'], parallelization=params.get('parallelization'), result_options=params.get('result_options'))
                     elif operation == 'set_position':
                         if params.get('coordinate_space') == 'native':

@@ -38,12 +38,14 @@ def test_native_severity_remains_conservative(kind,status):
     assert out['status']==status
 
 
-def receipt(tmp_path):
+def receipt(tmp_path, *, message_type='WARNING'):
     path=tmp_path/'p.cst'; path.write_bytes(b'baseline')
     record={'project_id':'p','path':str(path),'saved':True,'saved_digest':hashlib.sha256(path.read_bytes()).hexdigest()}
     state={'projects':{'p':record},'status':'ready','uncertain_jobs':[],'launch_intent':False}
-    validation={'status':'unverified','rebuild_ok':True,'rebuild_returned':True,
-                'rebuild_performed':True,'messages':[{'type':'INFO','text':'source missing'}]}
+    # A returned rebuild with a warning needs review. INFO-only snapshots are
+    # retained as unverified evidence but intentionally do not fail the job.
+    # Use the real offline classifier so the fixture includes message_summary.
+    validation=validation_app([{'type':message_type,'text':'source missing'}]).validate_model()
     app=SimpleNamespace(para=lambda *a,**k:None,validate_model=lambda **kwargs:validation)
     def save(*args):
         path.write_bytes(b'saved partial model'); record['saved_digest']=hashlib.sha256(path.read_bytes()).hexdigest()
@@ -107,6 +109,19 @@ def test_known_geometry_failure_is_saved_failed_and_reviewable(tmp_path):
     assert job['result']['geometry_outcome']['geometry_verified'] is False
     assert job['result']['review_required'] is True
     assert not (tmp_path/'checkpoints'/'j.json').exists()
+
+
+def test_info_only_parameter_update_is_saved_without_certifying_geometry(tmp_path):
+    runtime, app, record, state, job = receipt(tmp_path, message_type='INFO')
+    result = execute(runtime, job)
+    assert result['saved'] is True and result['readback_verified'] is False
+    validation = result['geometry_validation']
+    assert validation['status'] == 'unverified'
+    assert validation['message_summary']['info'] == 1
+    assert validation['message_summary']['warning'] == 0
+    assert validation['dependency_validation'] == 'unknown'
+    assert validation['messages'][0]['text'] == 'source missing'
+    assert (tmp_path/'checkpoints'/'j.json').is_file()
 
 
 @pytest.mark.parametrize('change',['rebuild_exception','missing_receipt','digest','disk','foreign','operation',

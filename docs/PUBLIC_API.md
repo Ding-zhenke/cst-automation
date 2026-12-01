@@ -1,6 +1,173 @@
 # cst-automation 与领域包的公共接口
 
+## Schematic S-parameter study exports
+
+`CircuitResult(project_path).export_touchstone(destination, *, matrix_paths,
+port_order, reference_ohm, frequency_unit, run_id, expected_parameters=None)`
+exports one saved schematic matrix to a new `.sNp` and JSON sidecar.
+`CircuitResult.export_touchstone_sweep(output_dir, *, matrix_paths, port_order,
+reference_ohm, frequency_unit, run_ids=None, parameter_names=None,
+expected_parameters=None)` exports saved positive native runs to a new directory.
+`matrix_paths` is the complete square matrix of actual discovered schematic tree
+paths, with response rows and excitation columns in explicit `port_order`; no
+tree paths, two-port limitation, internal loading-port selection or mode count
+are inferred. The caller selects the intended loaded circuit task's external
+network matrix, not the unconnected 3D matrix. Every path must contain each
+selected positive integer run. With `run_ids=None` all paths must have identical
+positive run sets; incomplete coverage is refused rather than intersected.
+
+All native stored parameters are retained. `parameter_names` asserts required
+geometry/device-state keys without dropping other keys. Single-run
+`expected_parameters` is an optional expected parameter subset; for a sweep it
+maps every selected integer (or decimal-string) run key to its expected subset.
+Stored values must match exactly. Missing paths/runs/parameters, native result ID
+mismatches, non-finite or non-increasing data, differing axes, and incompatible
+units fail; neither method falls back to Current Run 0 or a previous run.
+`frequency_unit` must match the saved frequency axis and S values must be
+dimensionless complex samples. The required `reference_ohm` is a common positive
+real native S-wave reference, never a default or renormalization request.
+Available native references must agree; if the SDK cannot expose them the
+metadata labels the impedance as a caller assertion. Complex or differing
+available native references are rejected rather than written as scalar data.
+
+Output metadata records `source_kind="native_saved_run"`, `domain="schematic"`,
+project, ordered ports, all matrix paths, normalization evidence, native run and
+parameter identities, curve digests and output SHA-256. Sweep data is validated
+before staged publication. Existing files/directories are refused. Native run
+IDs may be reused; exported parameter matches do not prove matching geometry,
+dependencies, new execution, convergence or future native persistence.
+`solver_verified` and `execution_identity_verified` remain False. The shared
+Touchstone writer preserves full complex RI matrices and format-specific order.
+
+`StudyResult(batch_path).export_touchstone_sweep(output_dir, *, matrix_results,
+port_order, reference_ohm, frequency_unit, case_ids=None)` exports a full square
+matrix of explicitly named archived schematic results for each selected case.
+With no selection it requires a successful, complete study; an explicit subset
+may select only successful cases from a partial study. Every case digest, matrix
+entry, source unit, frequency grid and common task is checked before any output
+is created. Case IDs, all geometry/device parameters, source tree paths, source
+run IDs and archive digests accompany the `.sNp` files in `manifest.json`.
+Case identities and parameters must match their study plan/manifest; each matrix
+comes from one recorded source Run ID within the selected schematic task. The
+manifest retains parameter definitions including units and scope. Incomplete
+exports are never published to the final destination, including write failures.
+Run 0 in these records denotes the historical snapshot source and is never read
+again from CST. The caller must confirm that the S data already uses the stated
+common positive real reference impedance: export does not renormalize modes.
+The destination must not exist. This API is offline and does not execute a study
+or claim loaded-field reconstruction or native convergence.
+
+Use the relevant skill to select these Python APIs or the owning CLI workflow.
+These exports do not require one MCP wrapper per Python method; any service/MCP
+route must be registered explicitly and cannot be assumed from source presence.
+
+## Offline API discovery
+
+`cst_automation.discovery.describe_api(query, *, limit=10)` searches public
+methods on the installed `setup`, `Result`, `CircuitAPI`, `CircuitResult`,
+`StudyResult`, `RunService` and `SessionManager`
+classes. It returns actual signatures, bounded docstrings, defining modules,
+and whether a `setup` method is in the current session `model_api` whitelist.
+The query is a method name, qualified name such as `Result.get_run_ids`, or a
+name fragment. `limit` must be an integer from 1 to 25. It never instantiates
+these classes, loads the CST SDK, starts a worker or creates a work directory.
+An empty match list means no match in these listed classes, not that the entire
+library lacks the capability. Discovery describes installed source, not a live
+worker's compatibility or native validation.
+
+The default read-only MCP tool `get_api_help(query, limit=10)` exposes the same
+lookup with structured argument errors. `get_capabilities` additionally reports
+`api_discovery`: current registered tool names/read-only hints, registered session
+operation names, extension registration state and the lookup/guide entry points.
+Optional tools are reported only when registered in this process. Existing
+capability fields remain unchanged. Start with the task-to-interface map in
+[API discovery](guides/api-discovery.md); session submission requirements remain
+in the selected skill and operation contract.
+
+## Standalone schematic Python template
+
+`cst_automation.templates.write_schematic_sp_audit_template(destination, *, settings)`
+generates a self-contained `.py` or `.rtpy`, refusing an existing file. Settings
+are `output_directory` (absolute), `task_name`, `port_order`, complete square
+`matrix_tree_paths` and actual `frequency_unit`. This is SDK-free preparation:
+no import into CST, registration, callback or solve is performed. The template
+uses only stdlib and CST's own `cst.tbpp`, reads the framework's exact positive
+schematic result ID, and writes a content-addressed full complex matrix audit.
+It never substitutes current run 0. Parameter association, reference impedance,
+source freshness and geometry update are explicitly unverified. Standard
+Touchstone export remains the built-in template or saved-result API. See
+[configuration and first binding](../skills/cst-result-templates/references/schematic-sp-audit.md).
+
+## Expose self-EM reference pins
+
+Python:
+
+```python
+pins = app.circuit.list_pins(block_name)
+report = app.circuit.expose_em_port_references(
+    block_name,
+    expected_pins=[pin['pin_name'] for pin in pins],
+    allow_layout_reset=True,
+)
+```
+
+签名：`CircuitAPI.expose_em_port_references(block_name, *, expected_pins, allow_layout_reset=False)`。
+
+配置真实同工程self-EM块的Port References，仅使用官方Block对象的`GetDifferentialPorts`、`SetDifferentialPorts(True)`、`GetNumberOfNonReferencePorts`、`GetNumberOfPorts/GetNumberOfPins`及`IsPinConnected`。这些getter/命令依据本机CST 2026 Help `mergedProjects/VBA_DES/special_vbacommands/blockobject.htm`。不创建块、不接线、不启动任务、不保存；所属会话build路由会保存。
+
+`expected_pins` 为调用前原生 `pin_name` 的完整有序列表，拒绝缺失、重复和变化。目标须唯一、类型是self-MWS、文件来源是当前已保存工程的绝对路径。首次启用要求目标所有原生pin均未连接，且完整net列表中也不存在该块。原生命令立即生效并重置自定义引脚名和布局，因此需要显式 `allow_layout_reset=True`。该开关是调用参数，不要求新增用户确认；可在当前已授权配置范围内提供。若已启用，则不再次调用setter，允许只读核验已有连接。
+
+读回必须确认differential=True、有可见参考口、非参考口数保持、全部nets不变。首次启用后目标仍应无连接。返回 `changed`、`before/after`（原生pins/counts/连接状态/nets/source_project）、`pin_layout_reset`、`reference_pins_exposed`、`native_pin_readback_verified=True`。`em_port_mapping_verified`、`saved_reopen_verified`、`solver_verified`始终False；新增参考引脚不是新增EM物理模式。用户后续使用返回的实际引脚名接线，仍须独立核对3D模式、极性及参考面。
+
+写前拒绝为 `circuit_topology_invalid`；setter尝试后错误为 `circuit_build_partial`，保留before、attempted和stage，不回滚、不重试。静态参数错误为ValueError。服务把部分写入证据保存到已有circuit_failures路径。
+
+所属会话提交：
+
+```python
+manager.submit(session_id, credential, request_id, 'circuit', {
+    'project_id': project_id,
+    'kind': 'build',
+    'settings': {
+        'operation': 'expose_em_port_references',
+        'block_name': block_name,
+        'expected_pins': current_ordered_pin_names,
+        'allow_layout_reset': True,
+    },
+})
+```
+
+需worker capability `circuit-em-port-references-v1`；提交时拒绝旧live worker，执行前再次核对。独立非borrowed RunService不允许该原生变更。沿用当前session CLI或可选 `submit_cst_session_operation` MCP；未新增专用MCP工具。
+
+## Owned fixed-topology study admission
+
+`CircuitAPI.run_parameter_study` 后端、spec schema和结果验收逻辑不在此改动中放宽。新增所属会话准入使现有显式逐点接口可以沿当前app执行：
+
+```python
+manager.submit(session_id, credential, request_id, 'circuit', {
+    'project_id': project_id,
+    'kind': 'study',
+    'settings': {'operation': 'run_parameter_study', 'spec': study_spec},
+})
+```
+
+只允许未绑定其他受保护workflow、无任何遗留 `.workflow.json` marker、已保存且仍开放的注册工程。会话须ready、没有uncertain/launch_intent/其他在途job。settings只含operation/spec和可选workflow='circuit'；spec必须通过 `normalize_parameter_study`，全部执行源明确run_id=0。拓扑/叶任务/单self-EM/原生参数和结果新鲜度仍在后端独立验证。
+
+队列job的 `workflow_guard` 固定 `kind='circuit-parameter-study-v1'`、spec_digest、project_path和saved_digest。执行前重核；规格或已保存输入改变则 `workflow_stale_request`，磁盘与注册摘要冲突则 `workflow_project_changed`。worker声明 `circuit-parameter-study-v1`，提交时拒绝旧live worker且不强行重启，dispatch再次检查；没有worker时可正常由会话启动兼容worker。
+
+已有bound schema v1参数→EM→HB及schema v2 EM-only继续拒绝该study，以免绕开既有证据链。旧parameter_sequence、未知settings、不完整输入、历史run代替当前执行源均不通过。工程归属、formal path和BorrowedApp路由沿原有session实现，没有新连接入口。
+
+默认Python/所属会话CLI；可选MCP只走同一会话操作。独立 `run_circuit_parameter_study` 仍是原有RunService工具，不能把它与所属session接口混为一谈。
+
 ## Session model API: solver and import settings
+
+The explicit session `model_api` whitelist also includes `create_floquet_port`.
+Its Python API and the entire session batch share the same offline command
+validation: Zmin/Zmax selector, positive integer mode count, empty label/folder,
+and a finite numeric or syntactically valid CST reference-plane expression.
+Validation occurs before the first batch mutation; it does not establish that
+the required unit-cell boundaries exist or that the native Floquet settings were
+read back. The operation configures only the selected face without resetting
+the other face or starting a solver.
 
 The bounded `model_api` session operation accepts `configure_fem_solver` with
 `sweep_method` set to `General purpose` or `Discrete samples only`. A call batch
@@ -12,6 +179,9 @@ project access.
 
 The same operation exposes typed time-domain controls and `import_sat` for
 existing absolute `.sat` or `.sab` files located beside the registered project.
+The SAT `tpn` material option accepts Python `True`/`False` and the legacy
+strings `"True"`/`"False"` consistently in both the public API and session
+preflight; integers such as `0`/`1` are not boolean options.
 Time-domain controls require `td-em-settings-v1`; `set_mesh_auto` also requires
 `td-mesh-minimum-step-v1`; SAT imports require `sat-import-v1`. Calls validate
 their arguments and compatible worker capability before project mutation. These

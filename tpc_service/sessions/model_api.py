@@ -128,7 +128,7 @@ METHODS = frozenset(('configure_time_solver','configure_td_controls','configure_
     'pick_clear','pick_face','pick_edge','pick_vertex','pick_endpoint',
     'reset_wcs','rotate_wcs','translate_wcs','set_wcs_origin','store_wcs','restore_wcs',
     'create_component','create_material_custom','create_material_tensor','create_material_full_tensor','create_material_gyrotropic',
-    'create_waveguide_port','create_discrete_port','create_discrete_face_port','create_lumped_element','create_point_lumped_element','create_lumped_face_element','create_probe',
+    'create_waveguide_port','create_discrete_port','create_discrete_face_port','create_floquet_port','create_lumped_element','create_point_lumped_element','create_lumped_face_element','create_probe',
     'set_boundary','configure_fd_frequency','configure_fd_parallelization','configure_tetrahedral_mesh',
     'delete_solid','delete_curve_item','rotation_face','rotate_face','extrude_face','trace_curve',
     'blend_curve','chamfer_curve','trim_curves','boolean_imprint','blend_edge',
@@ -141,7 +141,10 @@ def _preflight_settings(method, bound):
     """Validate focused configuration payloads before earlier batch mutations."""
     values = dict(bound.arguments)
     values.pop('self', None)
-    if method == 'create_point_lumped_element':
+    if method == 'create_floquet_port':
+        from cst_solver.simulation.ports import floquet_port_command
+        floquet_port_command(**values)
+    elif method == 'create_point_lumped_element':
         from cst_solver.simulation.lumped_elements import point_lumped_command
         point_lumped_command(**values)
     elif method == 'create_lumped_face_element':
@@ -215,7 +218,8 @@ def _preflight_settings(method, bound):
                 or not Path(path).is_absolute() or Path(path).suffix.lower() not in ('.sat', '.sab')
                 or not Path(path).is_file()):
             raise ValueError('Existing absolute SAT or SAB file required')
-        if not isinstance(values['tpn'], str) or values['tpn'] not in ('True', 'False'):
+        if type(values['tpn']) is not bool and (
+                not isinstance(values['tpn'], str) or values['tpn'] not in ('True', 'False')):
             raise ValueError('SAT material option must be True or False')
         if type(values['scale_to_unit']) is not bool:
             raise ValueError('scale_to_unit must be boolean')

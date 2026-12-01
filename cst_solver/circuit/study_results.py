@@ -155,3 +155,16 @@ class StudyResult:
         except Exception as exc:
             report['errors'].append(str(exc))
         return report
+
+    def export_touchstone_sweep(self, output_dir, *, matrix_results, port_order,
+                               reference_ohm, frequency_unit, case_ids=None):
+        """Export full loaded S matrices from hashed cases, never native run 0.
+
+        matrix_results is an explicit square matrix of study result names.
+        The caller confirms existing common-real-impedance normalization.
+        Omit case_ids to require every planned point to have succeeded.
+        """
+        from .study_touchstone import export_study_touchstone
+        return export_study_touchstone(self, output_dir, matrix_results=matrix_results,
+            port_order=port_order, reference_ohm=reference_ohm,
+            frequency_unit=frequency_unit, case_ids=case_ids)
