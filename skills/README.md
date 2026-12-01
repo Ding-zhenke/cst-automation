@@ -21,9 +21,9 @@ exit $LASTEXITCODE
 
 ## 任务入口
 
-不确定某个操作的函数名、参数或 MCP 路由时，查[API 快速发现](../docs/guides/api-discovery.md)：
-默认 `cst_automation.discovery.describe_api` 查询安装库真实签名；实际操作用 Python API 或所属会话 CLI。
-MCP 为可选兼容层，启用时 `get_capabilities` 列出工具，`get_api_help` 提供相同查询。
+不确定某个操作的函数名、参数或所属会话路由时，查[API 快速发现](../docs/guides/api-discovery.md)：
+用 `cst_automation.discovery.describe_api` 或 `python -m cst_automation api QUERY` 查询安装库真实签名、前置条件和证据边界，再用 Python API 或所属会话 CLI 执行。
+共享会话身份、request ID、阶段和恢复约定集中在[会话技能](cst-sessions/SKILL.md)，场景技能只补充本场景输入、输出与验收。
 查询不连接 CST；源码具备某方法也不代表运行中的 worker 已支持它。
 
 优先使用已有 API、所属会话和日志或结果文件。导出场数据和三维模型图直接走[结果技能](cst-results/SKILL.md)。只需检查当前窗口外观、原理图布局、已显示结果或弹窗时，使用[只读窗口截图](../docs/guides/window-snapshots.md)，查看一次返回的 PNG；不为截图启动 Computer Use、枚举控件树或切换 quiet mode。只有需要打开未显示的对话框、切换页面或操作控件且 API 无法完成时，才使用 Computer Use，集中完成后返回 API 流程。截图是视觉证据，精确参数与数值验收仍从 API 或数据读取。

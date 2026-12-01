@@ -56,8 +56,12 @@ def test_journal_published_before_index_is_recovered_without_duplicate(session, 
         raise OSError('lost index write after queued journal')
 
     monkeypatch.setattr(job_index.JobIndex, 'save', interrupted)
-    with pytest.raises(OSError):
+    with pytest.raises(ServiceError) as caught:
         submit(session, 'original', 'second-stage')
+    assert caught.value.code == 'session_submission_failed'
+    assert caught.value.details['submission_state'] == 'unknown'
+    assert caught.value.details['request_id'] == 'original'
+    assert isinstance(caught.value.__cause__, OSError)
     monkeypatch.setattr(job_index.JobIndex, 'save', save)
     recovered = submit(session, 'retry-via-stage', 'second-stage')
     assert recovered['request_id'] == 'original' and recovered['sequence'] == 2

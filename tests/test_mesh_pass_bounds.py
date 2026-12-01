@@ -28,21 +28,16 @@ def test_invalid_limits_reject_whole_batch_before_writes(adaptation, keyword):
 
 
 @pytest.mark.parametrize('key', ['min_passes', 'max_passes'])
-def test_invalid_limits_reject_mcp_before_queue_or_launch(tmp_path, monkeypatch, key):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_invalid_limits_reject_session_before_queue_or_launch(tmp_path, monkeypatch, key):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     monkeypatch.setattr(SessionManager, '_launch', lambda *a, **k: pytest.fail('Worker launch'))
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'passes', 'request_id': 'e'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('passes', 'e')
     calls = batch({'adaptation': {key: 1}}, True)
     params = dict(project_id='p', stage_id='passes', calls=calls,
                   preview_digest=hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
-    out = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='passes', operation='model_api', params=params))
-    assert out['ok'] is False
+    with pytest.raises(ServiceError):
+        manager.submit(ref['session_id'], ref['credential'], 'passes', 'model_api', params)
     assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))
 
 

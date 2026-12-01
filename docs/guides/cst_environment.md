@@ -104,6 +104,6 @@ with setup(r'D:\out\working-copy.cst') as app:
 
 先 `close_project()` 后 `close()` 可以释放剩余环境；重复 `close()` 不重复调用底层对象，但原有 warn/strict 的重复关闭诊断保持。`close()` 不自动保存，仍应先显式 `save()`。
 
-`cst_solver` 的项目和材料运行消息使用 logging，默认不往 stdout 写。用户若将日志配置到 stdout，或上层模板/CST 原生输出写 stdout，仍会影响 MCP；MCP 接入层必须单独验证和隔离。
+`cst_solver` 的项目和材料运行消息使用 logging，默认不往 stdout 写。用户若将日志配置到 stdout，或上层模板/CST 原生输出写 stdout，应与 CLI 的结构化输出分开保存，避免把日志当作 JSON 解析。
 
 离线测试覆盖路径、配置、异常链、无 CST 导入与会话清理；没有据此声称真实 CST 生命周期已验证。参见 仓库的 `docs/VALIDATION.md`。

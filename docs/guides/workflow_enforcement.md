@@ -8,8 +8,7 @@
 
 1. 完成初始建模、保存和审阅。在所属会话空闲时，将用户批准的参数规则、
    原生设置断言和数值门槛写入规格文件。规则来自当前工程，不能用示例默认值代替。
-2. 用 `SessionManager.bind_workflow(session_id, credential, project_id, spec)`，
-   MCP `bind_cst_workflow`，或会话 CLI 的
+2. 用 `SessionManager.bind_workflow(session_id, credential, project_id, spec)`，或会话 CLI 的
    `bind-workflow --project-id <id> --spec-file <absolute-json-path>` 绑定。
    绑定不启动 CST。修改已有规格必须提供当前 `expected_revision`；忙碌时拒绝。
 3. 通过原有 submit 提交 `set_parameters`，等待其成功回执，再提交 `solve`。

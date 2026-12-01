@@ -16,7 +16,7 @@
 ```
 
 所属会话仍须提供 project_id、stage_id 和完整 calls 的 preview_digest，遵守原
-工作流及当前保存基线审阅。MCP 使用 submit_cst_session_operation，没有新增旁路。
+工作流及当前保存基线审阅。使用 `SessionManager.submit` / CLI `submit --operation model_api`，没有新增旁路。
 本例只下发两个明确字段；不改变 Direct/Second、AccuracyTet、端口或几何。
 两字段可单独提供，必须是真布尔值；字符串、0/1、null 拒绝，省略项不写默认值。
 

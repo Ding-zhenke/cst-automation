@@ -29,7 +29,7 @@ description: 复评 CST 可重构超表面单元的几何连通、PIN/HEMT 实�
 | 几何、参数、布尔、材料、端口 | [API 操作选择表](../cst-modeling/references/api-selection.md)及 `cst_solver.setup` 实际方法 | 既有 API 通过所属会话 `model_api` 的显式白名单调用；没有路由不等于没有 Python API |
 | 已保存曲线及显式 run | `from cst_solver import Result`；[结果 API](../../docs/packages/cst_solver.md#result-access) | 保存结果可读不证明本轮求解或当前三维模型对应历史 run |
 | 连续合格带、采样谐振 | `cst_automation.curves.contiguous_bands`、`find_resonances` | 按保存频点计算；不把插值网格当独立求解频点 |
-| 服务/MCP 能力和任务 | [MCP 使用](../../docs/guides/mcp-usage.md)、[公共契约](../../docs/PUBLIC_API.md)及运行服务实际工具表 | 工具是否启用、worker 能力与任务状态均以当前实例为准；不能从 Python API 名推造 MCP 工具名 |
+| 服务能力和任务 | [API 发现](../../docs/guides/api-discovery.md)、[所属会话](../cst-sessions/SKILL.md)及[公共契约](../../docs/PUBLIC_API.md) | 安装库接口、worker 能力与任务状态分别核对；发现结果不证明运行中的 worker 已升级 |
 
 ## 复评输出
 

@@ -2,12 +2,12 @@
 
 ## Local setup
 
-Use Python 3.11 for the complete suite, including MCP protocol tests. Python 3.9 is supported for the core package and offline service/data APIs; MCP protocol tests require the optional MCP SDK extra, which supports Python 3.10+.
+Use Python 3.11 for the complete offline suite. Python 3.9 is supported for the core package and offline service/data APIs.
 
 ```powershell
 python -m venv .venv
 .\.venv\Scripts\Activate.ps1
-python -m pip install -e ".[dev,mcp]"
+python -m pip install -e ".[dev]"
 ```
 
 ## Verify changes
@@ -24,7 +24,7 @@ python -B -m build --wheel --sdist
 
 ## API and evidence changes
 
-- Keep `cst_solver`, `tpc_service`, and `cst_mcp` import names stable unless the public API contract is deliberately revised.
+- Keep the public `cst_solver`, `tpc_service`, and `cst_automation` contracts stable. The removed transport package is mapped in [the migration guide](docs/guides/mcp-migration.md).
 - Keep domain code outside this repository. Add extension points and document them in `docs/PUBLIC_API.md`.
 - Keep repository skills under `skills/`, link them from the README and `AGENTS.md`, and direct agents to read the index before selecting a skill. The repository-root `skills/` directory is the single canonical location; route readers through `AGENTS.md`.
 - Record source ownership in `docs/MIGRATION_MAP.md` and observed checks/boundaries in `docs/VALIDATION.md`.
@@ -33,6 +33,6 @@ python -B -m build --wheel --sdist
 
 ## Release build
 
-The GitHub Actions workflow runs offline tests, MCP protocol tests, and wheel/sdist builds on clean Windows runners. Review the artifact metadata and `docs/VALIDATION.md` before creating a release.
+The GitHub Actions workflow runs offline tests and wheel/sdist builds on clean Windows runners. Review the artifact metadata and `docs/VALIDATION.md` before creating a release.
 
 规则维护请核对[迁移对照表](docs/RULE_MIGRATION.md)及[任务分派验证](docs/validation/rule-routing.md)。

@@ -28,6 +28,6 @@ codex plugin list --marketplace cst-automation-local --json
 
 ## 运行与维护
 
-插件提供技能和配套资源。Python 运行库单独安装，MCP 配置与正在运行的 worker 各自管理。CST 和 ADS 的首次原生操作按[执行环境](../../skills/README.md#执行环境)使用许可宿主和后台启动器。维护时分别记录源码、发布包、已安装插件和 worker 的版本及能力。实机证据按实际工程和操作登记。
+插件提供技能和配套资源。Python 运行库单独安装，正在运行的 worker 另行核对能力；插件不注册协议服务器。CST 和 ADS 的首次原生操作按[执行环境](../../skills/README.md#执行环境)使用许可宿主和后台启动器。维护时分别记录源码、发布包、已安装插件和 worker 的版本及能力。实机证据按实际工程和操作登记。
 
 仓库维护记录存放在 `docs/validation/plugin-history.md`（历史版本）、`docs/RULE_MIGRATION.md`（规则迁移）和 `docs/validation/rule-routing.md`（发布验证）。仓库贡献指南提供相应入口。

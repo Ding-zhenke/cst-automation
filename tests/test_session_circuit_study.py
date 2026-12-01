@@ -160,19 +160,13 @@ def test_old_live_worker_rejected_at_submission_without_restart(setup, monkeypat
     assert read(setup[2] / 'session.json')['worker'] == {'pid': 123}
 
 
-def test_session_mcp_uses_same_study_guard(setup, monkeypatch):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
+def test_session_api_uses_same_study_guard(setup):
     manager, ref, *_ = setup
-    register_session_tools(str(manager.root), replace=True)
-    identity = {key: ref[key] for key in ('session_id', 'credential')}
-    out = tools.dispatch('submit_cst_session_operation', dict(identity, request_id='study-mcp',
-        operation='circuit', params={'project_id': 'p', 'kind': 'study', 'settings': settings()}))
-    assert out['ok'], out
+    out = manager.submit(ref['session_id'], ref['credential'], 'study-api', 'circuit',
+        {'project_id': 'p', 'kind': 'study', 'settings': settings()})
     jobs = [read(path) for path in (setup[2] / 'jobs').glob('*.json')]
     assert len(jobs) == 1 and jobs[0]['workflow_guard']['spec_digest']
+    assert out['job_id'] == jobs[0]['job_id']
 
 
 def test_session_cli_uses_same_study_guard(setup, monkeypatch, capsys):

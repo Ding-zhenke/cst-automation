@@ -42,6 +42,6 @@ description: Configure or run CST Design Studio static SP, network or transient 
 | 通用电路与同工程 EM 参数研究 | 优先选能表达所需轴、依赖、输出的原生扫描。确需逐点决策或特定归档再用[逐点 study 及历史比较](references/parameter-studies.md)，它会保存并求解。 |
 | 普通网络瞬态、强制 MOR 复用或可取消截止 | [任务运行与停止条件](../../docs/guides/circuit_cosimulation.md#任务运行与停止条件)。 |
 | 对照 HB 与独立瞬态 | [共同观测量、频点和差值](../cst-device-characterization/references/signals-and-evidence.md#hb-与瞬态结果对照)。 |
-| 开发 service/MCP、打包依赖、查实机证据 | [服务接口与发布范围](../../docs/guides/circuit_cosimulation.md#服务和-mcp)；公共协议见仓库 `docs/PUBLIC_API.md`，实际验收见 `docs/VALIDATION.md`。 |
+| 开发 service/所属会话、打包依赖、查实机证据 | [服务接口与发布范围](../../docs/guides/circuit_cosimulation.md#服务与所属会话)；公共协议见仓库 `docs/PUBLIC_API.md`，实际验收见 `docs/VALIDATION.md`。 |
 
 具体尺寸、材料、二极管参数、扫描点和器件结论保存在用户工程。只在当前授权的工程工作中验证功能；维护时使用所需离线检查，保留原门槛和已有验证边界。

@@ -26,21 +26,16 @@ def test_invalid_samples_reject_before_earlier_batch_write(value, keyword):
 
 
 @pytest.mark.parametrize('keyword', [False, True])
-def test_mcp_rejects_two_samples_before_queue_or_worker(tmp_path, monkeypatch, keyword):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_rejects_two_samples_before_queue_or_worker(tmp_path, monkeypatch, keyword):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     monkeypatch.setattr(SessionManager, '_launch', lambda *a, **k: pytest.fail('Worker launch'))
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'samples', 'request_id': 'e'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('samples', 'e')
     calls = calls_for(2, keyword)
     params = dict(project_id='p', stage_id='samples', calls=calls,
         preview_digest=hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
-    out = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='samples', operation='model_api', params=params))
-    assert out['ok'] is False
+    with pytest.raises(ServiceError):
+        manager.submit(ref['session_id'], ref['credential'], 'samples', 'model_api', params)
     assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))
 
 

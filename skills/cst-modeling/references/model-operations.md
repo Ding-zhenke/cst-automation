@@ -162,7 +162,7 @@ R、L、C 分别以 Ω、H、F 表示。端口替代再到原理图接回二极�
 ## 离散端口原生只读
 
 0.3.66 的所属会话 `inspect` 支持以下 params，经现有
-`submit_cst_session_operation` 或 SessionManager.submit 提交：
+`SessionManager.submit` 或所属会话 CLI 提交：
 
 ```json
 {"project_id":"原工程ID","native_readback":true,"parameter_names":[],"solid_names":[],"discrete_port_ids":[1,2,3]}
@@ -188,7 +188,7 @@ GetLength 返回几何长度，**不是** GetGridLength 的网格长度。坐标
 不是默认 50 Ω。随后 35/25 nm 两组已完成工程的 finished_native_review.native_ports
 明确记录公共 read_discrete_ports 路径；两组均返回全部十端口，原坐标/阻抗与基线
 一致且无需缓存。此为本机 CST 2026 的公共底层 reader 验收，不认证其他版本/端口
-类型，也不代替 session/MCP 路由实机验收、网格收敛或 HB 输入资格。
+类型，也不代替 所属会话 路由实机验收、网格收敛或 HB 输入资格。
 
 ## 外部几何与设置边界
 

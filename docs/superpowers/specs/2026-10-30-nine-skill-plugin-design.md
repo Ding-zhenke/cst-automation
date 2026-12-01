@@ -1,5 +1,7 @@
 # 通用 CST 九 skill 插件
 
+> 历史设计记录：保留当时的模块名、工具和测试边界。当前执行入口见[API 发现](../../guides/api-discovery.md)与[迁移表](../../guides/mcp-migration.md)。
+
 > 历史记录（2026-10-30）。本页的批准、执行顺序和验收范围属于当时任务。当前操作按[技能索引](../../../skills/README.md)及本次工程授权执行。
 
 用户已批准一个通用插件：cst-sessions、cst-modeling、cst-simulation、cst-circuit、cst-results、cst-diagnostics、cst-diode-loading、cst-device-characterization、cst-figures。

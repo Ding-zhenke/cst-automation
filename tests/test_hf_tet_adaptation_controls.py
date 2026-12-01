@@ -73,25 +73,20 @@ def test_old_worker_refused_before_queue_or_launch(tmp_path,monkeypatch,keyword,
 
 
 @pytest.mark.parametrize('valid',[False,True])
-def test_registered_mcp_route_validates_and_preserves_controls(tmp_path,monkeypatch,valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_route_validates_and_preserves_controls(tmp_path,monkeypatch,valid):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS','HANDLERS','READ_TOOLS','WRITE_TOOLS'):
-        old=getattr(tools,name);monkeypatch.setattr(tools,name,old.copy())
     launches=[]
     monkeypatch.setattr(SessionManager,'_launch',lambda *a,**k:launches.append(True))
-    register_session_tools(str(tmp_path.resolve()),backend='fake')
-    ref=tools.dispatch('ensure_cst_session',{'binding':'tet','request_id':'e'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('tet', 'e')
     calls=[call({'singular_edge_refinement':3 if valid else 4,
         'refinement_type':'automatic','snap_to_geometry':True})]
-    result=tools.dispatch('submit_cst_session_operation',dict(
-        session_id=ref['session_id'],credential=ref['credential'],request_id='r',
-        operation='model_api',params=params(calls)))
-    assert result['ok'] is valid
     if valid:
-        assert result['job']['params']['calls']==calls
-        assert result['job']['status']=='queued'
+        job = manager.submit(ref['session_id'], ref['credential'], 'r', 'model_api', params(calls))
+        assert job['params']['calls']==calls
+        assert job['status']=='queued'
     else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'r', 'model_api', params(calls))
         assert not launches
         assert not list((tmp_path/ref['session_id']/'jobs').glob('*.json'))

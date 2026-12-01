@@ -10,14 +10,9 @@ S 参数分析测试（P3）
 以及三条口径：dB = 20·log10|S|、零值 −300 dB、谐振按相邻三点极值定义。
 """
 
-import os
-import sys
-
 import pytest
 
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), '..', 'src')))
-
-from cst_mcp.analysis import (          # noqa: E402
+from cst_automation.analysis import (
     analyze_series,
     contiguous_bands,
     conventions,
@@ -25,7 +20,7 @@ from cst_mcp.analysis import (          # noqa: E402
     read_series_csv,
     to_db,
 )
-from cst_mcp.errors import ToolError    # noqa: E402
+from cst_automation.errors import AutomationError
 
 #: 一条**故意分成两段**的曲线：300–318 与 342–380 合格，中间一个大坑
 FREQS = [300.0 + i for i in range(81)]
@@ -94,7 +89,7 @@ def test_max_gap_splits_even_when_samples_are_adjacent():
 
 
 def test_invalid_criterion_is_rejected():
-    with pytest.raises(ToolError) as excinfo:
+    with pytest.raises(AutomationError) as excinfo:
         contiguous_bands(FREQS, S21, threshold_db=-3.0, criterion='sideways')
     assert excinfo.value.code == 'invalid_arguments'
 
@@ -146,7 +141,7 @@ def test_analyze_series_band_filter_and_empty_band():
                             criterion='above', band=(300.0, 310.0))
     assert result['n_bands'] == 1
     assert result['requested_band_ghz'] == [300.0, 310.0]
-    with pytest.raises(ToolError) as excinfo:
+    with pytest.raises(AutomationError) as excinfo:
         analyze_series(FREQS, S21, metric='S2,1', threshold_db=-3.0,
                        band=(500.0, 600.0))
     assert excinfo.value.code == 'analysis_failed'
@@ -176,7 +171,7 @@ def test_read_csv_converts_linear_columns(tmp_path):
 
 
 def test_read_csv_missing_file(tmp_path):
-    with pytest.raises(ToolError) as excinfo:
+    with pytest.raises(AutomationError) as excinfo:
         read_series_csv(str(tmp_path / 'ghost.csv'))
     assert excinfo.value.code == 'not_found'
 
@@ -193,7 +188,7 @@ def test_read_csv_accepts_quoted_s_parameter_names(tmp_path):
 
 def test_split_s_parameter_header_is_rejoined(tmp_path):
     """手写 CSV 不加引号时，``S2,1`` 会被切成两列 —— 必须拼回去。"""
-    from cst_mcp.analysis import _merge_split_s_parameter_names
+    from cst_automation.analysis import _merge_split_s_parameter_names
     assert _merge_split_s_parameter_names(['S1', '1', 'S2', '1']) == ['S1,1', 'S2,1']
     assert _merge_split_s_parameter_names(['S21', 'S11']) == ['S21', 'S11']
     assert _merge_split_s_parameter_names(['gain', '1']) == ['gain', '1']

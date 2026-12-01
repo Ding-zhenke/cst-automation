@@ -7,6 +7,7 @@ import sys
 
 from .manager import SessionManager
 from .store import lock, read, write
+from cst_solver.failures import structured_error
 
 
 def main(argv=None):
@@ -51,11 +52,15 @@ def main(argv=None):
     submit.add_argument('--operation-id')
     job = sub.add_parser('job')
     job.add_argument('--job-id', required=True)
+    request = sub.add_parser('request', help='Read original request receipt without resubmission')
+    request.add_argument('--request-id', required=True)
     close = sub.add_parser('close')
     close.add_argument('--request-id', required=True)
     reconcile = sub.add_parser('reconcile')
     reconcile.add_argument('--review-file', required=True, help='JSON arguments from explicit human scene review')
     args = parser.parse_args(argv)
+    stage = 'input'
+    submission_state = 'not_submitted'
     try:
         reference = Path(args.reference)
         if not reference.is_absolute():
@@ -78,6 +83,8 @@ def main(argv=None):
             if not value or value.get('root') != str(manager.root):
                 raise ValueError('Reference is missing or belongs to a different root; run ensure with its original root')
             sid, credential = value['session_id'], value['credential']
+            stage = args.command
+            submission_state = 'unknown'
             if args.command == 'status':
                 result = manager.status(sid, credential)
             elif args.command == 'resume':
@@ -112,6 +119,8 @@ def main(argv=None):
                                                expected_revision=args.expected_revision)
             elif args.command == 'job':
                 result = manager.job(sid, credential, args.job_id)
+            elif args.command == 'request':
+                result = manager.request_status(sid, credential, args.request_id)
             elif args.command == 'close':
                 result = manager.close(sid, credential, args.request_id)
             elif args.command == 'reconcile':
@@ -123,7 +132,16 @@ def main(argv=None):
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
     except Exception as exc:
-        print(json.dumps({'error': getattr(exc, 'code', 'session_cli_failed'), 'message': str(exc)},
+        details = dict(getattr(exc, 'details', {}))
+        details.setdefault('stage', stage)
+        details.setdefault('submission_state', submission_state)
+        details.setdefault('next_step', 'Inspect the original reference and request/job status before recovery; do not replay unknown writes.')
+        if getattr(args, 'request_id', None):
+            details.setdefault('request_id', args.request_id)
+        error = structured_error(getattr(exc, 'code', 'session_cli_failed'), str(exc),
+                                 retryable=getattr(exc, 'retryable', False), **details)
+        # Keep the original CLI error-code alias while sharing the API envelope.
+        print(json.dumps({'error': error['code'], **error},
                          ensure_ascii=False), file=sys.stderr)
         return 1
 

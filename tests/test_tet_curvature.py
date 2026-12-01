@@ -82,26 +82,25 @@ def test_execution_rechecks_before_native_project(tmp_path, keyword, field):
 
 @pytest.mark.parametrize('valid', [False, True])
 @pytest.mark.parametrize('field', ['curvature_order', 'curvature_policy'])
-def test_mcp_validates_before_launch(tmp_path, monkeypatch, valid, field):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_validates_before_launch(tmp_path, monkeypatch, valid, field):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     def launch(*a, **k):
         if not valid: pytest.fail('Invalid request launched worker')
     monkeypatch.setattr(SessionManager, '_launch', launch)
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'curvature', 'request_id': 'e'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('curvature', 'e')
     calls = make_calls(True, field=field)
     if not valid: calls[0]['kwargs']['settings'][field] = 4 if field == 'curvature_order' else 'off'
     params = dict(project_id='p', stage_id='curvature', calls=calls,
         preview_digest=hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
-    out = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='curvature', operation='model_api', params=params))
-    assert out['ok'] is valid
-    if valid: assert out['job']['params']['calls'] == calls
-    else: assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))
+    if valid:
+        job = manager.submit(ref['session_id'], ref['credential'], 'curvature', 'model_api', params)
+        assert job['params']['calls'] == calls
+        assert job['status'] == 'queued'
+    else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'curvature', 'model_api', params)
+        assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))
 
 
 @pytest.mark.parametrize('policy', ['automatic', 'fixedorder'])

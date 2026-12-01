@@ -44,7 +44,7 @@ these operations and should expose missing functionality as pending.
 ### Native-host v3 operations (offline validation; native acceptance pending)
 
 The following four operations supersede the earlier unpublished-host note below.
-Use `submit_cst_session_operation` / `SessionManager.submit` on the same owned
+Use `SessionManager.submit` / the owning session CLI on the same owned
 saved project and an idle worker advertising `native-static-sp-v3` and
 `static-sp-guarded-run-v1`. They never launch or upgrade a worker. Existing
 `native-static-sp-v1` or `native-static-sp-v2` does not imply v3 support.
@@ -389,7 +389,7 @@ SDK-free `sp_impedance_bridge` constructs and parses a project-bound ByRef VBA
 receipt, but its native execution and schematic identity are still unverified.
 
 The owned worker can request the following using the existing
-`submit_cst_session_operation` or `SessionManager.submit`, operation `circuit`:
+`SessionManager.submit` or the owning session CLI, operation `circuit`:
 
 ```json
 {"project_id":"owned-project","kind":"build","settings":{"operation":"read_sp_impedances","task_name":"SP task","ports":["P1","P2"],"confirm_idle":true}}

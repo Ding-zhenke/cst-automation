@@ -90,7 +90,57 @@ class SessionManager:
         with lock(self.root / 'registry.lock'), lock(folder / 'state.lock'):
             return bind(folder, self._state(folder, credential), identifier(project_id), spec, expected_revision)
 
+    def request_status(self, session_id, credential, request_id):
+        """Inspect the original submission receipt without launching or retrying.
+
+        A missing receipt is only an observation, not proof that a concurrent
+        submit cannot still publish one. No credential is returned.
+        """
+        if not isinstance(request_id, str) or not request_id or len(request_id) > 512:
+            raise ServiceError('invalid_session_argument', 'Nonempty request_id required')
+        folder = self._folder(session_id)
+        with lock(folder / 'state.lock'):
+            self._state(folder, credential)
+            alias = read(folder / 'requests' / (digest(request_id) + '.json'))
+            if alias:
+                job = read(folder / 'jobs' / (identifier(alias['job_id']) + '.json'))
+                if job is None:
+                    raise ServiceError('session_receipt_incomplete', 'Request alias has no job receipt',
+                                       request_id=request_id, submission_state='unknown',
+                                       next_step='Inspect the original session journals; do not resubmit.')
+            else:
+                # A crash may leave the full receipt before the alias/index write.
+                matches = [value for path in (folder / 'jobs').glob('*.json')
+                           for value in [read(path)] if value and value.get('request_id') == request_id]
+                if len(matches) > 1:
+                    raise ServiceError('session_receipt_ambiguous', 'Multiple receipts for the original request',
+                                       request_id=request_id, submission_state='unknown',
+                                       next_step='Review original session journals; do not resubmit.')
+                job = matches[0] if matches else None
+        return {'request_id': request_id, 'submission_state': 'submitted' if job else 'not_found',
+                'job': job, 'next_step': ('Inspect this original job and session before recovery.' if job else
+                    'No receipt observed; inspect the original submit process/session before any retry.')}
+
     def submit(self, session_id, credential, request_id, operation, params=None, *, operation_id=None):
+        """Submit once; errors retain the original request and dispatch evidence."""
+        context = {'stage': 'validation', 'submission_state': 'not_submitted',
+                   'request_id': request_id, 'operation': operation}
+        try:
+            return self._submit(session_id, credential, request_id, operation, params,
+                                operation_id=operation_id, context=context)
+        except Exception as exc:
+            details = dict(getattr(exc, 'details', {}))
+            for key, value in context.items():
+                details.setdefault(key, value)
+            details.setdefault('next_step', (
+                'Correct the rejected input or precondition, then review before submitting.'
+                if context['submission_state'] == 'not_submitted' else
+                'Inspect the original request receipt and session; do not create a new request ID or replay the operation.'))
+            code = getattr(exc, 'code', 'session_submission_failed')
+            retryable = bool(getattr(exc, 'retryable', False)) and context['submission_state'] == 'not_submitted'
+            raise ServiceError(code, str(exc), retryable=retryable, **details) from exc
+
+    def _submit(self, session_id, credential, request_id, operation, params=None, *, operation_id=None, context):
         if operation not in OPERATIONS:
             raise ServiceError('unknown_session_operation', 'Unknown explicit session operation')
         if not isinstance(request_id, str) or not request_id or len(request_id) > 512:
@@ -104,12 +154,17 @@ class SessionManager:
         if not isinstance(operation_id, str) or not operation_id or len(operation_id) > 512:
             raise ServiceError('invalid_session_argument', 'Invalid operation_id')
         fingerprint = digest({'operation': operation, 'params': params})
+        context['stage'] = 'preflight'
         folder = self._folder(session_id)
         with lock(self.root / 'registry.lock'), lock(folder / 'state.lock'):
             state = self._state(folder, credential)
             alias_path = folder / 'requests' / (digest(request_id) + '.json')
+            # Missing/corrupt old receipts cannot prove this request was never
+            # submitted, even though this invocation has not written anything.
+            context.update(stage='receipt_lookup', submission_state='unknown')
             alias = read(alias_path)
             if alias:
+                context['job_id'] = alias.get('job_id')
                 if alias['fingerprint'] != fingerprint:
                     raise ServiceError('request_id_conflict', 'Same request has different payload')
                 old = read(folder / 'jobs' / (identifier(alias['job_id']) + '.json'))
@@ -119,10 +174,12 @@ class SessionManager:
             index = JobIndex.load(folder)
             old = index.match(request_id, operation_id)
             if old:
+                context.update(submission_state='submitted', job_id=old['job_id'])
                 if old['fingerprint'] != fingerprint:
                     raise ServiceError('request_id_conflict', 'Same request/stage has different payload')
                 write(alias_path, {'fingerprint': fingerprint, 'job_id': old['job_id']})
                 return old
+            context.update(stage='preflight', submission_state='not_submitted')
             if state.get('worker_upgrade', {}).get('mode') == 'preserve_native_de_v1':
                 raise ServiceError('session_maintenance', 'Native handoff freezes new submissions')
             if state['status'] in ('closing', 'closed', 'close_failed') or state.get('close_requested'):
@@ -286,6 +343,7 @@ class SessionManager:
             if workflow_guard is not None:
                 job['workflow_guard'] = workflow_guard
             # Publish the full receipt first. A missing index entry is repaired from its filename.
+            context.update(stage='persist', submission_state='unknown', job_id=job['job_id'])
             write(folder / 'jobs' / (job['job_id'] + '.json'), job)
             index.add(job)
             index.save()
@@ -295,6 +353,7 @@ class SessionManager:
                 if state['status'] != 'needs_reconcile':
                     state['status'] = 'closing'
             write(folder / 'session.json', state)
+        context.update(stage='dispatch', submission_state='submitted')
         if operation not in model_exports.OPERATIONS and operation not in ('accept_saved_baseline', 'initialize_parameters', 'prepare_native_static_sp', 'review_native_static_sp', 'run_native_static_sp', 'read_native_static_sp', STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ) and not (operation == 'inspect' and params.get('native_solver_status')):
             self._launch(folder)
         return self.job(session_id, credential, job['job_id'])

@@ -1,8 +1,8 @@
 # -*- coding: utf-8 -*-
-"""SDK 阻塞时，MCP 查询必须透传独立监测的正文与待处理状态。"""
+"""SDK 阻塞时，API 查询必须透传独立监测的正文与待处理状态。"""
 import threading
 
-from cst_mcp import runtime, tools
+from tpc_service import RunService
 from cst_solver import dialogs
 from tpc_service.backends.base import ok_result
 
@@ -26,20 +26,15 @@ def test_job_status_exposes_dialog_while_original_call_is_blocked(tmp_path, monk
     monkeypatch.setattr(dialogs, 'list_dialogs', windows)
     project = tmp_path / 'template.cst'
     project.write_text('fake')
-    runtime.reset()
-    runtime.configure(workdir=str(tmp_path), backend=Backend())
-    service = runtime.get_service()
+    service = RunService(str(tmp_path), backend=Backend())
     try:
         submitted = service.submit('build', project_path=str(project))
         assert entered.wait(1)
         service.wait(submitted['job_id'], timeout=1)
-        payload = tools.dispatch('get_job_status', {'job_id': submitted['job_id']})
-        job = payload['job']
+        job = service.get(submitted['job_id'])
         assert job['status'] == 'running'
         assert job.get('runtime_diagnostics', {}).get('state') == 'blocked_by_dialog'
         assert job['runtime_diagnostics']['dialogs'][0]['body'].endswith('Ls')
-        assert any('弹窗' in note for note in payload['notes'])
     finally:
         release.set()
         service.shutdown(wait=True, timeout=3)
-        runtime.reset()

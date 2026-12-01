@@ -216,7 +216,7 @@ with de.quiet_mode_enabled():
 上述原生 API 说明为文档核对结论；它们不因 UIA 操作链通过而获得缓存保留验收，
 仓库也没有新增自动清理接口。实际操作以当前安装版本帮助为准，不提高求解验收等级。
 
-## 服务与 MCP
+## 服务与所属会话
 
 `CstBackend` 默认开启巡检，可配置 `dialog_poll=1.0`、`dialog_timeout=None`。
 执行线程保存 DE.pid，监测线程只读该整数。记录新增 `runtime_diagnostics`：
@@ -229,7 +229,7 @@ with de.quiet_mode_enabled():
 | `timeout` | 步骤超时，未发现可见阻塞弹窗，没有取消 SDK |
 | `monitor_error` | 检测失败，附结构化错误，不能解释为没有弹窗 |
 
-`attention_required=true` 时 `wait()` 提前返回诊断，Python/MCP 共用。
+`attention_required=true` 时 `wait()` 提前返回诊断，Python 服务与所属会话共用。
 此时生命周期 `status` 仍为 `running`，用于保持串行/取消语义；必须同时检查诊断，不能继续盲等。
 独立监测的变化落盘到任务记录和事件流；确认阻塞的原调用返回后，以 `cst_dialog_blocked`
 或 `cst_step_timeout` 失败，防止关闭错误框后假报成功。PID 未确认的候选弹窗不会据此判当前任务失败。

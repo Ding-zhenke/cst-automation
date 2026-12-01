@@ -82,26 +82,23 @@ def test_execution_rechecks_face_capability_before_native_access(tmp_path):
 
 
 @pytest.mark.parametrize('valid', [False, True])
-def test_mcp_face_request_validates_before_launch(tmp_path, monkeypatch, valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_face_request_validates_before_launch(tmp_path, monkeypatch, valid):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     def launch(*args, **kwargs):
         if not valid:
             pytest.fail('Invalid request must not launch worker or CST')
     monkeypatch.setattr(SessionManager, '_launch', launch)
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'face', 'request_id': 'ensure'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('face', 'ensure')
     calls = [{'method': 'create_discrete_face_port', 'args': [50, 3],
               'kwargs': {'monitor': False if valid else 'False'}}]
     params = dict(project_id='p', stage_id='face', calls=calls,
                   preview_digest=hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
-    result = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='r', operation='model_api', params=params))
-    assert result['ok'] is valid
     if valid:
-        assert result['job']['params']['calls'] == calls
+        job = manager.submit(ref['session_id'], ref['credential'], 'r', 'model_api', params)
+        assert job['params']['calls'] == calls
+        assert job['status'] == 'queued'
     else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'r', 'model_api', params)
         assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))

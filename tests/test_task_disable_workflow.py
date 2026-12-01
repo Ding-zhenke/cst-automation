@@ -1,4 +1,4 @@
-"""Real queue, MCP and workflow guards for the disable-only configuration route."""
+"""Real queue and workflow guards for the disable-only configuration route."""
 import pytest
 from test_workflow_enforcement import setup, bind, submit, runtime_for
 from tpc_service.sessions.store import read, write
@@ -60,26 +60,23 @@ def test_disable_invalidates_hb_but_preserves_em_generation(setup):
 
 
 @pytest.mark.parametrize('valid', [True, False])
-def test_registered_mcp_route_rejects_bad_requests_without_launch(tmp_path, monkeypatch, valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_route_rejects_bad_requests_without_launch(tmp_path, monkeypatch, valid):
     from tpc_service.sessions.manager import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     def launch(*args, **kw):
         if not valid:
             pytest.fail('Invalid request started worker')
     monkeypatch.setattr(SessionManager, '_launch', launch)
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'disable', 'request_id': 'ensure'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('disable', 'ensure')
     data = settings()
     if not valid:
         data['tasks'][0]['expected_enabled'] = 'True'
-    out = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='disable', operation='circuit',
-        params={'project_id': 'p', 'kind': 'build', 'settings': data}))
-    assert out['ok'] is valid
+    params = {'project_id': 'p', 'kind': 'build', 'settings': data}
     if valid:
-        assert out['job']['params']['settings'] == data
+        job = manager.submit(ref['session_id'], ref['credential'], 'disable', 'circuit', params)
+        assert job['params']['settings'] == data
+        assert job['status'] == 'queued'
     else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'disable', 'circuit', params)
         assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))
