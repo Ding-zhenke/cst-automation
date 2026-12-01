@@ -296,20 +296,15 @@ def test_cli_binding_and_rejection_share_service_gate(setup, monkeypatch, capsys
     assert 'workflow_parameter_invalid' in capsys.readouterr().err
 
 
-def test_mcp_binding_and_rejection_share_service_gate(setup, monkeypatch):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
-    monkeypatch.setattr(SessionManager, '_launch', lambda *a, **k: pytest.fail('MCP must not launch'))
+def test_api_binding_and_rejection_share_service_gate(setup, monkeypatch):
+    monkeypatch.setattr(SessionManager, '_launch', lambda *a, **k: pytest.fail('Rejected input must not launch'))
     manager, ref, *_ = setup
-    register_session_tools(str(manager.root), replace=True)
-    identity = {k: ref[k] for k in ('session_id', 'credential')}
-    assert tools.dispatch('bind_cst_workflow', dict(identity, project_id='p', spec=spec()))['ok']
-    result = tools.dispatch('submit_cst_session_operation', dict(identity, request_id='bad',
-        operation='set_parameters', params={'project_id': 'p', 'values': {'length': 20}}))
-    assert not result['ok']
-    assert 'workflow_parameter_invalid' in str(result)
+    manager.bind_workflow(ref['session_id'], ref['credential'], 'p', spec())
+    with pytest.raises(ServiceError) as caught:
+        manager.submit(ref['session_id'], ref['credential'], 'bad', 'set_parameters',
+                       {'project_id': 'p', 'values': {'length': 20}})
+    assert caught.value.code == 'workflow_parameter_invalid'
+    assert caught.value.details['submission_state'] == 'not_submitted'
 
 
 def test_worker_preserves_state_on_pre_native_gate_failure(setup):

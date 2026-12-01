@@ -71,27 +71,24 @@ def test_omitted_lf_fields_preserve_previous_command():
 
 
 @pytest.mark.parametrize('valid', [False, True])
-def test_mcp_lf_validates_before_launch(tmp_path, monkeypatch, valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_lf_validates_before_launch(tmp_path, monkeypatch, valid):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     def launch(*a, **kw):
         if not valid:
             pytest.fail('Invalid settings must not launch worker')
     monkeypatch.setattr(SessionManager, '_launch', launch)
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', {'binding': 'lf', 'request_id': 'e'})['session']
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('lf', 'e')
     calls = calls_for(keyword=True)
     if not valid:
         calls[0]['kwargs']['settings']['low_frequency_stabilization'] = 'True'
     params = dict(project_id='p', stage_id='lf', calls=calls,
         preview_digest=hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest())
-    out = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='lf', operation='model_api', params=params))
-    assert out['ok'] is valid
     if valid:
-        assert out['job']['params']['calls'] == calls
+        job = manager.submit(ref['session_id'], ref['credential'], 'lf', 'model_api', params)
+        assert job['params']['calls'] == calls
+        assert job['status'] == 'queued'
     else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'lf', 'model_api', params)
         assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))

@@ -109,15 +109,10 @@ def test_dead_worker_recovery_freezes_and_reviews_existing_de(handoff,monkeypatc
     assert result['pre_exit_native']==proof and result['return_to_fence'] is True
     assert read(f/'session.json')['last_error']==error and read(f/'jobs'/'failed.json')['status']=='failed'
     from tpc_service.sessions.__main__ import main
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
     write(f/'review.json',review);write(f/'reference.json',dict(r,root=str(m.root)))
     assert main(['--root',str(m.root),'--reference',str(f/'reference.json'),
                  'begin-dead-static-worker-recovery','--review-file',str(f/'review.json')])==0
-    for name in ('TOOL_SPECS','HANDLERS','READ_TOOLS','WRITE_TOOLS'):
-        monkeypatch.setattr(tools,name,getattr(tools,name).copy())
-    register_session_tools(str(m.root),backend='cst')
-    assert tools.dispatch('begin_cst_dead_static_worker_recovery',dict(session_id=sid,credential=cred,review=review))['ok']
+    assert m.begin_dead_static_worker_recovery(sid, cred, **review)['phase'] == 'stop_requested'
     launched=[];monkeypatch.setattr(m,'_launch',lambda *a,**k:launched.append(k))
     assert m.finish_native_worker_handoff(sid,cred)['phase']=='starting'
     assert len(launched)==1 and launched[0]['recover'] is True
@@ -220,10 +215,8 @@ def test_failed_static_handoff_can_require_new_exclusion_capability(handoff,monk
     assert 'static-sp-guarded-run-v1' in record['required_capabilities']
 
 
-def test_failed_static_cli_and_mcp_use_same_frozen_handoff(handoff,monkeypatch,capsys):
+def test_failed_static_cli_and_api_use_same_frozen_handoff(handoff,monkeypatch,capsys):
     from tpc_service.sessions.__main__ import main
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
     m,r,f,live,args,h=handoff;sid,cred=r['session_id'],r['credential']
     error={'code':'session_static_sp_prepare_failed','details':{'mutation_may_have_occurred':True}}
     state=read(f/'session.json');state.update(status='needs_reconcile',last_error=error);write(f/'session.json',state)
@@ -238,11 +231,8 @@ def test_failed_static_cli_and_mcp_use_same_frozen_handoff(handoff,monkeypatch,c
     assert main(['--root',str(m.root),'--reference',str(f/'reference.json'),
                  'begin-failed-static-worker-handoff','--review-file',str(f/'review.json')])==0
     assert 'reviewing' in capsys.readouterr().out
-    for name in ('TOOL_SPECS','HANDLERS','READ_TOOLS','WRITE_TOOLS'):
-        monkeypatch.setattr(tools,name,getattr(tools,name).copy())
-    register_session_tools(str(m.root),backend='cst')
-    result=tools.dispatch('begin_cst_failed_static_worker_handoff',dict(session_id=sid,credential=cred,review=review))
-    assert result['ok'] and result['upgrade']['return_to_fence']
+    result=m.begin_failed_static_worker_handoff(sid, cred, **review)
+    assert result['return_to_fence']
 
 
 def test_dirty_static_snapshot_drift_is_not_handoff_proof(monkeypatch):
@@ -457,23 +447,16 @@ def test_dialog_failure_preserves_structured_snapshot(handoff,monkeypatch):
     assert read(f/'session.json')['worker_upgrade']['last_verification_error']['details']==details
 
 
-def test_cli_begin_freezes_only_and_mcp_uses_same_guard(handoff,monkeypatch,capsys):
+def test_cli_begin_freezes_only_and_api_uses_same_guard(handoff,monkeypatch,capsys):
     from tpc_service.sessions.__main__ import main
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
     m,r,f,live,args,h=handoff;review=f/'review.json';reference=f/'reference.json'
     write(review,args);write(reference,dict(r,root=str(m.root)))
     monkeypatch.setattr(h,'verify_native',lambda *a:pytest.fail('Begin must not touch CST'))
     assert main(['--root',str(m.root),'--reference',str(reference),'begin-native-worker-handoff',
                  '--review-file',str(review)])==0
     assert 'reviewing' in capsys.readouterr().out
-    for name in ('TOOL_SPECS','HANDLERS','READ_TOOLS','WRITE_TOOLS'):
-        monkeypatch.setattr(tools,name,getattr(tools,name).copy())
-    register_session_tools(str(m.root),backend='cst')
-    result=tools.dispatch('begin_cst_native_worker_handoff',dict(
-        session_id=r['session_id'],credential=r['credential'],review=args))
-    assert result['ok'] and result['upgrade']['phase']=='reviewing'
-    assert 'finish_cst_native_worker_handoff' in tools.WRITE_TOOLS
+    result=m.begin_native_worker_handoff(r['session_id'], r['credential'], **args)
+    assert result['phase']=='reviewing'
 
 
 def test_unapproved_direct_worker_start_does_not_replace_identity(handoff,monkeypatch):

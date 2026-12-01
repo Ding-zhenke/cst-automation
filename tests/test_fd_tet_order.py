@@ -60,22 +60,24 @@ def test_execute_rechecks_order_capability_before_project_access(tmp_path,keywor
     assert job['workflow_preflight_rejected'] is True
 
 @pytest.mark.parametrize('valid',[False,True])
-def test_mcp_order_settings_share_typed_guard(tmp_path,monkeypatch,valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_order_settings_share_typed_guard(tmp_path,monkeypatch,valid):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS','HANDLERS','READ_TOOLS','WRITE_TOOLS'):
-        monkeypatch.setattr(tools,name,getattr(tools,name).copy())
-    monkeypatch.setattr(SessionManager,'_launch',lambda *a,**k:None)
-    register_session_tools(str(tmp_path.resolve()),backend='fake')
-    r=tools.dispatch('ensure_cst_session',{'binding':'order','request_id':'e'})['session']
+    def launch(*args, **kwargs):
+        if not valid:
+            pytest.fail('Invalid settings must not launch worker')
+    monkeypatch.setattr(SessionManager, '_launch', launch)
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    r = manager.ensure('order', 'e')
     calls=[{'method':'configure_fd_linear_solver','args':[{'tet_order':'Second','mixed_order':True if valid else 'True'}]}]
     p=dict(project_id='p',stage_id='order',calls=calls,preview_digest=hashlib.sha256(json.dumps(calls,sort_keys=True,ensure_ascii=False).encode()).hexdigest())
-    result=tools.dispatch('submit_cst_session_operation',dict(session_id=r['session_id'],credential=r['credential'],
-        request_id='r',operation='model_api',params=p))
-    assert result['ok'] is valid
-    if valid:assert result['job']['params']['calls']==calls
-    else:assert not list((tmp_path/r['session_id']/'jobs').glob('*.json'))
+    if valid:
+        job = manager.submit(r['session_id'], r['credential'], 'r', 'model_api', p)
+        assert job['params']['calls'] == calls
+        assert job['status'] == 'queued'
+    else:
+        with pytest.raises(ServiceError):
+            manager.submit(r['session_id'], r['credential'], 'r', 'model_api', p)
+        assert not list((tmp_path/r['session_id']/'jobs').glob('*.json'))
 
 
 def test_order_only_preserves_mixed_setting():

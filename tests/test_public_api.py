@@ -11,12 +11,13 @@ def test_offline_imports_do_not_load_cst_or_domain_packages():
     code = r'''
 import importlib.abc, sys
 class Block(importlib.abc.MetaPathFinder):
-    blocked = ("cst", "mesh_grid", "topo_modeler", "topo_templates", "em_enclosure", "tpc_toolkit")
+    blocked = ("cst", "mcp", "cst_mcp", "mesh_grid", "topo_modeler", "topo_templates", "em_enclosure", "tpc_toolkit")
     def find_spec(self, fullname, path=None, target=None):
         if any(fullname == name or fullname.startswith(name + ".") for name in self.blocked):
             raise RuntimeError("forbidden import: " + fullname)
 sys.meta_path.insert(0, Block())
-import cst_solver, tpc_service, cst_mcp, cst_automation
+import cst_solver, tpc_service, cst_automation
+from cst_automation import analysis, reporting, recipes
 from cst_automation.discovery import describe_api
 assert describe_api("setup.create_brick")["matches"]
 assert "cst" not in sys.modules
@@ -92,13 +93,13 @@ assert backend.name == "cst"
     assert result.returncode == 0, result.stderr
 
 
-def test_mcp_has_dynamic_domain_tool_registration():
-    from cst_mcp import dispatch, register_tool, tool_names
-
-    register_tool("example_domain", {"name": "example_domain", "inputSchema": {"type": "object"}},
-                  lambda arguments: {"ok": True, "echo": arguments.get("value")})
-    assert "example_domain" in tool_names()
-    assert dispatch("example_domain", {"value": 9})["echo"] == 9
+def test_distribution_does_not_publish_mcp_package():
+    from pathlib import Path
+    root = Path(__file__).resolve().parents[1]
+    assert not (root / 'cst_mcp').exists()
+    metadata = (root / 'pyproject.toml').read_text(encoding='utf-8')
+    assert '"cst_mcp*"' not in metadata
+    assert 'mcp = [' not in metadata
 
 
 def test_guard_api_is_available_from_stable_module_and_package_root():

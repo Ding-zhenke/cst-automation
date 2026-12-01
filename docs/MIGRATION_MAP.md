@@ -1,5 +1,7 @@
 # 文件迁移与归属映射
 
+> 历史拆分记录：保留当时的模块名、工具和测试事实；已移除的协议层不再发行。当前接口见[API 发现](guides/api-discovery.md)与[逐项迁移表](guides/mcp-migration.md)。
+
 来源代码在只读快照创建前读取自 `D:\成电博士生涯\自动建模算法尝试\TPC`，HEAD `51e4a63d302f0deea58d2a2df349892087dbdfe7`。快照压缩包和 SHA-256 清单位于忽略目录 `work/source-snapshot/`，未公开。表中“改写”项保留目标 API/行为，但切断领域依赖。
 
 ## 逐文件去向

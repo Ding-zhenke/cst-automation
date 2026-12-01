@@ -16,7 +16,7 @@ Parameter Sweep task 的参数文本可能为空。需要可靠的结构参数�
 规范源码是运行库 `cst_automation/templates/schematic_sp_audit.py`；插件携带
 `skills/cst-result-templates/scripts/schematic_sp_audit.py` 的同字节副本。
 生成后的 `.py/.rtpy` 自包含，仅用 Python 标准库和 CST 自带 `cst.tbpp`，
-不要求 CST 内置解释器安装本项目、NumPy 或 MCP。源码没有本机安装路径、私有
+不要求 CST 内置解释器安装本项目或 NumPy。源码没有本机安装路径、私有
 模型或扫描值。`output_directory` 等配置由使用者在准备时明确提供。
 
 ## 生成与暂存

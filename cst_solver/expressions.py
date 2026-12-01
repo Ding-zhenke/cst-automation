@@ -20,12 +20,12 @@ CST 的建模调用最终都会拼成 VBA 字符串下发，例如::
   的 CST 表达式被误拒。本模块的语法覆盖就是按这个反面要求设计的。
 
 本模块**完全离线**：不导入 CST、不创建设计环境、不需要配置文件。
-MCP 写入口、领域配置预检以及底层 ``para()`` 都可复用它。
+Python/CLI 写入口、领域配置预检以及底层 ``para()`` 都可复用它。
 
 三层接口
 --------
 1. :func:`check_expression` / :func:`check_name` —— 返回结构化结论
-   （``ok`` + ``errors[{code, message, details, retryable}]``），供 MCP 直接回给客户端；
+   （``ok`` + ``errors[{code, message, details, retryable}]``），供公共 API 直接回给客户端；
 2. :func:`validate_expression` / :func:`validate_name` —— 同上，非法即抛
    :class:`CstExpressionError` / :class:`CstNameError`，供库内部使用；
 3. :func:`tokenize` / :func:`parse_expression` —— 需要自己遍历语法树时使用。

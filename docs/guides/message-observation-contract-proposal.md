@@ -1,5 +1,7 @@
 # 消息读取三态契约（已实施，离线验证）
 
+> 历史修复/提案记录：保留当时的测试数量和协议层名称；当前执行方式见[API 发现](api-discovery.md)。
+
 2026-11-02。来源会话报告：`run_checked(..., read_messages=False)` 返回空 messages、
 messages_clean=True 和空 warnings，但同次原生日志包含最大自适应轮次终止和低质量四面体警告。
 现已在仓库源码实施并完成离线验证；没有打开工程、连接 CST 或修改已安装运行环境。

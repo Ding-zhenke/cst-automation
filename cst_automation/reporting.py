@@ -5,7 +5,7 @@ r"""
 
 生成自包含 HTML（零 CDN、零 JS）与 CSV。产物一律写进服务工作目录（`tpc_service.store.ensure_within`
 约束在 P2 已实现），回报给客户端的是**产物路径**而不是整份 HTML 文本 ——
-大结果走产物引用、小摘要留结构化字段（`cst_mcp.md` §5）。
+大结果走产物引用、小摘要留结构化字段。
 """
 
 import csv
@@ -14,7 +14,7 @@ import os
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence
 
-from cst_mcp.errors import ToolError
+from cst_automation.errors import AutomationError
 
 __all__ = ['export_report', 'analysis_csv_rows']
 
@@ -31,7 +31,7 @@ def _unique_stamp(out_dir: str, stamp: str, wanted: Sequence[tuple],
     为什么需要（2026-09-17 实测发现）：文件名原本是 ``sparams-<时间戳>.csv`` /
     ``report-<时间戳>.html``，时间戳只精确到**秒** —— 同一秒内生成两份报告时，
     第二份会**静默覆盖**第一份，而两次调用返回的产物路径还都一样（调用方以为两份都在）。
-    长驻的 MCP 服务里（按频段/指标连续出报告）这属于静默数据丢失。
+    长驻调用方里（按频段/指标连续出报告）这属于静默数据丢失。
 
     规则：先试无后缀；被占用就依次试 ``-2``、``-3``…；极端情况下退化成随机 token。
     CSV 与 HTML **用同一个后缀**，保证它们仍然是配对的同一份报告。
@@ -86,7 +86,7 @@ def export_report(*, analysis: Dict[str, Any], workdir: str, out_dir: str,
     """
     生成报告产物（HTML / CSV）。
 
-    :param analysis: dict, :func:`cst_mcp.analysis.analyze_series` 的结果
+    :param analysis: dict, :func:`cst_automation.analysis.analyze_series` 的结果
     :param workdir: str, 服务工作目录（产物必须落在它里面）
     :param out_dir: str, 产物目录
     :param title: str, 报告标题
@@ -94,18 +94,18 @@ def export_report(*, analysis: Dict[str, Any], workdir: str, out_dir: str,
     :param series: dict 可选, 原始曲线（``{'freqs', 'columns'}``），有则画图/写全量数据
     :param meta: dict 可选, 额外元信息（模型参数、工程路径…）
     :return: dict, ``{'artifacts': [...], 'summary': {...}}``
-    :raises ToolError: ``report_failed``
+    :raises AutomationError: ``report_failed``
     """
     from tpc_service.store import ensure_within
 
     wanted = [str(f).lower() for f in formats]
     for fmt in wanted:
         if fmt not in ('html', 'csv'):
-            raise ToolError('invalid_arguments',
+            raise AutomationError('invalid_arguments',
                             f"formats 只支持 'html' / 'csv'，收到 {fmt!r}",
                             formats=list(formats))
-    os.makedirs(out_dir, exist_ok=True)
     ensure_within(workdir, out_dir)
+    os.makedirs(out_dir, exist_ok=True)
     stamp = datetime.now().strftime('%Y%m%d-%H%M%S')
     # 同一秒内出两份报告不能互相覆盖（见 `_unique_stamp` 的说明）
     wanted_artifacts = [(prefix, ext) for prefix, ext, fmt in
@@ -135,7 +135,7 @@ def export_report(*, analysis: Dict[str, Any], workdir: str, out_dir: str,
                                      analysis.get('n_bands'),
                                      analysis.get('total_bandwidth_ghz')])
         except OSError as exc:
-            raise ToolError('report_failed', f'写 CSV 失败：{exc}',
+            raise AutomationError('report_failed', f'写 CSV 失败：{exc}',
                             path=csv_path) from exc
         artifacts.append({'kind': 'csv', 'path': csv_path,
                           'note': 'S 参数全量数据（频率 GHz + dB）' if rows
@@ -150,7 +150,7 @@ def export_report(*, analysis: Dict[str, Any], workdir: str, out_dir: str,
             with open(html_path, 'w', encoding='utf-8') as handle:
                 handle.write(html)
         except Exception as exc:                      # noqa: BLE001
-            raise ToolError('report_failed', f'生成 HTML 失败：{exc}') from exc
+            raise AutomationError('report_failed', f'生成 HTML 失败：{exc}') from exc
         artifacts.append({'kind': 'html', 'path': html_path,
                           'note': '自包含 HTML 报告（无外部依赖）'})
 

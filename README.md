@@ -4,9 +4,10 @@
 
 **简体中文** · [English](README.en.md)　|　[动手试一个例子](#用一份-csv-开始) · [接入 Codex](#接入-codex) · [全部技能](skills/README.md)
 
-[AI 查找 API：场景、签名与 MCP 路由](docs/guides/api-discovery.md) · [超表面设计与结果复评](skills/cst-metasurface-review/SKILL.md)
+[AI 查找 API：场景、签名与所属会话路由](docs/guides/api-discovery.md) · [超表面设计与结果复评](skills/cst-metasurface-review/SKILL.md)
 
-默认由 AI 按技能调用 Python API 或所属会话 CLI，MCP 按需启用。
+执行链为 **SKILL → API 发现 → Python API / 所属会话 CLI → 原 worker**。
+[旧 MCP 入口迁移表](docs/guides/mcp-migration.md)保留旧工具到现有接口的逐项对应。
 [超表面场路联合](skills/cst-metasurface-cosimulation/SKILL.md)覆盖二极管处端口化、原理图加载、
 3D 结构参数逐点更新及完整 S 矩阵导出；场图需另有对应结构的复场基和加载态激励。
 
@@ -27,7 +28,7 @@
 
 ![HTML 报告截图，Qualified bands 表列出频带端点、带宽、采样点数及幅值范围](docs/images/readme-report.png)
 
-接入 MCP 后，Codex 可以用 `analyze_s_parameters` 算频带和局部极值，用 `export_report` 将 HTML 和 CSV 写入服务工作目录。报告中的 *Qualified bands* 表可与图上的阴影区间核对，CSV 保留逐点数值。
+Codex 使用 `cst_automation.recipes.analyze_s_parameter_file` 分析频带和局部极值，并在指定目录写出 JSON、HTML 和逐点 CSV。调用只返回摘要和产物路径，完整数据保存在文件中。报告中的 *Qualified bands* 表可与图上的阴影区间核对，CSV 保留逐点数值。
 
 </details>
 
@@ -38,7 +39,7 @@
 
 ```python
 from cst_automation.curves import contiguous_bands
-from cst_mcp.analysis import read_series_csv
+from cst_automation.analysis import read_series_csv
 
 samples = read_series_csv("fake_sparams_job.csv")
 bands = contiguous_bands(samples["freqs"], samples["columns"]["S1,1"], threshold_db=-10)
@@ -83,7 +84,7 @@ Codex 可以通过 `Result.export_touchstone_sweep` 交付每个工况的 `run_<
 
 ## 接入 Codex
 
-**在源码仓库内使用。** 在 Windows PowerShell 中克隆仓库、创建虚拟环境并安装依赖，然后用 Codex 打开这个目录。Python 核心库支持 3.9+，真实 CST 连接还须匹配本机 SDK。下面安装核心与绘图依赖；需要 MCP 时另加 `mcp` 可选依赖（要求 Python 3.10+）。
+**在源码仓库内使用。** 在 Windows PowerShell 中克隆仓库、创建虚拟环境并安装依赖，然后用 Codex 打开这个目录。Python 核心库支持 3.9+，真实 CST 连接还须匹配本机 SDK。下面安装核心与绘图依赖，不需要协议服务器或客户端注册。
 
 ```powershell
 git clone https://github.com/Ding-zhenke/cst-automation.git
@@ -98,21 +99,16 @@ python -m venv .venv
 
 **在自己的工程目录里使用。** 将仓库技能安装成 Codex 插件后，可以从其他项目调用同一套建模、仿真和结果读取指引。插件指导 Codex 选择操作，Python 运行库提供具体接口。真实 CST 操作还需要与本机 CST SDK 匹配的解释器和许可证，ADS 操作使用对应安装的 Keysight Python 环境。[插件构建与安装](docs/guides/codex-plugin.md) · [安装指南](docs/INSTALLATION.md) · [CST 环境诊断](docs/guides/cst_environment.md)
 
-<details>
-<summary>给 Codex 配置 MCP 工具，查询任务、分析曲线和导出报告</summary>
 
-在受信任项目的 `.codex/config.toml` 中添加下面的配置，把所有 `C:\repos\cst-automation` 替换为实际的仓库绝对路径。`--enable-sessions` 开启持久 CST 会话，`--enable-circuit` 开启 CST Design Studio 电路工具。
 
-```toml
-[mcp_servers.cst_automation]
-command = 'C:\repos\cst-automation\.venv\Scripts\python.exe'
-cwd = 'C:\repos\cst-automation'
-args = ['-m', 'cst_mcp', '--enable-sessions', '--session-root', 'C:\repos\cst-automation\work\sessions', '--enable-circuit', '--workdir', 'C:\repos\cst-automation\work\mcp']
+在同一解释器离线发现签名，再执行相应 API；发现命令不会启动 CST：
+
+```powershell
+python -m cst_automation api "CSV report"
+python -m cst_automation analyze fake_sparams_job.csv --output-dir work/csv-report --metric "S1,1" --threshold-db -10
 ```
 
-从该项目目录运行 `codex mcp get cst_automation --json` 查看配置。在新对话里问「调用 `get_capabilities`，告诉我当前后端和工作目录」，即可检查 Codex 与服务的实际连接。[MCP 使用指南](docs/guides/mcp-usage.md)
-
-</details>
+报告包含源文件 SHA-256、单位、判据和产物路径。模型写入、求解与恢复按[所属会话指南](docs/guides/conversation_sessions.md)复用原引用、工程和 request ID。
 
 ## 按任务找入口
 
@@ -122,8 +118,8 @@ args = ['-m', 'cst_mcp', '--enable-sessions', '--session-root', 'C:\repos\cst-au
 | 扫参和结果归档 | 扫描设置、每个工况的 Touchstone 文件、参数清单 | [参数研究](skills/cst-parameter-study/SKILL.md) · [结果读取](skills/cst-results/SKILL.md) |
 | CST Design Studio 场路联合 | 连接 EM 块的原理图、电路任务设置、静态 S 参数或瞬态结果 | [原理图](skills/cst-schematic/SKILL.md) · [电路任务](skills/cst-circuit/SKILL.md) |
 | ADS 电路与版图 | 可编辑原理图、DC/SP/HB 数据集、原生数据显示页面、物理版图 | [原理图](skills/keysight-ads-schematic/SKILL.md) · [仿真](skills/keysight-ads-simulation/SKILL.md) · [结果](skills/keysight-ads-results/SKILL.md) · [版图](skills/keysight-ads-layout/SKILL.md) |
-| 开发自己的 Python 流程 | 独立调用曲线分析和 CST API，注册任务处理函数，通过 MCP 暴露工具 | [Python 用法](docs/guides/python-usage.md) · [公共接口](docs/PUBLIC_API.md) |
+| 开发自己的 Python 流程 | 调用曲线分析和 CST API，复用任务服务及所属会话 worker | [Python 用法](docs/guides/python-usage.md) · [公共接口](docs/PUBLIC_API.md) |
 
-如果你想把相同流程封装进自己的程序，`cst_solver` 提供 CST 接口，`cst_automation` 提供离线数据分析，`tpc_service` 负责排队与保存任务状态，`cst_mcp` 提供 AI 工具服务。
+如果你想把相同流程封装进自己的程序，`cst_solver` 提供 CST 接口，`cst_automation` 提供离线数据分析，`tpc_service` 负责排队与保存任务状态。
 
 仓库保留了[场路联合实机记录](docs/CIRCUIT_LIVE_REPORT.md)和[时间步复核](docs/CIRCUIT_TIMESTEP_REPORT.md)。查找其他实测项目或排查运行问题，可从[验证记录](docs/VALIDATION.md)和[故障定位](docs/guides/troubleshooting.md)进入。开发与测试流程见[贡献指南](CONTRIBUTING.md)。本仓库采用 [MIT 许可证](LICENSE)。

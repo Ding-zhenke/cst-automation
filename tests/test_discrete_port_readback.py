@@ -102,23 +102,21 @@ def test_execution_rechecks_before_acquiring_app(tmp_path, ids):
 
 
 @pytest.mark.parametrize('valid', [True, False])
-def test_mcp_routes_and_rejects_before_launch(tmp_path, monkeypatch, valid):
-    from cst_mcp import tools
-    from cst_mcp.session_tools import register_session_tools
+def test_session_routes_and_rejects_before_launch(tmp_path, monkeypatch, valid):
     from tpc_service.sessions import SessionManager
-    for name in ('TOOL_SPECS', 'HANDLERS', 'READ_TOOLS', 'WRITE_TOOLS'):
-        monkeypatch.setattr(tools, name, getattr(tools, name).copy())
     def launch(*args, **kwargs):
         if not valid:
             pytest.fail('Invalid read must not launch CST')
     monkeypatch.setattr(SessionManager, '_launch', launch)
-    register_session_tools(str(tmp_path.resolve()), backend='fake')
-    ref = tools.dispatch('ensure_cst_session', dict(binding='ports', request_id='ensure'))['session']
-    result = tools.dispatch('submit_cst_session_operation', dict(session_id=ref['session_id'],
-        credential=ref['credential'], request_id='r', operation='inspect',
-        params=dict(project_id='p', native_readback=True, discrete_port_ids=[1] if valid else [False])))
-    assert result['ok'] is valid
+    manager = SessionManager(str(tmp_path.resolve()), backend='fake')
+    ref = manager.ensure('ports', 'ensure')
+    params = dict(project_id='p', native_readback=True,
+                  discrete_port_ids=[1] if valid else [False])
     if valid:
-        assert result['job']['params']['discrete_port_ids'] == [1]
+        job = manager.submit(ref['session_id'], ref['credential'], 'r', 'inspect', params)
+        assert job['params']['discrete_port_ids'] == [1]
+        assert job['status'] == 'queued'
     else:
+        with pytest.raises(ServiceError):
+            manager.submit(ref['session_id'], ref['credential'], 'r', 'inspect', params)
         assert not list((tmp_path / ref['session_id'] / 'jobs').glob('*.json'))

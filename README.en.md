@@ -6,6 +6,8 @@
 
 With a CSV on hand, you can ask “Over which frequencies is my input well matched?” For a new waveguide, you can ask to see the port locations and directions before Codex writes the model to CST. The examples below pair prompts you can paste into a chat with the plots, projects and data files to expect.
 
+Use **SKILL → API discovery → Python API / owning session CLI → the same worker**. See [API discovery](docs/guides/api-discovery.md) and the [legacy MCP migration map](docs/guides/mcp-migration.md).
+
 ## Start with a CSV
 
 Open this repository in Codex with the Python package and plotting dependencies installed. The [setup instructions](#set-up-codex) cover a fresh checkout. This example runs on the synthetic data included in the repository and requires only Python.
@@ -21,7 +23,7 @@ With 1 GHz between samples, 11 points meet the criterion from **325 to 335 GHz**
 
 ![HTML report with a Qualified bands table listing the band edges, bandwidth, sample count and amplitude range](docs/images/readme-report.png)
 
-With MCP configured, Codex can call `analyze_s_parameters` to find bands and local extrema. The `export_report` tool writes the HTML and CSV files to the server's working directory. Compare the *Qualified bands* table with the shaded region in the plot, or inspect individual samples in the CSV.
+Codex uses `cst_automation.recipes.analyze_s_parameter_file` to find bands and local extrema and write JSON, HTML and point-by-point CSV artifacts to an explicit output directory. The return value contains a bounded summary and artifact paths; complete arrays stay in the files. Compare the *Qualified bands* table with the shaded region in the plot, or inspect individual samples in the CSV.
 
 </details>
 
@@ -32,7 +34,7 @@ Run this code from the repository root. It prints the band edges in GHz, followe
 
 ```python
 from cst_automation.curves import contiguous_bands
-from cst_mcp.analysis import read_series_csv
+from cst_automation.analysis import read_series_csv
 
 samples = read_series_csv("fake_sparams_job.csv")
 bands = contiguous_bands(samples["freqs"], samples["columns"]["S1,1"], threshold_db=-10)
@@ -77,13 +79,13 @@ The example builds the `Mixer_HB` schematic using the ADS Python API. The two in
 
 ## Set up Codex
 
-**Work from the source repository.** In Windows PowerShell, use Python 3.10 or later for the commands below. They create a virtual environment and install the plotting and Model Context Protocol (MCP) dependencies. The core Python library also supports Python 3.9.
+**Work from the source repository.** In Windows PowerShell, use Python 3.9 or later for the commands below. They create a virtual environment and install the package and plotting dependencies. Native CST calls also require an interpreter compatible with the local CST SDK.
 
 ```powershell
 git clone https://github.com/Ding-zhenke/cst-automation.git
 cd cst-automation
 python -m venv .venv
-.\.venv\Scripts\python.exe -m pip install -e ".[mcp,plot]"
+.\.venv\Scripts\python.exe -m pip install -e ".[plot]"
 ```
 
 Open the cloned directory in Codex and start a chat with this prompt.
@@ -92,21 +94,15 @@ Open the cloned directory in Codex and start a chat with this prompt.
 
 **Work from another project.** Install the repository's skills as a Codex plugin to use the same modeling, simulation and analysis instructions in other projects. The skills guide Codex through the task, and the separately installed Python package supplies the CST interfaces. Native CST operations require a licensed installation and an interpreter compatible with its SDK. ADS tasks use the Keysight Python environment for your ADS installation. [Build and install the plugin](docs/guides/codex-plugin.md) · [Installation guide](docs/INSTALLATION.md) · [CST environment diagnostics](docs/guides/cst_environment.md)
 
-<details>
-<summary>Configure MCP for job queries, curve analysis and report export</summary>
 
-Add the following to a trusted project's `.codex/config.toml`. Replace every occurrence of `C:\repos\cst-automation` with the absolute path to your checkout. The `--enable-sessions` flag enables persistent CST sessions, and `--enable-circuit` enables CST Design Studio tools.
+Discover the installed signature offline, then call the relevant API:
 
-```toml
-[mcp_servers.cst_automation]
-command = 'C:\repos\cst-automation\.venv\Scripts\python.exe'
-cwd = 'C:\repos\cst-automation'
-args = ['-m', 'cst_mcp', '--enable-sessions', '--session-root', 'C:\repos\cst-automation\work\sessions', '--enable-circuit', '--workdir', 'C:\repos\cst-automation\work\mcp']
+```powershell
+python -m cst_automation api "CSV report"
+python -m cst_automation analyze fake_sparams_job.csv --output-dir work/csv-report --metric "S1,1" --threshold-db -10
 ```
 
-Run `codex mcp get cst_automation --json` from the project directory to inspect the configuration. In a new chat, ask “Call `get_capabilities` and tell me the active backend and working directory” to verify that Codex can reach the server. [MCP guide](docs/guides/mcp-usage.md)
-
-</details>
+Reports retain the source SHA-256, units, criterion and artifact paths. Reuse the original session reference, project and request ID for native work and recovery.
 
 ## Find a workflow
 
@@ -116,9 +112,9 @@ Run `codex mcp get cst_automation --json` from the project directory to inspect 
 | Sweep parameters and archive results | Sweep settings, a Touchstone file for each case and a parameter manifest | [Parameter studies](skills/cst-parameter-study/SKILL.md) · [Results](skills/cst-results/SKILL.md) |
 | Couple a field model to a CST Design Studio circuit | A schematic connected to the EM block, circuit task settings and static S-parameters or transient results | [Schematics](skills/cst-schematic/SKILL.md) · [Circuit tasks](skills/cst-circuit/SKILL.md) |
 | Design circuits and layouts in ADS | Editable schematics, DC/SP/HB datasets, Data Displays and physical layouts | [Schematics](skills/keysight-ads-schematic/SKILL.md) · [Simulation](skills/keysight-ads-simulation/SKILL.md) · [Results](skills/keysight-ads-results/SKILL.md) · [Layout](skills/keysight-ads-layout/SKILL.md) |
-| Develop a Python workflow | Call curve analysis and CST APIs directly, register job handlers and expose tools over MCP | [Python guide](docs/guides/python-usage.md) · [Public API](docs/PUBLIC_API.md) |
+| Develop a Python workflow | Call curve analysis and CST APIs, and reuse job services and the owning session worker | [Python guide](docs/guides/python-usage.md) · [Public API](docs/PUBLIC_API.md) |
 
-To build these workflows into your own program, use `cst_solver` for CST operations and `cst_automation` for offline data analysis. The `tpc_service` package queues jobs and persists their status, and `cst_mcp` exposes tools to AI clients.
+To build these workflows into your own program, use `cst_solver` for CST operations and `cst_automation` for offline data analysis. The `tpc_service` package queues jobs and persists their status.
 
 For field–circuit co-simulation, the repository includes a native CST run report and a time-step convergence study. [Co-simulation run report](docs/CIRCUIT_LIVE_REPORT.md) · [Time-step study](docs/CIRCUIT_TIMESTEP_REPORT.md)
 

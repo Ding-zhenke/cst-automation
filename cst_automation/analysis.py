@@ -38,7 +38,7 @@ import os
 import re
 from typing import Any, Dict, Iterable, List, Optional, Sequence, Tuple
 
-from cst_mcp.errors import ToolError
+from cst_automation.errors import AutomationError
 from cst_automation.curves import (     # 曲线规则的唯一实现
     contiguous_bands as library_contiguous_bands,
     find_resonances as library_find_resonances,
@@ -96,10 +96,10 @@ def read_series_csv(path: str) -> Dict[str, Any]:
     :param path: str, CSV 路径
     :return: dict, ``{'freqs': [...], 'columns': {名称: [dB, ...]},
         'path': 绝对路径, 'column_names': [...]}``；``columns`` **统一是 dB**
-    :raises ToolError: ``not_found`` / ``analysis_failed``
+    :raises AutomationError: ``not_found`` / ``analysis_failed``
     """
     if not path or not os.path.isfile(path):
-        raise ToolError('not_found', f'CSV 不存在：{path}', path=path)
+        raise AutomationError('not_found', f'CSV 不存在：{path}', path=path)
     freqs: List[float] = []
     raw_columns: Dict[str, List[Any]] = {}
     try:
@@ -107,9 +107,9 @@ def read_series_csv(path: str) -> Dict[str, Any]:
             reader = csv.reader(handle)
             rows = [row for row in reader if row and any(c.strip() for c in row)]
     except OSError as exc:
-        raise ToolError('analysis_failed', f'读 CSV 失败：{exc}', path=path) from exc
+        raise AutomationError('analysis_failed', f'读 CSV 失败：{exc}', path=path) from exc
     if not rows:
-        raise ToolError('analysis_failed', 'CSV 里没有数据行', path=path)
+        raise AutomationError('analysis_failed', 'CSV 里没有数据行', path=path)
 
     header = [c.strip() for c in rows[0]]
     first = header[0].lower().replace('_', '').replace(' ', '')
@@ -203,7 +203,7 @@ def contiguous_bands(freqs: Sequence[float], values: Sequence[float], *,
 
     ⚠️ **实现只有一份**（2026-09-17 起）：规则在
     `cst_automation.curves.contiguous_bands`，本函数只负责把 `ValueError`
-    翻成 MCP 的 ``invalid_arguments``（错误**码**是协议层的事，规则不是）。
+    翻成公共 API 的 ``invalid_arguments``（错误**码**是适配层的事，规则不是）。
 
     :param freqs: 频率序列（GHz）
     :param values: 对应的 dB 序列
@@ -213,14 +213,14 @@ def contiguous_bands(freqs: Sequence[float], values: Sequence[float], *,
     :param max_gap_ghz: float 可选, 相邻两点频差超过它就断开（默认只用采样相邻性）
     :return: list[dict], 每段含 ``fmin_ghz/fmax_ghz/bandwidth_ghz/n_points/
         best_db/best_freq_ghz/worst_db/worst_freq_ghz/margin_db``
-    :raises ToolError: ``invalid_arguments``
+    :raises AutomationError: ``invalid_arguments``
     """
     try:
         return library_contiguous_bands(freqs, values, threshold_db=threshold_db,
                                         criterion=criterion,
                                         max_gap_ghz=max_gap_ghz)
     except ValueError as exc:
-        raise ToolError('invalid_arguments', str(exc)) from exc
+        raise AutomationError('invalid_arguments', str(exc)) from exc
 
 
 def find_resonances(freqs: Sequence[float], values: Sequence[float], *,
@@ -230,7 +230,7 @@ def find_resonances(freqs: Sequence[float], values: Sequence[float], *,
     找局部极值（谷/峰），**相邻三点比较**。
 
     ⚠️ **规则只有一份**：实现在 `cst_automation.curves.find_resonances`，
-    MCP 层只负责把输入错误转成结构化工具错误。
+    适配层只负责把输入错误转成结构化分析错误。
 
     :param freqs: 频率序列（GHz）
     :param values: dB 序列
@@ -238,14 +238,14 @@ def find_resonances(freqs: Sequence[float], values: Sequence[float], *,
     :param min_prominence_db: float, 幅度低于此值的不算（过滤数值毛刺）
     :param band: tuple 可选, ``(fmin, fmax)`` 只在带内找
     :return: list[dict], ``{'freq_ghz','db','kind','prominence_db'}``
-    :raises ToolError: ``invalid_arguments``
+    :raises AutomationError: ``invalid_arguments``
     """
     try:
         return library_find_resonances(freqs, values, kind=kind,
                                        min_prominence_db=min_prominence_db,
                                        band=band)
     except ValueError as exc:
-        raise ToolError('invalid_arguments', str(exc), kind=kind) from exc
+        raise AutomationError('invalid_arguments', str(exc), kind=kind) from exc
 
 
 def analyze_series(freqs: Sequence[float], values: Sequence[float], *,
@@ -272,13 +272,13 @@ def analyze_series(freqs: Sequence[float], values: Sequence[float], *,
     :param data_source: dict 可选, 数据来自哪里（必填项，调用方给）
     :param series_reference: dict 可选, 完整曲线的产物引用
     :return: dict, 结构化分析结果（含单位、频段、阈值、判据与数据来源）
-    :raises ToolError: ``analysis_failed``（频段内没有数据）
+    :raises AutomationError: ``analysis_failed``（频段内没有数据）
     """
     pairs = [(float(f), float(v)) for f, v in zip(freqs, values) if v == v]
     if band is not None:
         pairs = [p for p in pairs if band[0] <= p[0] <= band[1]]
     if not pairs:
-        raise ToolError('analysis_failed',
+        raise AutomationError('analysis_failed',
                         f'{metric} 在频段 {band} 内没有可用数据点',
                         metric=metric, band=list(band) if band else None)
     pairs.sort(key=lambda item: item[0])

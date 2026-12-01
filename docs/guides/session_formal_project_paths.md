@@ -68,8 +68,8 @@ Only explicit scene reconciliation resolving that failed receipt releases
 the claim; a changed session status alone does not establish that no tab
 was opened. Registered projects continue to hold their claims afterward.
 
-The existing explicit MCP tool `submit_cst_session_operation` accepts the
-same `operation` and `params`; its operation enum includes `adopt_project`.
+`SessionManager.submit` accepts the explicit `operation="adopt_project"`
+and the same `params`, with the original session identity and stable request ID.
 The CLI uses the existing `submit --operation adopt_project --params-file
 <UTF-8 JSON>` entry point with the original `--root` and `--reference`.
 There is no new global path setting, active-window lookup, implicit attach,

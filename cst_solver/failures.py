@@ -16,7 +16,7 @@ r"""
 1. :func:`record_failure` —— 静默失败发生时记录
    ``{code, message, details, retryable}``（照旧写 logging，同时进入当前收集器）；
 2. :func:`collect_failures` —— 上下文管理器，把一段代码里的静默失败**一网打尽**；
-   共用运行服务（P2）与 MCP 写入口（P3）用它把「这一步有没有静默失败」
+   共用运行服务（P2）与 Python/CLI 写入口（P3）用它把「这一步有没有静默失败」
    变成可判定的事实；
 3. :func:`set_failure_strict` —— 可选严格模式：静默失败**直接抛**
    :class:`CstOperationError`。默认关闭。
@@ -63,7 +63,7 @@ _logger = logging.getLogger(__name__)
 def structured_error(code: str, message: str, *, retryable: bool = False,
                      **details) -> Dict[str, Any]:
     """
-    构造 ``code/message/details/retryable`` 结构（``cst_mcp.md`` §5 口径）。
+    构造 ``code/message/details/retryable`` 结构（``docs/PUBLIC_API.md`` 口径）。
 
     :param code: str, 机器可读错误码
     :param message: str, 给人看的说明（不要只放错误码）

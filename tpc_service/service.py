@@ -285,9 +285,22 @@ class RunService:
         """任务产物清单。"""
         return list(self.get(job_id)['artifacts'])
 
-    def result(self, job_id: str) -> Dict[str, Any]:
-        """结果摘要 + 运行标识（**不含大数据**，大数据在产物路径里）。"""
+    def result(self, job_id: str, *, require_success: bool = True) -> Dict[str, Any]:
+        """Return artifact references and run identity; reject unverified results.
+
+        ``require_success=False`` explicitly requests a diagnostic/partial
+        snapshot. It does not turn a failed or running job into successful data.
+        """
+        if not isinstance(require_success, bool):
+            raise ServiceError('invalid_arguments', 'require_success must be boolean')
         record = self.get(job_id)
+        if require_success and record['status'] != 'succeeded':
+            error = record.get('error') or {}
+            raise ServiceError(error.get('code', 'job_not_succeeded'),
+                               f"Job is {record['status']}; no verified result summary is available",
+                               job_id=job_id, status=record['status'], job_error=error,
+                               stage='result', submission_state='submitted',
+                               next_step='Inspect this original job, diagnostics and artifacts; do not replay the solver.')
         return {'job_id': job_id, 'status': record['status'],
                 'result_summary': record['result_summary'],
                 'run_identity': record['run_identity'],

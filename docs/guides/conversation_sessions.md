@@ -9,17 +9,17 @@
 `inspect(native_readback=true)`，核验报告不进入可重播的几何历史。
 
 每个对话使用独立恢复引用、独立 worker、独立 CST DE 和独立工程目录。首次真实操作
-启动 DE，后续复用。回复结束、停止等待、MCP 断线都不关闭 DE。只有明确 close 请求
+启动 DE，后续复用。回复结束、停止等待、客户端断线都不关闭 DE。只有明确 close 请求
 才在已接受任务完成后保存并释放。源码讨论和预览不用启动。
 
-## 直接使用：不需要修改全局 MCP 配置
+## 直接使用所属会话 CLI
 
 在本仓库 PowerShell 使用 `.venv\Scripts\python.exe`。本机 CST 需要访问宿主许可证。
 通过 Codex 命令工具提交真实 CST 操作或恢复原生 worker 时，首次及后续调用均指定
 `sandbox_permissions="require_escalated"`。仅登记恢复引用或读取已保存的回执可在沙箱内完成。
 首先为当前对话选择一个新的
 UUID 文件名，保存其绝对路径供本对话持续使用；不要每轮换文件，也不要所有对话共用
-一个 reference.json。首次分配后记下引用路径，后续命令复用该路径。以下 CLI 示例列出参数；Windows 非交互调用使用[后台启动脚本](../../skills/keysight-ads-simulation/scripts/invoke_hidden.ps1)，MCP stdio 由宿主管理协议流。
+一个 reference.json。首次分配后记下引用路径，后续命令复用该路径。以下 CLI 示例列出参数；Windows 非交互调用使用[后台启动脚本](../../skills/keysight-ads-simulation/scripts/invoke_hidden.ps1)。
 
 ```powershell
 $sessionRoot = (Join-Path (Get-Location).Path 'work/sessions')
@@ -145,22 +145,21 @@ execution_state=returned_saved、review_required=true，session 维持 ready。
 需现场核对。正式工程、未完成工作和最小审计日志保留；已完成用途的过程副本按工程
 生命周期清理。已明确关闭的绑定不自动重开，后续新绑定可以导入保留的正式工程。CST 崩溃、用户手工关闭或系统重启无法保证进程永存；恢复以最后保存为界。
 
-## MCP 接入
+## Python 与 CLI 共用身份
 
-本仓库启动入口：
+`SessionManager` 和 CLI 显式传入原 root/reference 及会话凭据，不设置进程内“当前会话”。
+服务验证绑定凭据，不能自行认证真实聊天归属；每个对话保留自己的私有引用，
+新对话/分叉默认新建绑定。完整签名由[离线 API 发现](api-discovery.md)查询。
 
-```powershell
-.\.venv\Scripts\python.exe -m cst_mcp --enable-sessions --session-root (Join-Path (Get-Location).Path 'work/sessions')
-```
-
-这会显式注册会话工具，不启动 CST。没有自动修改用户全局配置；未加载这些工具
-的对话可直接使用上述 CLI。所有工具显式携带 session_id 和 credential，不设置进程内
-“当前会话”。MCP 当前没有可信聊天身份输入时，服务只能验证绑定凭据，不能认证真实
-聊天归属；每个对话须保留自己的引用，新对话/分叉默认新建绑定。
+只持有 request ID 时，使用 `request --request-id ORIGINAL` 或
+`SessionManager.request_status(session_id, credential, request_id)` 查原回执，不启动 worker。
+`submission_state=not_found` 不证明可安全重提。客户端失败中的结构化
+`details.stage/submission_state/request_id/job_id/next_step` 与原回执共同决定恢复；
+未知提交先查现场，不能更换 request ID 重放。
 
 ## 启动权限与证据
 
-通过 MCP 执行原生操作时，使用在经批准的沙箱外宿主上运行的所属服务和 worker。
+执行原生操作时，使用在经批准的沙箱外宿主上运行的所属服务和 worker。
 worker 继承启动环境；固定解释器、工作目录和隐藏控制台都不会改变其许可证访问权限。
 已接受任务遇到启动失败或断线时，先保留诊断、检查原 job 和 worker 身份；确认 worker
 丢失后，在同一宿主使用原 root/reference 执行 `resume`。不得以换环境为由重交未决操作、
@@ -196,7 +195,7 @@ log_flag=0, expression='')` 创建参数，再用参数表达式创建实体。�
 
 原生 VBA 错误响应表示这次调用已以异常返回，报错语句之前的参数和元件可能留在内存。新的失败回执用 `completion_evidence.schematic_call_state=returned_native_vba_error` 记录这一事实，仍保留 `needs_reconcile`。旧回执只有在完整错误格式、原任务、阶段和当前围栏一致时可使用同一路径。仅有 `RuntimeError`、磁盘摘要相同、超时或连接断开，无法确认 VBA 已结束。
 
-由拥有该工程的会话确认实际空闲后，通过 `submit --operation recover_schematic_history` 或已注册的 `submit_cst_session_operation` 提交。每次提交使用新的操作 ID，重查回执沿用原 request ID。先用 `action="inspect"` 读取指定参数和元件类型，空值表示所请求对象在当前标签中未找到。
+由拥有该工程的会话确认实际空闲后，通过 `submit --operation recover_schematic_history` 或 `SessionManager.submit` 提交。每次提交使用新的操作 ID，重查回执沿用原 request ID。先用 `action="inspect"` 读取指定参数和元件类型，空值表示所请求对象在当前标签中未找到。
 
 ```json
 {
@@ -232,7 +231,7 @@ worker。原 worker 必须已具备 `reviewed-saved-baseline-v1`，否则明确�
 维护安装本身不切换正在使用的 worker；由所属会话另行安排已授权的安全升级。
 
 通过原 `SessionManager.submit`、CLI `submit --operation accept_saved_baseline --params-file ABS.json`
-或 MCP `submit_cst_session_operation` 调用。精确字段：
+调用。精确字段：
 
 | 字段 | 内容 |
 |---|---|

@@ -1,5 +1,7 @@
 # cst-automation 拆分与迁移实施计划
 
+> 历史拆分记录：保留当时的模块名、工具和测试事实；已移除的协议层不再发行。当前接口见[API 发现](guides/api-discovery.md)与[逐项迁移表](guides/mcp-migration.md)。
+
 本页保留原拆分项目的实施计划。后续任务按[当前技能索引](../skills/README.md)与[公开接口](PUBLIC_API.md)执行。
 
 ## 目标与边界

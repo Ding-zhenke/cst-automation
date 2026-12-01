@@ -1,0 +1,62 @@
+"""Thin offline CLI: installed API discovery and CSV analysis/report recipes."""
+import argparse
+import json
+
+from cst_solver.failures import structured_error
+
+
+class _Parser(argparse.ArgumentParser):
+    def error(self, message):
+        raise ValueError(message)
+
+
+def main(argv=None):
+    """Print JSON; return 0 for success, 2 for arguments, 1 for API/file failure."""
+    parser = _Parser(description=__doc__)
+    commands = parser.add_subparsers(dest='command', required=True)
+    api = commands.add_parser('api', help='Find installed APIs or scenario contracts without SDK access')
+    api.add_argument('query')
+    api.add_argument('--limit', type=int, default=10)
+    analyze = commands.add_parser('analyze', help='Analyze existing CSV data and save reports')
+    analyze.add_argument('csv_path')
+    analyze.add_argument('--output-dir', required=True)
+    analyze.add_argument('--metric', required=True)
+    analyze.add_argument('--threshold-db', type=float, required=True)
+    analyze.add_argument('--criterion', choices=('below', 'above'), default='below')
+    analyze.add_argument('--band', type=float, nargs=2)
+    analyze.add_argument('--max-gap-ghz', type=float)
+    analyze.add_argument('--resonance-kind', choices=('min', 'max'))
+    analyze.add_argument('--min-prominence-db', type=float, default=0.0)
+    analyze.add_argument('--title', default='CST S-parameter report')
+    try:
+        args = parser.parse_args(argv)
+        if args.command == 'api':
+            from .discovery import describe_api
+            result = describe_api(args.query, limit=args.limit)
+        else:
+            from .recipes import analyze_s_parameter_file
+            result = analyze_s_parameter_file(
+                args.csv_path, output_dir=args.output_dir, metric=args.metric,
+                threshold_db=args.threshold_db, criterion=args.criterion,
+                band=tuple(args.band) if args.band is not None else None,
+                max_gap_ghz=args.max_gap_ghz, resonance_kind=args.resonance_kind,
+                min_prominence_db=args.min_prominence_db, title=args.title)
+    except ValueError as exc:
+        print(json.dumps({'ok': False, 'error': structured_error(
+            'invalid_arguments', str(exc), stage='offline_validation',
+            submission_state='not_submitted', next_step='Correct the arguments; no native work was submitted.')},
+            ensure_ascii=False))
+        return 2
+    except Exception as exc:
+        from .errors import AutomationError
+        error = exc.to_dict() if isinstance(exc, AutomationError) else structured_error(
+            'offline_operation_failed', str(exc), stage='offline_operation',
+            submission_state='not_submitted', next_step='Inspect input and output paths before repeating the file operation.')
+        print(json.dumps({'ok': False, 'error': error}, ensure_ascii=False))
+        return 1
+    print(json.dumps(result, ensure_ascii=False))
+    return 0
+
+
+if __name__ == '__main__':
+    raise SystemExit(main())

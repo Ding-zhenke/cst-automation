@@ -7,7 +7,7 @@ description: 将可重构超表面的二极管加载位置改为3D离散端口�
 
 用于周期超表面、RIS或反射单元的“被动3D结构＋原理图器件”表示。先确认本次交付是流程/配置、实际扫描、已保存结果导出，还是单工况场。仅维护库或总结流程时不打开工程或提交求解；单纯复评已有设计用 [cst-metasurface-review](../cst-metasurface-review/SKILL.md)。
 
-默认由技能选择流程，Python API和所属会话CLI执行；MCP是可选入口，不要求为了同一能力重复注册工具。查真实签名、模块和会话能力用 [API发现指南](../../docs/guides/api-discovery.md)。已运行worker与磁盘代码分别检查，不另开连接绕过所属工程。
+按 [API发现指南](../../docs/guides/api-discovery.md)查真实签名及前置条件，按[所属会话](../cst-sessions/SKILL.md)执行与恢复。以下只补充端口化和逐工况证据要求。
 
 按当前阶段读取 [端口化、扫描与导出](references/workflow.md)：
 

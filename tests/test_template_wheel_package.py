@@ -20,7 +20,7 @@ def test_wheel_contains_canonical_template_and_offline_preparer(tmp_path):
     source.mkdir()
     for name in ("pyproject.toml", "README.md", "LICENSE"):
         shutil.copyfile(ROOT / name, source / name)
-    for name in ("cst_automation", "cst_solver", "tpc_service", "cst_mcp"):
+    for name in ("cst_automation", "cst_solver", "tpc_service"):
         shutil.copytree(ROOT / name, source / name, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     # The complete build, egg-info and wheel stay in pytest's work/ temporary
     # tree. No final repository dist, global package install or network access.
@@ -39,4 +39,4 @@ def test_wheel_contains_canonical_template_and_offline_preparer(tmp_path):
         for module in ("__init__.py", "prepare.py", "schematic_sp_audit.py"):
             path = Path("cst_automation/templates") / module
             assert wheel.read(path.as_posix()) == (ROOT / path).read_bytes()
-        assert not any(name.startswith(("work/", "skills/", "tests/")) for name in names)
+        assert not any(name.startswith(("work/", "skills/", "tests/", "cst_mcp/")) for name in names)

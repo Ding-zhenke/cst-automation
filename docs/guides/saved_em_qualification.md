@@ -1,7 +1,6 @@
 # 已保存 EM 资格核验与网络交接
 
-当前维护接口均通过所属会话 `SessionManager.submit`、会话 CLI submit 或
-MCP `submit_cst_session_operation` 显式提交。接口部署不升级正在运行的 worker；
+当前维护接口均通过所属会话 `SessionManager.submit` 或会话 CLI `submit` 显式提交。接口部署不升级正在运行的 worker；
 先等原任务结束，并按已有流程独立确认空闲。维护代码不自动接管工程。
 
 ## SDK abort 与已保存结果矛盾

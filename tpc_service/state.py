@@ -3,7 +3,7 @@ r"""
 任务状态机与任务记录（P2）
 ==========================
 
-状态词表（``cst_mcp.md`` §4 + ``next_plan`` P2）
+状态词表（``docs/PUBLIC_API.md`` + ``next_plan`` P2）
 ------------------------------------------------
 ::
 
@@ -183,7 +183,7 @@ class JobRecord:
     # ---- 序列化 ----
 
     def to_dict(self) -> Dict[str, Any]:
-        """JSON 友好字典（可直接回给 MCP 客户端）。"""
+        """JSON 友好字典（可直接回给 Python/CLI 调用方）。"""
         return asdict(self)
 
     @classmethod

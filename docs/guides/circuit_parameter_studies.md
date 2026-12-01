@@ -82,4 +82,4 @@ case.json 的摘要固定在批次清单里；读取时校验。无 block 绑定
 
 `StudyResult(batch_path).verify_project()` 使用新建的结果读取器，将保存的原生汇总叶与归档数组逐点对照。返回 saved_readback_verified、checked 和 errors；它不关闭或重开 CST，reopen_verified 保持 False。真正的原生保存→关闭→重开→再核验，须由拥有该工程的持久会话在安全时机完成。本轮离线测试不代表该步骤已执行。
 
-服务：`kind='study', params={'workflow':'circuit','operation':'run_parameter_study','spec':study}`。MCP：显式注册后的 `run_circuit_parameter_study(project_id/project_path, spec, request_id)`。沿用唯一 worker、工程目录约束和失败报告，不触碰全局 MCP 配置。直接 Python 调用须遵守同工程串行访问规则。
+临时服务：`RunService.submit("study", params={"workflow":"circuit","operation":"run_parameter_study","spec":study}, ...)`。所属会话使用 `SessionManager.submit(..., "circuit", {"project_id": project_id, "kind":"study", "settings":{"operation":"run_parameter_study","spec":study}})`，要求 `circuit-parameter-study-v1`、保存基线及未绑定其他受保护工作流。沿用原 worker、工程目录约束和失败报告；不能用临时服务或直接 Python 接管所属工程。

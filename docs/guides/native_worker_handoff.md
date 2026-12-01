@@ -37,7 +37,7 @@ $sessionArgs = @('-m','tpc_service.sessions','--root',$sessionRoot,'--reference'
 ```
 
 Python 对应 SessionManager.begin_native_worker_handoff / finish_native_worker_handoff；
-MCP 为 begin_cst_native_worker_handoff（review 对象）/ finish_cst_native_worker_handoff。
+Python 对应 `SessionManager.begin_native_worker_handoff(..., **review)` / `finish_native_worker_handoff(...)`。
 身份凭证沿用原引用；不要创建新会话或替换引用。
 
 审阅 JSON 必须提供下列字段，数值来自现场审阅，不能从示例抄写确认：
@@ -113,7 +113,7 @@ startup_error；不能仅凭 PID 不同就替换身份或跳过检查。
 & $hidden -Executable $py -ArgumentList ($sessionArgs + @('recover-native-worker-handoff','--review-file',$recoveryReviewFile))
 ```
 
-Python 为 recover_native_worker_handoff，MCP 为 recover_cst_native_worker_handoff。
+Python 为 `SessionManager.recover_native_worker_handoff`；CLI 为 `recover-native-worker-handoff --review-file ABS.json`。
 审阅 JSON 包含 expected_token（当前交接 token）、expected_launcher（当前登记的
 失败启动器完整 pid/started/image）、review_note 和 confirm_no_worker_processes=true。
 最后一项必须依据实际失败启动器及整个子进程树均已退出的审阅，不能从 worker.log

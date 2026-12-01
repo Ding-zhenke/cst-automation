@@ -1,5 +1,38 @@
 # cst-automation 与领域包的公共接口
 
+## API–SKILL contract after MCP removal (Issue #4)
+
+The maintained execution path is SKILL → offline Python API discovery → public
+Python APIs / owned-session CLI → the existing service and worker. `cst_mcp` and
+the `mcp` package extra are intentionally removed; no compatibility server is
+installed. Ownership, request identity, workflow gates and worker capabilities
+remain enforced by `tpc_service`, not by a transport wrapper.
+
+CSV analysis and report APIs move to `cst_automation.analysis` and
+`cst_automation.reporting`; reusable file workflows use `cst_automation.recipes`.
+`cst_automation.errors.AutomationError` reuses the existing `structured_error`
+factory and its `code/message/details/retryable` envelope. Action context belongs
+in details (`stage`, `submission_state`, `next_step`); an unknown dispatch outcome
+requires inspection of the original request/job, never automatic resubmission.
+
+`cst_automation.discovery.describe_api` stays bounded and offline. It describes
+installed signatures and explicit scenario metadata; it cannot certify the
+capabilities of an already running worker. `python -m cst_automation api` exposes
+the same lookup. Large results and reports are returned by artifact path, while
+task status and summaries remain compact. See the migration guide for replaced
+MCP operations and the validation record for evidence limits.
+
+`SessionManager.request_status(session_id, credential, request_id)` and CLI
+`request --request-id ORIGINAL` inspect the original durable receipt without
+starting a worker. `not_found` is an observation, not proof that a concurrent
+submission cannot still publish. Submit errors distinguish validation/preflight
+rejection, unknown persistence, and a persisted submission whose dispatch failed.
+
+`RunService.result(job_id, *, require_success=True)` now carries the former MCP
+result gate in the service itself. Non-successful jobs raise `ServiceError` with
+their original error and job identity. Explicit `require_success=False` returns
+diagnostic/partial summaries only; raw `get(job_id)` remains available for status.
+
 ## Read-only visible window snapshots
 
 `cst_solver.window_capture.list_windows(*, pid, expected_creation_time)` lists
@@ -27,8 +60,7 @@ CLI: `python -m cst_solver.window_capture list --pid PID
 --output ABS.png`, with optional `--max-size N` and `--crop L T R B`.
 Only compact JSON and file paths are returned, never image base64 or a UIA tree.
 There is no CST SDK call, attach, worker upgrade, quiet-mode change, mouse/keyboard
-operation or solver submission. This module is not a session operation or an MCP
-tool. Visual evidence cannot certify hidden settings, numerical results, idle
+operation or solver submission. This module is not a session operation. Visual evidence cannot certify hidden settings, numerical results, idle
 state or failure recovery. See [window snapshots](guides/window-snapshots.md).
 
 ## Schematic S-parameter study exports
@@ -89,31 +121,29 @@ The destination must not exist. This API is offline and does not execute a study
 or claim loaded-field reconstruction or native convergence.
 
 Use the relevant skill to select these Python APIs or the owning CLI workflow.
-These exports do not require one MCP wrapper per Python method; any service/MCP
-route must be registered explicitly and cannot be assumed from source presence.
+Service routes must be registered explicitly and cannot be assumed from Python
+source presence. Query installed signatures, then verify the owning worker capability.
 
 ## Offline API discovery
 
 `cst_automation.discovery.describe_api(query, *, limit=10)` searches public
-methods on the installed `setup`, `Result`, `CircuitAPI`, `CircuitResult`,
-`StudyResult`, `RunService` and `SessionManager`
-classes. It returns actual signatures, bounded docstrings, defining modules,
-and whether a `setup` method is in the current session `model_api` whitelist.
-The query is a method name, qualified name such as `Result.get_run_ids`, or a
-name fragment. `limit` must be an integer from 1 to 25. It never instantiates
-these classes, loads the CST SDK, starts a worker or creates a work directory.
-An empty match list means no match in these listed classes, not that the entire
-library lacks the capability. Discovery describes installed source, not a live
-worker's compatibility or native validation.
+methods on installed `setup`, `Result`, `CircuitAPI`, `CircuitResult`, `StudyResult`,
+`RunService`, `SessionManager` and registered module functions. Queries accept
+qualified names, fragments and curated scenario aliases such as `CSV report`,
+`owned session`, `port loading`, `circuit study` and `S export`. `limit` is 1–25.
+The result retains query/coverage/matches/total_matches/truncated/evidence/guide,
+adds module_coverage/scenarios/total_scenarios/scenarios_truncated, and provides
+actual signatures, public import paths, defining paths and the installed
+`model_api` whitelist flag. Entry metadata identifies units, minimum examples,
+preconditions, outputs, evidence level, action class, worker requirements,
+common errors and semantic validation entrypoints; uncurated metadata is unknown.
 
-The default read-only MCP tool `get_api_help(query, limit=10)` exposes the same
-lookup with structured argument errors. `get_capabilities` additionally reports
-`api_discovery`: current registered tool names/read-only hints, registered session
-operation names, extension registration state and the lookup/guide entry points.
-Optional tools are reported only when registered in this process. Existing
-capability fields remain unchanged. Start with the task-to-interface map in
-[API discovery](guides/api-discovery.md); session submission requirements remain
-in the selected skill and operation contract.
+`python -m cst_automation api QUERY [--limit N]` exposes the same lookup.
+Discovery never instantiates these classes, loads the CST SDK, starts a worker
+or creates a work directory. An empty match list is not proof the entire library
+lacks a capability. Installed source does not certify an existing worker or
+native validation. See [API discovery](guides/api-discovery.md); submission
+requirements remain in the selected skill and operation contract.
 
 ## Standalone schematic Python template
 
@@ -167,7 +197,7 @@ manager.submit(session_id, credential, request_id, 'circuit', {
 })
 ```
 
-需worker capability `circuit-em-port-references-v1`；提交时拒绝旧live worker，执行前再次核对。独立非borrowed RunService不允许该原生变更。沿用当前session CLI或可选 `submit_cst_session_operation` MCP；未新增专用MCP工具。
+需worker capability `circuit-em-port-references-v1`；提交时拒绝旧live worker，执行前再次核对。独立非borrowed RunService不允许该原生变更。沿用当前所属会话 CLI 或 `SessionManager.submit`，不创建旁路连接。
 
 ## Owned fixed-topology study admission
 
@@ -187,7 +217,7 @@ manager.submit(session_id, credential, request_id, 'circuit', {
 
 已有bound schema v1参数→EM→HB及schema v2 EM-only继续拒绝该study，以免绕开既有证据链。旧parameter_sequence、未知settings、不完整输入、历史run代替当前执行源均不通过。工程归属、formal path和BorrowedApp路由沿原有session实现，没有新连接入口。
 
-默认Python/所属会话CLI；可选MCP只走同一会话操作。独立 `run_circuit_parameter_study` 仍是原有RunService工具，不能把它与所属session接口混为一谈。
+默认 Python/所属会话 CLI；同一 `SessionManager.submit` 操作保留工作流校验。独立 `RunService` 的 `study/run_parameter_study` handler 不是所属会话接口，不能用它接管已绑定工程。
 
 ## Session model API: solver and import settings
 
@@ -239,7 +269,7 @@ native CST readback or solver results.
 
 `begin_dead_static_worker_recovery` 只接受原静态准备失败、后续成功保存的明确任务回执、原 DE 身份、全部保存摘要和完整电路快照摘要，并要求明确确认旧 worker 进程树不存在和 DE 空闲。它冻结队列，以精确 PID 借用既有 DE 验证标签、参数、完整电路与空闲状态，再进入原有受控交接；保留原失败回执和围栏，不重开工程、不重放操作。旧 worker 的完整进程身份仍存活、任务未完整返回、现场不匹配或原生核验失败时拒绝或保持冻结。该入口不运行求解，实机验收另计。
 
-Python：`manager.begin_dead_static_worker_recovery(session_id, credential, **review)`；CLI：`begin-dead-static-worker-recovery --review-file <JSON>`；MCP：`begin_cst_dead_static_worker_recovery`。`review` 包含 `failed_job_id`, `completion_job_id`, `project_id`, `snapshot_digest`（完成回执 `after` 的规范摘要）, `environment_identity`, `worker_identity`, `project_digests`, `review_note`, `confirm_idle=true`, `confirm_no_worker_processes=true`；若后续需要静态排除及保护运行，另传 `require_self_em_exclusion=true`, `require_guarded_static_run=true`。成功返回 `stop_requested` 后由原工程所属会话继续 `finish_native_worker_handoff` 直至 `complete`；保持原失败和 `needs_reconcile`。若原生审阅失败，队列仍冻结，先调查现场，禁止自行修改状态或重放。
+Python：`manager.begin_dead_static_worker_recovery(session_id, credential, **review)`；CLI：`begin-dead-static-worker-recovery --review-file <JSON>`。`review` 包含 `failed_job_id`, `completion_job_id`, `project_id`, `snapshot_digest`（完成回执 `after` 的规范摘要）, `environment_identity`, `worker_identity`, `project_digests`, `review_note`, `confirm_idle=true`, `confirm_no_worker_processes=true`；若后续需要静态排除及保护运行，另传 `require_self_em_exclusion=true`, `require_guarded_static_run=true`。成功返回 `stop_requested` 后由原工程所属会话继续 `finish_native_worker_handoff` 直至 `complete`；保持原失败和 `needs_reconcile`。若原生审阅失败，队列仍冻结，先调查现场，禁止自行修改状态或重放。
 
 0.3.81 将旧 worker 已不存在记录为 `dead_worker_absence_verified_at`，不虚报旧 worker 的主动退出确认；继续沿用相同交接检查。0.3.80 的该新入口不应使用。
 
@@ -311,8 +341,8 @@ original failed job/error stays unchanged. Old EM/HB evidence is invalidated.
 Only after native review and handoff may the owning session reconcile the exact
 original job. No solve/rebuild/save or generic History deletion is performed.
 CLI: `begin-model3d-archive-recovery --review-file ABS.json` and
-`finish-model3d-archive-recovery`. MCP registration uses matching explicit
-`begin_cst_model3d_archive_recovery` and `finish_cst_model3d_archive_recovery` tools.
+`finish-model3d-archive-recovery`. Python calls the corresponding
+`SessionManager.begin_model3d_archive_recovery` and `finish_model3d_archive_recovery` methods.
 
 ## Explicit Qt History Error acknowledgement
 
@@ -394,7 +424,7 @@ second-order-element guidance. This is not an expanded general numeric range.
 Both model_api submission to a live worker and execution require
 `hf-tet-curvature-order-v1`, alongside the existing content-bound history and
 settings-only capabilities. Entire batches validate before mutation; pure settings
-save without Rebuild/solve. MCP uses the existing submit_cst_session_operation.
+save without Rebuild/solve. Use `SessionManager.submit` or the owning session CLI.
 No dedicated getter is established: readback_verified/mesh_verified remain False.
 Automatic policy interactions and effective order need native acceptance, not a
 claim of fixed mode. See [source and boundaries](guides/hf_tet_curvature_order.md).
@@ -426,8 +456,8 @@ The session model_api route validates the complete batch and requires
 `hf-tet-lf-controls-v1` at submission to an existing live worker and at execution,
 including mixed batches and keyword settings. Existing settings-only batches save
 without Rebuild or solving and retain workflow invalidation; mixed geometry batches
-keep their existing rebuild behavior. There is no new standalone MCP route: use
-submit_cst_session_operation. No dedicated native getter is established; receipts
+keep their existing rebuild behavior. Use the existing owning-session
+`model_api` operation through `SessionManager.submit` or CLI submit. No dedicated native getter is established; receipts
 keep readback_verified=False and do not certify effective precision, convergence
 or result retention. Installing the plugin does not upgrade a running worker.
 
@@ -601,8 +631,8 @@ unless its full content and parameters match the preserved current run. A match
 does not independently certify historical-ID freshness or persistence. Both routes
 remain fenced and have offline tests only; structural absence of 3D dependencies,
 observed task execution and numerical acceptance are separately reported.
-`SessionManager.accept_completed_static_recovery` (MCP
-`accept_cst_completed_static_recovery`, CLI `accept-completed-static-recovery`)
+`SessionManager.accept_completed_static_recovery`
+(CLI `accept-completed-static-recovery --review-file ABS.json`)
 clears only the original preparation failure fence after successful saved run and
 positive-ID read receipts are independently matched and the current native
 circuit is reviewed. It retains the original failed job and does not certify
@@ -615,8 +645,8 @@ flags for an explicitly noninteractive child. On Windows it adds
 process-group flags and caller-owned pipes remain unchanged. Interactive CST and
 user-facing terminals must not be routed through this helper.
 
-`SessionManager.begin_failed_static_worker_handoff` (MCP
-`begin_cst_failed_static_worker_handoff`, CLI `begin-failed-static-worker-handoff`)
+`SessionManager.begin_failed_static_worker_handoff`
+(CLI `begin-failed-static-worker-handoff --review-file ABS.json`)
 freezes an exact returned `prepare_static_sp` failure and binds the full reviewed
 native circuit digest, saved disk digests and exact DE/worker identities. Existing
 `finish_native_worker_handoff` checks the circuit snapshot before and after
@@ -715,8 +745,7 @@ available worker lock, no admitted worker/readiness, unchanged frozen baseline a
 fresh native readback. Caller reviews absence of the entire failed process tree,
 including orphan children. Recovery archives the attempt, rotates its token and
 returns to stop_requested without launching. CLI `recover-native-worker-handoff
---review-file <json>` and MCP `recover_cst_native_worker_handoff` (review object)
-share this guard. Post-admission failures cannot use this recovery route.
+--review-file <json>` uses the same manager method and guard. Post-admission failures cannot use this recovery route.
 ## Explicit preserved-DE worker handoff
 
 `SessionManager.begin_native_worker_handoff(session_id, credential, *,
@@ -739,8 +768,8 @@ before readiness. No create/open/save/close/rebuild/solve or force-stop is allow
 All failures remain frozen, with diagnostic evidence; uncertain launches are never retried.
 Schematic idle and absence of unsaved non-parameter changes are caller-reviewed inputs,
 not getter-certified facts. No guarantee of SDK destructor behavior is claimed before
-native acceptance. Capability: preserved-de-worker-handoff-v1. CLI and MCP expose
-separate begin/finish-native-worker-handoff routes; ordinary resume cannot bypass freeze.
+native acceptance. Capability: preserved-de-worker-handoff-v1. CLI exposes
+separate begin/finish-native-worker-handoff commands; ordinary resume cannot bypass freeze.
 
 ## Exploratory saved EM evidence for external ADS handoff
 
@@ -833,8 +862,7 @@ The maintenance record persists across interrupted calls. Pending or failed
 steps stay frozen; an uncertain launch is not automatically repeated. No task
 is replayed or rewritten. CLI exposes
 `begin-worker-upgrade --confirm-idle --require-capability NAME` (repeatable)
-and `finish-worker-upgrade`; MCP exposes
-the corresponding explicit tools.
+and `finish-worker-upgrade`, using these same manager methods.
 
 Legacy workers lack this capability and are rejected before freezing. This
 initial implementation refuses a live native DE; Python process exit and CST
@@ -865,11 +893,10 @@ needs_reconcile journals must be selected before the session can become ready;
 when no uncertain journal is recorded and `last_error` identifies a failed
 journal, at least one matching journal must be selected. Unknown IDs, duplicates, ineligible statuses or omitted
 uncertainty fail before any mutation. Other failed/blocked records remain
-unchanged. CLI `reconcile --review-file` accepts the same JSON field; MCP
-`reconcile_cst_session` exposes the optional array. This manager-side change
-requires the CLI/MCP process to load the updated runtime; an old persistent
-MCP process must not be used for the new contract. It does not require a new
-worker capability and does not by itself validate or resume a solver.
+unchanged. CLI `reconcile --review-file` accepts the same JSON field and calls
+`SessionManager.reconcile`. This manager-side change requires the caller process
+to load the updated runtime. It does not require a new worker capability and
+does not by itself validate or resume a solver.
 
 ## Reuse of a reviewed adoption baseline
 
@@ -1036,7 +1063,7 @@ These are typed native/API contracts with offline tests. Native Python getter bi
 actual export filenames/metadata and numerical ABCD-to-Touchstone conversion still need
 engineering verification. Installing this version does not upgrade a running worker;
 wait for the owning session to be idle before a normal worker upgrade. The operations
-are explicitly exposed through existing submit_cst_session_operation and session CLI submit.
+are explicitly exposed through existing `SessionManager.submit` and session CLI submit.
 
 ## Exact-ID waveguide port replacement
 
@@ -1110,7 +1137,7 @@ to an already live worker. Updating source/plugin does not upgrade a running wor
 
 ## Schematic History 部分写入的定向恢复
 
-`recover_schematic_history` 通过现有会话 submit/CLI/MCP 队列提交。参数含 `action="inspect"|"rollback"`、`project_id`、`failed_job_id`、`expected_digest`、`confirm_idle=True`。inspect 可给 `parameter_names`、`block_names`，读取当前已打开目标标签。rollback 另需 `confirm_discard=True` 和 `review_note`，关闭该标签而不保存，再在原 DE 打开同一摘要的保存文件。保留原失败回执和 `needs_reconcile`，由所属会话审阅回退回执后按现有 reconcile 流程处理围栏。
+`recover_schematic_history` 通过现有 `SessionManager.submit` / CLI 队列提交。参数含 `action="inspect"|"rollback"`、`project_id`、`failed_job_id`、`expected_digest`、`confirm_idle=True`。inspect 可给 `parameter_names`、`block_names`，读取当前已打开目标标签。rollback 另需 `confirm_discard=True` 和 `review_note`，关闭该标签而不保存，再在原 DE 打开同一摘要的保存文件。保留原失败回执和 `needs_reconcile`，由所属会话审阅回退回执后按现有 reconcile 流程处理围栏。
 
 入口仅接受当前围栏对应的、已结束且有明确 CST VBA 错误响应的 schematic history 失败。进程身份、项目归属、登记和磁盘摘要、其它任务、真实阻塞窗口均须核对。调用未返回、回执丢失、连接错误或监测锁存仍需单独审阅。保留部分写入可能性，回退只验证目标标签和 `.cst` 文件，不认证配套资源、几何或求解。详见[会话恢复](guides/conversation_sessions.md)。
 
@@ -1162,7 +1189,7 @@ ServiceError 原有结构与 returned_saved 放行规则保持；普通异常仍
 
 新增纯构建/解析契约 `cst_automation.run_parameter_bridge.prepare_run_parameter_query(project_path, result_id, *, receipt_root)` 与 `parse_run_parameter_receipt(payload, *, request)`；只接受固定正 Schematic ID，为每次请求生成独立 token/输出路径。VBA 在显式 schematic 上校验 GetProjectPathName("Project") 后调用文档所载 GetParameterCombination(resultID, names, values) 的 Variant ByRef；不猜 Python tuple/输出参数形式，不查 Current Run 0。
 
-`cst_solver.circuit.native.read_project_run_parameters(project, result_id, *, expected_project_path, receipt_root, confirm_idle=False)` 仅在调用方明确 confirm_idle=True 且既有 project.filename 与登记路径一致时，执行一次固定生成的只读宏，核对回执 token、实际资源路径、ID、计数与有限参数值；不保存/关闭/求解/重连。circuit/build 新增显式 read_run_parameters（result_id、confirm_idle=True），审计输出仍限 service.workdir；沿既有 submit_cst_session_operation 提交；通用 circuit 服务无可信 borrowed_project host 标志时在 app_factory 前拒绝此操作，JSON 不能伪造该标志。 会话查询要求已有 app/缓存工程句柄、未关闭登记及存活原环境；不调用可能 attach/重开标签的 Runtime.project/environment 恢复路径。此为文档/离线契约验证，native_bridge_verified=False；confirm_idle 是调用方断言，不是库独立探测空闲。仅由所属会话在实际空闲后首次只读核验。
+`cst_solver.circuit.native.read_project_run_parameters(project, result_id, *, expected_project_path, receipt_root, confirm_idle=False)` 仅在调用方明确 confirm_idle=True 且既有 project.filename 与登记路径一致时，执行一次固定生成的只读宏，核对回执 token、实际资源路径、ID、计数与有限参数值；不保存/关闭/求解/重连。circuit/build 新增显式 read_run_parameters（result_id、confirm_idle=True），审计输出仍限 service.workdir；沿既有 `SessionManager.submit` / CLI submit 提交；通用 circuit 服务无可信 borrowed_project host 标志时在 app_factory 前拒绝此操作，JSON 不能伪造该标志。 会话查询要求已有 app/缓存工程句柄、未关闭登记及存活原环境；不调用可能 attach/重开标签的 Runtime.project/environment 恢复路径。此为文档/离线契约验证，native_bridge_verified=False；confirm_idle 是调用方断言，不是库独立探测空闲。仅由所属会话在实际空闲后首次只读核验。
 
 ## 2026-11-05：Update 异常审计与后处理运行身份
 
@@ -1199,14 +1226,14 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 ## 2026-11-04：原生后处理模板离线审计
 
 - `cst_automation.result_templates.inspect_embedded_python_result_template_files(project_resources, *, metadata_path)` 只读检查显式指定的现有 `Model/DS/*.rtjson` 绑定，返回原始 metadata、metadata/module SHA-256、模块路径、静态语法/入口检查结果及错误。不导入模块、不调用 CST、不扫描/修改其他任务。metadata 不可读/结构错误或路径越界报 `ResultTemplateError`；绑定模块缺失/不可读/静态检查失败保留状态及原始错误。
-- metadata 来自已有工程格式，并非已发现首次创建/设置 Post-Processing 绑定的公开 setter；原样保留设置，不推断 Active/Parametric/任务依赖。`native_binding_verified`、`automatic_update_verified`、`settings_semantics_verified` 和 `solver_verified` 始终 False。已有暂存/替换源码接口也不等于绑定完成或求解后自动执行已经验收。官方任务行为与公开签名见 [DS 原生后处理](guides/ds-native-postprocessing.md)。无新增 service/MCP 操作。
+- metadata 来自已有工程格式，并非已发现首次创建/设置 Post-Processing 绑定的公开 setter；原样保留设置，不推断 Active/Parametric/任务依赖。`native_binding_verified`、`automatic_update_verified`、`settings_semantics_verified` 和 `solver_verified` 始终 False。已有暂存/替换源码接口也不等于绑定完成或求解后自动执行已经验收。官方任务行为与公开签名见 [DS 原生后处理](guides/ds-native-postprocessing.md)。无新增服务操作。
 
 ## 2026-11-03：SPICE 缓存身份核验（离线回归）
 
 - `configure_nonlinear_model` 不再要求 SPICE `GetFile()` 与 `SetFile` 路径相等。输入保持兼容；请求源快照增加字节数及可解析的 `.SUBCKT` 端口顺序。只支持唯一、简单的子电路声明；复杂语法、编码及 include/lib 依赖闭包保持 unknown。
 - `readback.spice_verification` 保留 requested_source_path、native_file_reference、project_path、block_name、resolution_base、resolved_cache_path、source/cache 快照及原始错误。相对引用仅按已绑定工程文件的父目录解析，不用 cwd；缓存归属只在当前工程资源目录 `Model/DS/Block/<block_name>/` 下确认，符号链接按实际目标检查。工程资源内的其他未校准布局（含无法绑定的 sibling/numeric block 目录）保持 unknown，资源外引用为归属不符。源路径直引单独标为 source_reference，不冒充缓存归属已验证。
 - 内容按批准源 SHA-256 比较（即使路径相同也检查）；端口按批准子电路声明的名称和顺序比对，模型和显式方言独立核验。内容/模型/方言/端口/缓存归属的明确不一致进入 `circuit_build_partial`，失败 readback 保留各维度证据；缓存文件不可读或声明无法解析保持 unknown，`verification_complete=False`。原生 metadata/pins 查询异常仍按已有部分失败处理，不伪造完整核验表。未知不等于通过，整体 readback_verified、saved_reopen_verified 和 solver_verified 仍为 False。
-- 顶层内容核验不证明依赖闭包、接线/极性或器件仿真语义；不调用 `SetCacheFiles`，不自动重导入、保存重开或求解。核验仅在调用方授权的稳定副本上读取源和原生返回的缓存文件。无新增 service/MCP 操作或隐式 SDK 加载。
+- 顶层内容核验不证明依赖闭包、接线/极性或器件仿真语义；不调用 `SetCacheFiles`，不自动重导入、保存重开或求解。核验仅在调用方授权的稳定副本上读取源和原生返回的缓存文件。无新增服务操作或隐式 SDK 加载。
 
 ## 2026-10-30：通用电路参数研究（新增，离线验证）
 
@@ -1214,7 +1241,7 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 
 批次写入 `<project>/Result/DS/Studies/<name>/<batch_id>/study.json`，每点原始复数/单位/证据不可覆盖；汇总曲线写入 `Results\Studies\<name>\<batch_id>\<result>\<component>\<case_id>`。`StudyResult(batch_path)` 提供 list_cases(parameters=None)、read_curve(case_id,result_name)、compare(result_name,parameters=None,component='magnitude')、verify_project()。保存后原生读回独立于真正的关闭重开，reopen_verified 始终保持 False，待拥有会话的调用方完成重开。离线测试不证明实机运行；保存读回与真正的关闭重开分开报告。搬运时保留 .cst 及其同名结果目录，不承诺单个二进制封装全部 JSON/CSV/.sig。
 
-服务增加 `study/run_parameter_study`（spec）；MCP 显式增加 `run_circuit_parameter_study`，复用唯一 worker。原参数序列与任务入口保持兼容。
+服务提供 `study/run_parameter_study`（spec）；所属会话用 `circuit`、`kind=study` 和同名 settings.operation，复用原 worker 与工作流校验。原参数序列与任务入口保持兼容。
 
 ## 2026-10-28：完整电磁张量材料
 
@@ -1228,14 +1255,14 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 - `cst_solver.circuit.native` 接受已打开工程的原生 `schematic`（也可使用 CST 模板的 `calling_app`），不加载 SDK、不启动求解、不自动保存。`configure_hb_task(schematic, task_name, tones, *, diamond=False, create=False)` 配置 Spectral Lines 的基频/阶数表达式；`replace_parameter_sweep_sequences(schematic, task_name, sequences, *, enabled=None)` 显式替换已有原生 Parameter Sweep 的全部序列，保留任务及其子任务；`enabled` 可为每个新序列提供显式布尔状态，省略时保留原有调用行为。状态仅表示已提交设置，并非读回验收；原生失败可能留下部分修改。HB 频率数值沿用目标任务当前生效的频率单位（可能为局部单位），不切换单位；扫参点沿用原生参数单位，字符串表达式原样保留。调用方必须先核对单位。
 - `read_spectral_component(schematic, tree_path, frequency, *, result_id, rtol=1e-10, atol=1e-8)` 按显式原生结果 ID 提取唯一匹配的复数谱线，不回退到最后一次或 run 0。`write_real_curve(schematic, tree_path, signal_file, x, y, *, title, x_label, x_unit, y_label, y_unit, values_in_db=False, replace=False)` 写入原生 Results 曲线；替换时先删除旧叶再保存 `.sig`，防止 CST 删除关联文件。数值/路径预检先于原生写入；已转为 dB 的数据禁用再次取对数。
 - `cst_automation.result_templates.replace_embedded_python_result_template(template_source, project_resources, *, metadata_path, expected_sha256)` 校验已绑定 `.rtjson` 指向的现有 Python 模块并替换源码，保留绑定设置；使用旧模块 SHA-256 检测并发变化。只处理指定工程 `Model/DS` 内的现有绑定，不创建绑定、不修改元数据、不安装全局库。必须在原生工程打开、资源解包后调用，再显式原生保存、关闭重开核验；返回 `native_save_required=True`，不能把资源文件更新当作工程已保存。
-- 本轮封装用离线回归验证；底层操作来自已完成的实际 HB 工程，封装本身未新增实机求解验收。详见 [代码方式配置 HB 与原生曲线](guides/native_hb_postprocessing.md)。无新增 service/MCP 操作，现有运行契约与接口保持兼容。
+- 本轮封装用离线回归验证；底层操作来自已完成的实际 HB 工程，封装本身未新增实机求解验收。详见 [代码方式配置 HB 与原生曲线](guides/native_hb_postprocessing.md)。无新增服务操作，现有运行契约与接口保持兼容。
 
 ## 2026-10-23：原生 Gyrotropic 铁氧体（仅离线验证）
 
 - `setup.create_material_gyrotropic(name, epsilon, *, larmor_omega, gyrotropic_omega, damping, bias_direction=(0,0,1), mu_infinity=1, kappa=0, color=None, colour=None)` 创建 Normal 类型、磁 `DispModelMu "Gyrotropic"` 的饱和偏置铁氧体。采用 SI 输入模式；两个 omega 参数为 **rad/s 角频率**，从普通 Hz 转换需 `2*pi*f_hz`。材料频率刻度固定为 Hz（基本 1/s 刻度），不改变模型参数的角频率含义、不改变工程全局单位。`DispCoeff1Mu/2Mu/3Mu` 分别为 Larmor 角频率、旋磁角频率及无量纲阻尼，`DispCoeff4MuX/Y/Z` 为无量纲单位偏置方向。
 - 物理参数及方向分量均接受有限实数或 CST 参数/表达式字符串，原样写入，不在 Python 中求值。常量频率、阻尼及电导率必须非负，高频相对磁导率为正；纯数值方向需为单位向量。含表达式的方向由调用方保证求值后归一化，常量范围与参数存在/单位/扫参范围需调用方负责。
 - 输入完全校验后只提交一个 `Material: <name>` 历史块，不自动保存/rebuild/选择求解器/读回/求解。此模型的 T 求解器材料路线有官方瞬态示例依据；本轮接口仅离线验证，不等于实机验收。它不是任意九项张量公式，不支持时间变量 `t` 或 Tensor formula 的频率占位符 `f`：原生模型自身生成频率响应，输入表达式应引用已定义的项目参数。
-- 无新增 service/MCP 操作；标量色散和完整 Tensor formula 接口不变。用法、原生命令依据与边界见 `docs/guides/material_tensors.md`。
+- 无新增服务操作；标量色散和完整 Tensor formula 接口不变。用法、原生命令依据与边界见 `docs/guides/material_tensors.md`。
 - 偏置场来源选择沿用 CST Reset 默认值，不调用来源导入或来源切换。官方 Help 没有给出 `SetMagnetostaticDepSourceField` 切换 Automatic/Homogeneous 的明确枚举；已有磁静态场源的工程须核实实际使用 Homogeneous field 后才能依赖所给方向。本轮没有把该来源模式记为已验证。
 
 ## 2026-10-23：复数磁导率张量材料（仅离线验证）
@@ -1243,14 +1270,14 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 - `setup.create_material_tensor(name, epsilon, mu_tensor, *, mu_imag=None, color=None, colour=None)` 创建 `Tensor formula` 材料。`mu_tensor` 是严格的 3×3 list/tuple，元素为有限实数、Python 复数常量或 CST 实部表达式字符串。`mu_imag` 可选，为相同形状的有限实数/表达式矩阵，表示数学虚部；提供时 `mu_tensor` 不得包含复数，避免重复指定。`epsilon` 是标量实数或 CST 表达式，写入介电张量的三个对角元。
 - 输入约定为 `mu = real + j*imag`；CST `TensorFormulaImag` 接收负虚部，接口自动取负。字符串原样保留（虚部仅外包取负），不经 Python 求值。`f` 为材料公式内的频率，单位始终为 Hz；项目参数应由调用方先定义，并使用一致的 SI 频率数值。离线检查不解析 CST 表达式语义或核实参数存在。
 - 本机 CST 2026 Help `mergedProjects/3D/special_struct/special_struct_layer_parameters_general.htm` 明确限定 `Tensor formula` **仅用于四面体网格的通用频域求解器，不支持 T/Transient 求解器**。命令、0..2 索引和负虚部约定见 `mergedProjects/VBA_3D/special_vbalayer/special_vbalayerolayer_object.htm` 的 Tensor Formulas。接口不切换求解器；创建历史不表示求解器兼容性已实机验收。
-- 完整校验后以一个 `Material: <name>` 历史块提交；不自动保存、rebuild 或求解。原有标量材料入口保持兼容。本扩展仅增加 Python 方法，无新 service/MCP 操作；`readback_verified=False`、`solver_verified=False`。
+- 完整校验后以一个 `Material: <name>` 历史块提交；不自动保存、rebuild 或求解。原有标量材料入口保持兼容。本扩展仅增加 Python 方法，无新增服务操作；`readback_verified=False`、`solver_verified=False`。
 
 ## 2026-10-21：CST Python 后处理模板暂存（仅静态检查）
 
 - 本机 CST Studio Suite 2026 帮助确认：Design Studio 的 `Post-Processing` 任务可在每次求解后执行模板；扫参/优化会对非插值求解的参数组合执行。Python 模板是位于库根 `Result Templates/<group>/<name>.rtpy` 的单文件模块，必须实现同步顶层 `define()` 与 `evaluate()`。本地依据：`C:\SOFTWARE\CST Studio Suite 2026\Online Help\mergedProjects\DES\analysis\postprocessing\templatebasedpostprocessing.htm`、`post_processing_template_layout_python.htm`。
 - `cst_automation.result_templates.validate_python_result_template(source)` 只解析语法和入口签名，不导入或执行模板。`stage_python_result_template(template_source, library_root, *, group, name)` 将 UTF-8 `.py`/`.rtpy` 源文件复制到 `library_root/Result Templates/<group>/<name>.rtpy`；拒绝不安全路径片段、缺失入口及覆盖已有文件，并返回摘要和 SHA-256。
 - 静态签名检查拒绝默认参数及仅限位置参数，遵守 CST 按关键字注入入口参数的调用方式；暂存目标解析目录连接后仍须位于库根内，service 的库根也必须位于 workdir 内。
-- `build / stage_postprocessing_template` 服务操作和 `stage_circuit_postprocessing_template` MCP 工具将源文件限制在服务 workdir，输出固定到 `workdir/cst_template_library/Result Templates/...`，不打开或修改 CST 工程。用户需在 CST 库设置中加入返回的 `library_root`，创建/选择 Post-Processing 任务并在模板对话框中添加该模板一次。之后由 CST 在每次相应求解后运行模板。
+- `build / stage_postprocessing_template` 服务操作及所属会话同名 circuit/build 操作将源文件限制在服务 workdir，输出固定到 `workdir/cst_template_library/Result Templates/...`，不打开或修改 CST 工程。用户需在 CST 库设置中加入返回的 `library_root`，创建/选择 Post-Processing 任务并在模板对话框中添加该模板一次。之后由 CST 在每次相应求解后运行模板。
 - CST 2026 的帮助为 `SimulationTask.Type` 列出任务类型，但没有记录通过该对象配置 Post-Processing 模板步骤的调用；本接口不伪造自动绑定能力。暂存和静态检查不证明模板能读取目标 HB 结果、CST 已绑定任务或求解后图线已更新；`native_cst_binding_required/readback_verified/solver_verified` 保留真实边界。
 
 ## 2026-10-20：通用任务与非线性配置扩展（仅离线检查）
@@ -1263,7 +1290,7 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 - `CircuitAPI.configure_nonlinear_model(block_name, settings, *, create=False)` 配置已有兼容类型块；create=True 仅创建新名称。Diode 或 SPICE `settings` 可选 `native_position: [x, y]` 显式设置原生原理图坐标，并读回实际位置；省略时保留 CST 自身默认位置。`kind=berkeley_diode` 使用 `parameters` 中的常用 SPICE 名称 IS/N/RS/CJO/TT/BV/IBV/VJ/M/XTI/AREA。IS/RS/CJO/TT/BV/IBV/VJ 为带 value/unit 的数量，其余为无量纲数值；未提供参数沿用模型自身值，不注入样例默认值。新建模型先选原生 enum 2，再写参数；已有块须能读回为兼容 Berkeley 模型，仅改提供的参数，避免重新选择 Model Type 重置其余值。最后读回值和单位；身份继续由原生参数模式标注，不伪造枚举 getter。
 - `kind=spice` 要求 file、model，dialect 可选 AUTOMATIC/SPICE3/PSPICE/HSPICE。只提供文件型子电路配置，不自动生成器件模型或猜测引脚；改变模型可能改变引脚，返回前后 pins 供调用方重查连接。文件需存在且可读，返回配置时摘要和原生 file/model/filter/属性；模型名差异不做去前缀等宽松归一化。新增纯数据规范化入口位于 `cst_automation.circuit_models`、`circuit_ports`，不加载 CST。
 - 上述新方法返回 requested、readback、readback_verified=False、solver_verified=False，不能完整查询的信号参数/阻抗保留 unknown。原生部分写入或读回不一致为 `circuit_build_partial`，保留请求、阶段和失败现场，不自动重试/回滚。Python 调用后显式 save。
-- service 新增 `build / configure_task_ports`（task_name/ports）及 `build / configure_nonlinear_model`（block_name/settings/create）；文件输入受 service workdir 约束，在打开 CST 前检查。均在唯一 worker 配置并保存，失败沿用部分工程及审计机制。对应显式 MCP 工具 `configure_circuit_task_ports`、`configure_circuit_nonlinear_model`，电路工具增至十个。原有求解入口及证据判据不变。
+- service 新增 `build / configure_task_ports`（task_name/ports）及 `build / configure_nonlinear_model`（block_name/settings/create）；文件输入受 service workdir 约束，在打开 CST 前检查。均在唯一 worker 配置并保存，失败沿用部分工程及审计机制。所属会话使用同名 `circuit/build` operation。原有求解入口及证据判据不变。
 
 ## Design Studio 电路扩展（0.2 开发接口，分阶段实测）
 
@@ -1291,7 +1318,7 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 - `register_circuit_handlers(service, *, replace=False)` 显式安装路由；已有 handler 默认冲突，显式 replace 时组合旧路由。`params.workflow='circuit'` 才进入电路实现。`build` 对应 configure/configure_transient_task/configure_em_time_settings/inspect/read_results/package，`solve` 对应 run_task，`study` 对应 parameter_sequence。
 - `RunService.register_workflow(workflow, handlers, *, replace=False)` 原子注册按 workflow 分流的 build/solve/study handler；显式 replace 允许与已有领域 handler 共存，未匹配 workflow 的任务仍走原 handler，不读取/覆盖其私有状态。
 - 保留现有任务 kind/status；电路 `unverified` 映射服务 failed，错误 `circuit_result_unverified`；失败返回可携带 artifacts/run_identity/result_summary/saved，旧默认值不变。
-- `cst_mcp.circuit_tools.register_circuit_tools()` 显式注册八个工具；SDK 操作一律进入唯一 worker。预览写文件也限制在服务工作目录。
+- 所属会话通过 `SessionManager.submit(..., "circuit", params)` 或 CLI 提交同一 handler；SDK 操作进入原 worker。预览写文件也限制在服务工作目录。
 - 错误码：`circuit_unavailable/spec_invalid/topology_invalid/mode_unsupported/dependency_missing/build_partial/result_unverified/result_read_failed`（每项完整前缀 `circuit_`）。
 - 对 SDK 尚不能可靠查询/重定位的属性、依赖或任务完成状态，明确报告 unknown/unsupported，不能以缓存或空值替代。
 - 二极管原生类型为 `CircuitSemi\\Diode`；保留离线阶段的 `CircuitSemiconductor\\Diode` 作为兼容输入别名，创建时转换为原生名称。列出类型不代表其非线性求解已经验收。
@@ -1301,10 +1328,10 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 - `run_checked` 在任务执行后重新清点外部文件依赖，与提交前的绝对路径和 SHA-256 比较；缺失、变化或无法完整清点时不得 succeeded。工程自身保存会改变二进制文件，不参与外部文件摘要比较；其项目路径和实际输入读回仍由既有执行证据检查。
 - `CircuitAPI.configure_transient_task(task_name, settings, *, create=False)` 配置一个明确的瞬态任务，不执行求解。`settings` 包含 `mode`（network/transient_cosim）、带 value/unit 的 `duration`，可选 `sampling={method: simulated/manual, points: 整数}`、`integration={time_step: 数量, auto_solver: 布尔}`、`max_frequency` 数量及 `accuracy`。数值转成工程当前时间/频率单位，不改全局单位；先 `SetSweepData(0, duration, points)`，最后才设置采样方式。积分步长是请求值，返回 `internal_time_step_verified=False`；Simulated 的 points 只用于设置区间，不代表实际点数。实际采样和内部时钟仍须从运行证据确认。
 - `create=True` 只创建不存在的目标名；默认仅配置已有 transient 任务，拒绝其他任务类型和名称冲突。返回实际可读任务属性与单位，输出网格点数不能完整查询时不声称全量读回已验证。部分写入失败使用 `circuit_build_partial`，清除依赖缓存并保留现场。
-- 服务显式增加 `build / configure_transient_task`，参数为 `task_name/settings/create`；对应 MCP 工具 `configure_circuit_transient_task` 显式注册到同一 worker。配置任务只写入保存，不自动求解，不改变 `unverified` 的服务映射。
+- 服务显式增加 `build / configure_transient_task`，参数为 `task_name/settings/create`；所属会话通过 `circuit/build` 的同名 operation 提交到原 worker。配置任务只写入保存，不自动求解，不改变 `unverified` 的服务映射。
 - `setup.configure_em_time_settings(settings)` 配置当前工程三维 transient Solver 的时间步及落盘采样，不修改 DS 任务或外部链接工程。`settings` 为非空字典，可含 `stability_factor`（有限数字，`0 < factor <= 1`，拒绝布尔/字符串）和 `output_sampling`（`every_step` / `automatic`）；省略字段保持不变。稳定因子为无量纲倍数，不接收绝对时间步。两字段分别生成 `Solver.TimeStepStabilityFactor` 与 `Solver.AutomaticTimeSignalSampling False/True`，通过一次历史块提交；不 Reset、不切换求解器、不重建、不保存或求解。
 - 返回 `requested/native_commands/history_submitted/scope`，其中 scope 为 `current_project_model3d`；无可靠原生 getter 时 `readback=None`、`readback_status='unsupported'`，`readback_verified/internal_time_step_verified/output_sampling_verified/solver_verified` 全为 False。成功提交历史不代表设置读回、实际时钟或每步输出已验收。参数错误在访问工程前抛 ValueError；没有 model3d 抛 `EMTimeConfigurationError(code='em_time_unavailable')`；历史提交失败为 `em_time_configuration_partial`，保留 requested/native_commands，可能部分写入，不自动回滚或重试。
-- 服务新增 `build / configure_em_time_settings`，只接受上述 settings 并在打开工程前检查，经唯一 worker 调用 setup 方法并保存；部分提交失败映射 `circuit_build_partial`、保留现场审计。新增显式 MCP `configure_em_time_settings`，参数 `project_id/project_path/request_id/settings`；不含 task_name，不自动提交求解。电路工具总数增为八个。适用的 EM Solver 命令依据本机 CST 2026 官方帮助与既有脚本；本次组合封装只做离线验证。
+- 服务新增 `build / configure_em_time_settings`，只接受上述 settings 并在打开工程前检查，经唯一 worker 调用 setup 方法并保存；部分提交失败映射 `circuit_build_partial`、保留现场审计。所属会话通过 `circuit/build` 的 `configure_em_time_settings` 传入 settings；不含 task_name，不自动提交求解。适用的 EM Solver 命令依据本机 CST 2026 官方帮助与既有脚本；本次组合封装只做离线验证。
 - `bundle` 先显式保存工程；副本不包含工程根目录的会话锁 `Model.lok`。其他复制错误仍保留失败产物并报错。返回的 staging 标志不自动提升为链接搬运验收通过。
 - 实机兼容修正：`set_units()` 使用 CST 2026 的 `Units.SetUnit`，不下发 `Reset/Length`；温度别名 Celsius/Kelvin/Fahrenheit 对应 degC/K/degF，电路量单位由关联 schematic 设置。`create_discrete_port` 使用明确坐标（非拾取点）及官方 `Voltage/Current` 命令；CST 无 `DiscretePort.Folder`，非空 `folder` 在提交前报错，空默认值不下发该命令。
 - 运行记录保留消息原始对象；明确的 `type=INFO` 是信息，警告、错误或无法识别的非空消息仍要求审阅。电路原生完成证据须同时包含本次指定任务的新日志段、必要输入完整读回且一致、该任务保存后的当前曲线（run 0）；旧历史 run ID 不由当前执行证明。仅有旧完成日志加无关追加、读取失败的相同未知值、同秒未变化日志均不能证明新执行；真实瞬态联合模式继续要求两侧独立执行证据。
@@ -1319,11 +1346,11 @@ session circuit 使用同一登记 project_id/规范路径；外部正式工程�
 
 ## 依赖和模块导入
 
-- 通用包名：`cst-automation`；Python 包名：`cst_solver`、`tpc_service`、`cst_mcp`、`cst_automation`。
+- 通用包名：`cst-automation`；Python 包名：`cst_solver`、`tpc_service`、`cst_automation`。
 - 核心导入：`from cst_solver import setup, Result`；数据分析：`from cst_automation.curves import contiguous_bands, find_resonances`；Touchstone 分组文本：`from cst_automation.s2p import read_s2p_groups`。
 - TPC/腔体依赖 `cst-automation>=0.1,<1`。本地联调可以配置 editable path dependency；不得把机器绝对路径写进发行元数据。
-- 导入 `cst_solver`、`tpc_service`、`cst_mcp` 或 `cst_automation` 不启动 CST，不修改 `sys.path`，不加载 CST DLL。第一次真实 CST 调用由 `cst_solver.environment` 发现/加载本机 CST 安装库。CST 的 `cst` 模块仅随 CST Studio Suite 提供，不从 PyPI 安装。
-- Optional extra `mcp` 要求 Python 3.10+，并依赖 `mcp>=1.29,<2`；当前 `cst_mcp` 适配 MCP Python SDK 1.x API。
+- 导入 `cst_solver`、`tpc_service` 或 `cst_automation` 不启动 CST，不修改 `sys.path`，不加载 CST DLL。第一次真实 CST 调用由 `cst_solver.environment` 发现/加载本机 CST 安装库。CST 的 `cst` 模块仅随 CST Studio Suite 提供，不从 PyPI 安装。
+- 可选依赖按安装需求选择 `dev`、`plot`、`screenshot`；当前发行不包含协议服务器或 SDK extra。
 - 依赖方向：TPC/em-enclosure → 本包 → CST Studio Suite（仅真实 CST 操作）。本包不得 import `mesh_grid`、`topo_modeler`、`topo_templates`、`em_enclosure` 或 `tpc_toolkit`。
 
 ## 环境发现与诊断约定
@@ -1354,7 +1381,7 @@ native_solver_status=unknown（当前没有原生状态 reader）。消息队列
 mesh_convergence/validation_passed 仍与运行契约状态独立，不由未读消息或原生返回推断。
 
 CstBackend 在成功及失败的 result_summary.run_contract 中保留完整运行记录，失败 error.details
-亦保留该记录；服务状态/落盘和现有 MCP 查询原样传播，不增加隐式日志读取、求解或工具注册。
+亦保留该记录；服务状态/落盘和所属会话查询原样传播，不增加隐式日志读取、求解或工具注册。
 这是修复旧的误报成功行为；依赖 messages_clean 恒为 bool 的消费者需处理 None。
 
 ### Offline repair additions (2026-11-02)
@@ -1505,8 +1532,8 @@ require the caller to supply those values; execution has been verified for
 Touchstone Export. Use `result_name` to distinguish multiple instances.
 Duplicate names and unknown or ambiguous library entries are rejected.
 
-Service operation `circuit/build/add_builtin_result_template` and the opt-in
-MCP tool `add_builtin_result_template` accept the same arguments. The owning
+Service operation `circuit/build/add_builtin_result_template` accepts the same
+arguments through the owning session CLI or `SessionManager.submit`. The owning
 session worker advertises `builtin-result-template-v1` and refreshes its project
 handle after registration.
 
@@ -1551,7 +1578,7 @@ resonance_criterion(first, second, *, limit_ghz=1.0, tolerance_ghz=None,
                     name='') -> Dict[str, Any]
 ```
 
-保持来源 `tpc_toolkit.curves` 的实际签名和返回结构（实现迁移后由 introspection 与兼容测试固化）：频率单位 GHz；输入曲线为 dB；连续合格点按采样索引分段，可选最大频率间隔；谐振用三点局部极值及 prominence，不插值。输入长度不一致、非法 criterion/kind 等继续抛 `ValueError`。唯一规则实现位于本模块；MCP 适配可包装错误，但不得重写判据。
+保持来源 `tpc_toolkit.curves` 的实际签名和返回结构（实现迁移后由 introspection 与兼容测试固化）：频率单位 GHz；输入曲线为 dB；连续合格点按采样索引分段，可选最大频率间隔；谐振用三点局部极值及 prominence，不插值。输入长度不一致、非法 criterion/kind 等继续抛 `ValueError`。唯一规则实现位于本模块；`analysis` 和 `recipes` 复用其判据，不另写算法。
 
 ### `cst_automation.s2p`
 
@@ -1594,10 +1621,10 @@ create_project 支持 MWS/DS；import 默认复制到本会话独立工程目录
 `resume` 仅恢复 worker/精确连接；不会自动重放原 running 任务。关闭前已接收的队列
 按序完成；新写入被拒绝，关闭失败保持 close_failed。客户端断线不关闭环境。
 
-MCP 通过 `--enable-sessions --session-root ABSOLUTE_PATH` 显式注册：ensure_cst_session、
-get_cst_session、submit_cst_session_operation、get_cst_session_job、resume_cst_session、
-close_cst_session。每个调用显式传递 session_id/credential，不存在全局当前会话。
-旧工具仍为临时模式，不得对持久会话工程混用。SDK 对象不进入队列/JSON。
+Python `SessionManager` 与 `python -m tpc_service.sessions` CLI 共用上述方法。
+CLI 显式指定 `--root ABSOLUTE_PATH --reference ABS_REFERENCE`；Python 显式携带
+session_id/credential，不设置全局当前会话。临时 `RunService` 不得接管已属于
+持久会话的工程。SDK 对象不进入队列/JSON。
 
 原生常驻和 PID 重连测试使用空环境；未据此承诺几何或 solver 已通过。
 
@@ -1610,7 +1637,7 @@ needs_reconcile/close_failed 且无 running 任务时可用。调用前核对现
 首次工程未落盘时，可显式 abandon_projects 放弃不存在且未确认保存的工程意图，
 不得因此删除已有文件。关闭意图独立存储，不能解除前驱未知状态的写入屏障。
 恢复日志记录这是 human_reviewed，readback_verified/solver_verified 仍为 False。
-MCP 显式注册 `reconcile_cst_session`；既有授权不替代现场核对。
+Python `SessionManager.reconcile` 与 CLI `reconcile --review-file ABS.json` 共用此检查；既有授权不替代现场核对。
 
 ## `tpc_service` 生命周期与状态
 
@@ -1685,15 +1712,19 @@ service.register_handler("build", offline_build)
 
 FakeBackend 的 `solve` 结果保留请求的 `run_id`（默认 0），用于验证身份字段的传递；`run_token` 仍带 `fake-` 前缀，产物仍为合成数据。
 
-## `cst_mcp` 扩展入口
+## 领域服务扩展入口
 
-通用 MCP 包导出 `register_tool(name, definition, handler, *, replace=False)` 与 `dispatch(name, arguments=None)`。definition 为 MCP tool definition 字典；handler 接受 JSON arguments dict 并返回 `{'ok': True, ...}` / `{'ok': False, 'error': ...}` 结构。重复名字报结构化 `tool_exists`，未知工具返回 `unknown_tool`。领域包应在自己的可执行入口显式注册扩展，不允许 cst_mcp 自动 import TPC。
+领域包在自身入口显式调用 `RunService.register_handler` 或 `register_workflow`，
+复用前述任务协议；不向通用库隐式导入领域实现。所属工程仍经原 `SessionManager`
+与 worker 执行，保留工作流、所有权和请求身份检查。公共 Python API 提供业务实现，
+离线发现与技能说明其用法；不存在第二套工具协议业务实现。
 
-写操作需标注为 write tool 并通过 `RunService`；MCP adapter 本身不得直接发 CST VBA。stdio stdout 仅用于 MCP 协议帧，诊断写 stderr/产物。包不安装或改写用户 MCP 客户端配置。
+旧工具名逐项对应见[迁移表](guides/mcp-migration.md)。错误沿公共结构化 envelope，
+大数组与报告写入产物并返回路径。客户端配置和存活 worker 不随库更新自动改变。
 
 ## 兼容与版本策略
 
-- 首个拆分版 `0.1.x` 保留 `cst_solver`、`tpc_service`、`cst_mcp` 导入名，以及源 `curves/s2p` 的函数行为。
+- 历史：首个拆分版 `0.1.x` 曾保留 `cst_solver`、`tpc_service`、`cst_mcp` 导入名，以及源 `curves/s2p` 的函数行为。Issue #4 明确移除协议包；当前替代接口见[迁移表](guides/mcp-migration.md)。
 - `0.x` 的跨包协议变更按次要版本明确记录；`1.x` 承诺稳定公共 API。新增/移除 handler kind、任务状态、错误码字段或工具扩展行为需更新此文档和测试。
 - TPC 提供的 `tpc_toolkit.curves` 与 `.s2p` 延迟兼容入口由 TPC 维护，本仓库不分发旧 `tpc_toolkit`。
 
@@ -1785,7 +1816,7 @@ closed tab does not reopen it. Later explicit operations can reopen that same
 saved path; worker recovery skips intentionally closed tabs. Errors do not
 discard handles or mark a failed close successful. Temporary checks must submit
 this operation on completion; it is separate from closing the whole session.
-The MCP session-operation enum explicitly includes this operation.
+The owning session accepts this explicit operation through Python or CLI.
 Native close is confirmed by listing open paths. Closed temporary projects move
 from `projects` to `retired_projects`, retaining their path and saved digest as
 audit records; reconciliation no longer requires those temporary files. Their
@@ -1800,7 +1831,7 @@ validates all axes before one history submission. `parameters` maps names to
 point lists. Explicit `replace_all=True` deletes old sequences before defining
 the requested sweep. Session `configure_sweep` carries these three fields plus
 `project_id` and stable `stage_id`; retries deduplicate by stage. No solve is
-started. The operation is explicitly registered in the MCP operation enum.
+started. Use the existing owning-session operation through Python or CLI.
 
 
 ## 2026-10-28：周期稳态射击法配置（仅离线验证）
@@ -1818,8 +1849,8 @@ started. The operation is explicitly registered in the MCP operation enum.
   周期、射击法收敛、实际积分步长或性能提速。端口周期波形、宽带时域宏模型、被动性、
   延迟及谱提取须在实际工程中独立核验。先完成普通瞬态/源设置再调用此接口；后续
   configure_transient_task 会按其显式模式重新选择普通或联合瞬态求解器。
-- 服务显式注册 `build / configure_steady_state_task`，MCP 增加
-  `configure_circuit_steady_state_task`，参数 `task_name/settings/create`。沿用串行 worker、
+- 服务显式注册 `build / configure_steady_state_task`；所属会话通过同名 circuit/build
+  operation 提交，参数 `task_name/settings/create`。沿用串行 worker、
   保存、部分失败审计；非法输入必须在打开 SDK 前拒绝。未新增运行模式或改变运行证据。
 
 
@@ -1924,7 +1955,7 @@ Singular-edge refinement may exceed RefThetaFactor/linear mesh-growth limits.
 Neither control is a low-quality optimization iteration budget or convergence proof.
 Native readback remains unsupported. Session requests containing these fields require
 `hf-tet-adaptation-controls-v1`, including mixed batches; old live workers are refused
-before queueing/launch. Existing service and MCP model_api routes carry the same schema.
+before queueing/launch. The existing service and owning-session model_api route carry the same schema.
 Adaptation values are optional; passes/checks are
 positive integers, max_delta_s is in (0,1], refinement_percentage in (0,100].
 Sizes use current project geometry units. Keys outside these schemas fail
@@ -1935,7 +1966,7 @@ Both APIs validate the entire request before submitting history. They do not
 reset, choose a solver, rebuild, save or solve. Return values record requested
 settings/history submission with readback_verified and solver_verified False.
 No cross-case mesh/solution reuse switch is promised. Session `model_api`
-explicitly registers both configuration methods; MCP uses that existing route.
+explicitly registers both configuration methods; Python and CLI use that existing route.
 
 Tetrahedral global `steps_per_wavelength`, `minimum_steps`, and material refinement
 currently submit legacy `Mesh` setters: the receipt reports
@@ -2107,18 +2138,20 @@ does not release an uncertain claim.
 Standalone EM: an unbound session may submit `solve` for its registered project
 without binding a workflow specification. Existing bound workflows retain their
 checks; parameter changes and circuit/HB operations still follow their respective
-contracts. Direct Python callers may open a project with `setup(path)` and call
-`app.run()` without a service or workflow contract.
+contracts. For an authorized project not owned by another session, direct Python
+callers may use `setup(path)` and `app.run()`. This does not bypass an existing
+owning session or protected workflow contract.
 
 `SessionManager.bind_workflow(session_id, credential, project_id, spec,
 expected_revision=None)` binds an immutable, versioned engineering specification
 to an idle registered project. CLI `bind-workflow --project-id ... --spec-file ...`
-and explicit MCP `bind_cst_workflow` expose the same method. Updates require the
+calls the same method. Updates require the
 previous revision (compare-and-swap), invalidate previous evidence, and are refused
 while any session job is queued/running or an old worker is alive. No CST is opened.
 
-For native sessions, new `set_parameters`, `solve` and circuit solve/study requests
-require a bound specification; omitting it is not a bypass. Fake sessions remain
+For native sessions, managed parameter → EM → HB requests require the bound
+specification; omitting it is not a bypass. The separate unbound EM and guarded
+`circuit-parameter-study-v1` routes retain their explicit admission conditions. Fake sessions remain
 non-certifying fixtures; when bound they use the same contract validation. Once
 bound, raw history and unmanaged parameter studies are refused. Typed model and
 circuit configuration invalidates dependent evidence. The gate is enforced both
@@ -2214,7 +2247,7 @@ audit. Reports distinguish before/after settings from solver/reopen/result reten
 verification (not performed). No definition/result deletion is requested; preservation
 of native stored results still needs engineering evidence.
 
-Use existing `submit_cst_session_operation`; no new standalone MCP tool. Standalone
+Use existing `SessionManager.submit` / CLI submit, operation `circuit`. Standalone
 RunService rejects this operation before app creation: it requires the owning
 borrowed session. This is not a running-task abort or a global solver interlock.
 Do not upgrade an active worker to obtain this capability; the owner controls any
@@ -2259,8 +2292,8 @@ create objects or certify engineering acceptance. A failed write/readback may
 leave a partial change. The caller owns session fences, idle review, saving, and
 any required visual review.
 
-The service `circuit/build/set_position` and MCP `set_circuit_position` expose
-the same operation and save the project; managed session fences still apply.
+The service operation `circuit/build/set_position` accepts the same fields through
+the owning session Python/CLI and saves the project; managed session fences still apply.
 
 Owned sessions require an already running worker advertising
 `circuit-position-v1` for the legacy move route. Native coordinate writes also
@@ -2278,8 +2311,8 @@ no enum defaults are guessed. Before and after getters are retained. A failed
 write or readback may leave partial settings. This call does not save, validate,
 run, or bypass any owning-session fence. Readback is not solver evidence.
 
-Service `circuit/build/configure_task_execution` and MCP
-`configure_circuit_task_execution` queue and save the configuration. Owning
+Service `circuit/build/configure_task_execution` queues and saves the configuration
+through the owning session Python/CLI. Owning
 sessions require an already running worker advertising `circuit-task-execution-v1`;
 older workers are rejected without replacement.
 
@@ -2312,8 +2345,8 @@ describes its saved snapshot and does not establish the current live material.
 
 Session operations `export_complex_field_ascii` and `capture_model_view_png` take
 `project_id` and use the existing native worker with capability
-`model3d-export-v1`. Both are available through session submit (CLI, Python and
-MCP). The field operation additionally takes a full `tree_path` below
+`model3d-export-v1`. Both are available through session submit (CLI or Python).
+The field operation additionally takes a full `tree_path` below
 `2D/3D Results` and optional positive numeric `step` in project length units.
 It exports the currently stored complex Cartesian vector field at that leaf.
 Capture selects the model view and exports a PNG. Each successful job returns

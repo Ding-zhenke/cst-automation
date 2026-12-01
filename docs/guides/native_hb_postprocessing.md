@@ -313,7 +313,7 @@ expected_registration_sha256。摘要覆盖三文件完整内容，设置变化�
 持久化通过。binding_verified、native_template_enumeration_verified 和
 template_execution_verified 保持 False：DS 空闲枚举对历史有效对照也为空，
 它不能认证本次绑定的运行时识别或计算；本接口不以求解或模板执行补验收。
-MCP 显式入口为 `register_circuit_postprocessing_template`，排入 build 队列。
+所属会话通过 `circuit`、`kind=build`、`settings.operation=register_postprocessing_template` 排入原 worker 队列。
 
 注意不能从 RPP 的 P/EP10 推导 all_runs：已知有效参考源码明确声明 single_run，
 却具有相同标志。资源检查器返回 eval_type=None、

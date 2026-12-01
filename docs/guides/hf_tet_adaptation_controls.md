@@ -13,7 +13,7 @@ settings = {
 ```
 
 通过原会话 `model_api` 的 `configure_tetrahedral_mesh` 调用提交；CLI 和
-`submit_cst_session_operation` MCP 工具共用该校验入口。仍需原有审阅摘要及工程身份。
+所属会话 `SessionManager.submit` / CLI `submit --operation model_api` 共用该校验入口。仍需原有审阅摘要及工程身份。
 这段配置不改变频段、采样行、适配点、轮数、Delta-S 门槛或适配开关。需要改变这些
 设置时应在已批准范围内显式提交，不能把本例当作完整求解规格。
 

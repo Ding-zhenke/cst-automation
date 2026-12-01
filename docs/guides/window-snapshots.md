@@ -7,7 +7,7 @@
 `cst_solver.window_capture` 是独立的 Windows 桌面读取入口。它不加载 CST SDK、
 不附加工程、不调用 UI Automation、不前置/恢复/点击窗口，也不切换 quiet mode。
 因此不需要启动或升级 worker，也不会向正在执行的 CST 调用追加 SDK 操作。
-它没有 MCP 或 session `inspect` 路由；不要把 `captures` 填入 `inspect`。
+它没有 session `inspect` 路由；不要把 `captures` 填入 `inspect`。
 
 截图使用可选依赖 `Pillow>=9.2`，在相应虚拟环境安装 `cst-automation[screenshot]`；
 源码开发环境可安装 `.[screenshot]`。普通模块导入和窗口清单不需要 Pillow。

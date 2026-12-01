@@ -36,7 +36,7 @@
 若刚加载新 worker，先由所属会话独立、明确恢复原工程上下文，再提交此探针。confirm_idle=True 是调用方断言，idle_verified 仍为 False，
 不是自动检测结果。已有 needs_reconcile 不因只读查询或该断言被绕过。
 
-MCP 使用既有 submit_cst_session_operation，operation=circuit 并传入上面的 params；
+使用既有 `SessionManager.submit` 或 CLI `submit --operation circuit` 并传入上面的 params；
 不提供会自行打开/关闭工程的通用查询工具。通用 circuit 服务没有可信 host 的 borrowed_project
 标志、借用 factory 及精确路径授权时，在触碰原生对象之前拒绝该操作。该标志不是 JSON 参数。
 输出目录固定受 session workdir 限制，不能用请求参数导出到正式目录或其他目录。

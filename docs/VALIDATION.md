@@ -1,3 +1,37 @@
+## 2026-12-01 Issue #4: API–SKILL without MCP
+
+The final isolated checkout passed the complete offline suite on Python 3.12.9:
+**3072 passed, 2 deselected, 9 warnings in 268.71s (0:04:28)**. No GUI or cst_live tests were selected. Windows
+extended-length test paths stayed under repository `work/`; system path policy
+was unchanged. Initial short-path runs exposed four MAX_PATH fixture failures;
+the final complete run uses the corrected test environment. The job-index crash
+test now asserts the deliberate structured ServiceError contract and preserved
+recovery instead of expecting an unstructured OSError.
+
+Wheel and sdist builds passed. A fresh environment with only the wheel and NumPy
+(no system site packages, source PYTHONPATH or MCP SDK) passed seven scenarios:
+installed API lookup, API CLI, synthetic CSV report, portable SP template,
+missing-SDK diagnostics, invalid submission before launch, and fake owned-worker
+submission/status/request lookup/resume with duplicate-request protection.
+The wheel contains no `cst_mcp` package or MCP extra. Plugin **0.3.130** contains
+**23 skills / 137 files** and matches its canonical sources.
+
+Independent review found and then cleared raw nonfinite CSV conversion and
+missing-original-receipt classification errors. Their regressions reject invalid
+CSV before output creation and retain unknown submission outcomes without replay.
+Existing full-matrix schematic S exports, saved Run/case parameter provenance,
+port/unit validation and worker gates remain covered by the offline suite.
+
+Evidence and reproducible artifacts are in `work/20261201_remove_mcp`, with fresh
+wheel smoke in `work/m4-smoke/release-smoke.json`. The checked-in
+`scripts/verify_wheel.py` reproduces the seven-scenario corpus. No native CST
+solver/project was started and no existing simulation queue was modified.
+No controlled model benchmark was run: LLM total tokens, first-attempt success
+rate and token savings remain unmeasured; response bytes are not token counts.
+Historical validation entries below describe their original release only.
+
+> 按时间记录的验证证据：下方旧发布中的 MCP/stdio/extra 仅指当时版本；当前入口及替代关系见[迁移指南](guides/mcp-migration.md)，不构成当前安装建议。
+
 ## 2026-12-01 Complete local-update publication
 
 The final publication combines all 73 locally changed/new repository files,

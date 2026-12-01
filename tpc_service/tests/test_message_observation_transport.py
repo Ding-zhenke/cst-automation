@@ -1,16 +1,16 @@
-"""Run-contract evidence must survive backend, service storage and MCP queries."""
+"""Run-contract evidence must survive backend, service storage and public API queries."""
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from cst_mcp import runtime, tools
+from tpc_service import RunService, ServiceError
 from cst_solver.run_contract import RunContract
 from tpc_service.backends.cst_backend import CstBackend
 
 
 @pytest.mark.parametrize('state', ['not_read', 'read', 'read_failed'])
-def test_observation_survives_backend_service_storage_and_mcp(tmp_path, monkeypatch, state):
+def test_observation_survives_backend_service_storage_and_api(tmp_path, monkeypatch, state):
     values = iter([{'items': [['x', 1, 1]]}, {'items': [['x', 2, 2]]}])
     sink = SimpleNamespace(write=lambda result: 'offline-jsonl')
     contract = RunContract('offline.cst', probe=lambda path: next(values), sink=sink)
@@ -26,33 +26,34 @@ def test_observation_survives_backend_service_storage_and_mcp(tmp_path, monkeypa
     backend.dialog_monitoring = False  # this test must not enumerate desktop windows
     path = tmp_path / 'fake.cst'
     path.write_text('offline fixture')
-    runtime.reset()
-    runtime.configure(workdir=str(tmp_path / 'work'), backend=backend)
-    service = runtime.get_service()
+    service = RunService(str(tmp_path / 'work'), backend=backend)
     try:
         job = service.submit('solve', project_path=str(path), copy=False)
         done = service.wait(job['job_id'], timeout=3)
         expected_status = 'succeeded' if state == 'read' else 'failed'
         assert done['status'] == expected_status
         for record in [done, service.store.load(job['job_id']).to_dict(),
-                       tools.dispatch('get_job_status', {'job_id': job['job_id']})['job']]:
+                       service.get(job['job_id'])]:
             evidence = record['result_summary']['run_contract']
             assert evidence['messages_state'] == state
             assert evidence['messages_clean'] is (True if state == 'read' else None)
             assert evidence['message_source'] == 'sdk_pending_queue'
             assert evidence['native_warnings'] is None and evidence['mesh_convergence'] == 'unknown'
-        payload = tools.dispatch('get_results', {'job_id': job['job_id']})
         if state == 'read':
+            payload = service.result(job['job_id'])
             assert payload['result_summary']['run_contract']['messages_clean'] is True
             app.save.assert_called_once()
         else:
-            assert payload['ok'] is False
-            evidence = payload['error']['details']['job_error']['details']['run_contract']
+            with pytest.raises(ServiceError) as caught:
+                service.result(job['job_id'])
+            evidence = caught.value.details['job_error']['details']['run_contract']
             assert evidence['messages_state'] == state and evidence['messages_clean'] is None
+            partial = service.result(job['job_id'], require_success=False)
+            assert partial['status'] == 'failed'
+            assert partial['result_summary']['run_contract'] == evidence
             app.save.assert_not_called()
     finally:
         service.shutdown(wait=True, timeout=3)
-        runtime.reset()
     app.close.assert_called_once()
 
 

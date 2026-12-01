@@ -247,7 +247,7 @@ SPICE 文件由调用方提供；接口不生成虚构模型。方言支持 AUTO
 
 内置模型身份可来自已标明的原生参数模式证据。SPICE 的选中模型名、方言和源文件摘要分别保留，求解后出现模型名前缀也应作为读回差异核对。
 
-Python 配置方法不自动保存。service 的 `build` 操作 `configure_task_ports/configure_nonlinear_model` 则配置并保存，参数分别为 task_name/ports 和 block_name/settings/create。文件路径按 service workdir 解析并限制在其内，不按原始工程目录猜测；MCP 对应 `configure_circuit_task_ports/configure_circuit_nonlinear_model`，仍需工程标识。新工具保持显式注册、单 worker 和失败审计，不能隐式触发 `run_circuit_task`。
+Python 配置方法不自动保存。service 的 `build` 操作 `configure_task_ports/configure_nonlinear_model` 则配置并保存，参数分别为 task_name/ports 和 block_name/settings/create。文件路径按 service workdir 解析并限制在其内，不按原始工程目录猜测；所属会话 `circuit/build` 使用同一 operation，仍需工程标识。保持单 worker 和失败审计，配置不能隐式触发 `run_task`。
 
 任务 `properties` 可以设置 `sampling method="Simulated"`，保存全部实际仿真时间点；`SetSweepData` 会将它重置成 Manual，应在设置输出区间之后再选 Simulated。5 ps 的手工绘图点不能证明内部采用 5 ps 积分。
 
@@ -279,21 +279,21 @@ job = service.submit("build", project_path="work/circuit-service/reviewed.cst",
             "settings": {"stability_factor": 0.5, "output_sampling": "every_step"}})
 ```
 
-`project_path` 使用服务 workdir 内的工程绝对路径或当前工作目录下的有效路径。对应 MCP 工具名也是 `configure_em_time_settings`，接受 `project_id/project_path/request_id/settings`，不要求 DS task_name。两者都进入唯一 worker 并保存，部分提交失败保留失败审计、消息和工程；成功状态仅表示配置保存，不证明实际时钟或物理收敛。
+`project_path` 使用服务 workdir 内的工程绝对路径或当前工作目录下的有效路径。所属会话使用 `circuit/build` 的 `configure_em_time_settings`，接受 settings，不要求 DS task_name。两条服务路径都进入各自所属的唯一 worker 并保存，部分提交失败保留失败审计、消息和工程；成功状态仅表示配置保存，不证明实际时钟或物理收敛。
 
 修改现代六面体网格时读回实际生成网格。部分旧 Mesh 命令对新生成器无效；需要校准时以本机官方 MeshSettings 示例与结果核对加密。
 
 局部电场沿批准的 P1→P2 路径积分时，CST 定向端口电压采用正的 `integral E dot dl`，不能误称为相反方向的标量电势差。极性依据官方端口/网格电压定义及实际端点读回固定，不通过反号拟合取得一致性。
 
-## 服务和 MCP
+## 服务与所属会话
 
 ### CST Python 后处理模板
 
 CST 2026 帮助说明，Design Studio 的 Post-Processing 任务会在每次求解后执行已启用的模板；扫参或优化时，会针对实际求解的参数组合重新计算。Python 模板应是 UTF-8 `.rtpy` 模块，包含同步顶层 `define()` 和 `evaluate()` 函数。
 
-先把模板源码放在服务 workdir 内，再调用 `stage_circuit_postprocessing_template`，参数为 `template_source`（workdir 内 `.py`/`.rtpy` 文件）、`group` 和 `name`。输出位于 `workdir/cst_template_library/Result Templates/<group>/<name>.rtpy`。静态检查只验证 Python 语法与 CST 入口参数名，不导入或运行模板。
+先把模板源码放在服务 workdir 内，再通过所属会话 `circuit/build` 的 `stage_postprocessing_template` 提交，参数为 `template_source`（workdir 内 `.py`/`.rtpy` 文件）、`group` 和 `name`。输出位于 `workdir/cst_template_library/Result Templates/<group>/<name>.rtpy`。静态检查只验证 Python 语法与 CST 入口参数名，不导入或运行模板。
 
-实际内嵌绑定用所属会话 `circuit/build/register_postprocessing_template`，对应 `app.circuit.register_python_result_template` 或 MCP `register_circuit_postprocessing_template`。CST 2026.1 已验证资源格式每个专用 Post 支持单个模板。首次拒绝同名，替换需当前完整注册摘要。该接口原生保存、关闭并重开目标工程，核验归档恢复的资源和任务链；配置授权不包含模板执行或求解。完整限制及读回见[原生注册与运行证据](native_hb_postprocessing.md)。
+实际内嵌绑定用所属会话 `circuit/build/register_postprocessing_template`，对应 `app.circuit.register_python_result_template`。CST 2026.1 已验证资源格式每个专用 Post 支持单个模板。首次拒绝同名，替换需当前完整注册摘要。该接口原生保存、关闭并重开目标工程，核验归档恢复的资源和任务链；配置授权不包含模板执行或求解。完整限制及读回见[原生注册与运行证据](native_hb_postprocessing.md)。
 
 ```python
 from tpc_service import RunService
@@ -306,13 +306,13 @@ register_circuit_handlers(service)  # 不打开 CST；仅安装路由
 
 `params.workflow="circuit"` 与合法 operation 才进入电路分支；其他任务仍使用原实现。所有 SDK 访问由同一 worker 执行，工作工程/导出路径限制在服务 workdir 内。
 
-MCP 通过 `cst_mcp.circuit_tools.register_circuit_tools()` 显式注册，保留用户全局配置。服务例程 `register_circuit_handlers` 只安装路由，首个需要队列的调用才启用服务；`compose_handlers=True` 用于明确组合。具体工具与 service 操作映射以 `cst_mcp/circuit_tools.py` 和 `tpc_service/circuit.py` 为准。`configure_circuit_transient_task` 将 task_name/settings/create 交给 `build/configure_transient_task`；端口/模型、EM 时间、模板暂存/注册均按各自操作的保存与读回范围执行。实际求解、显式逐点参数研究分别经 `run_circuit_task` 与 `run_circuit_parameter_study`；`study/parameter_sequence` 没有独立 MCP 工具。预览、工程和导出均受服务 workdir 限制。
+`register_circuit_handlers` 只安装已有业务路由，不连接 CST；`replace=True` 显式组合已存在的 handler。独立服务用 `RunService.submit(kind, project_id=..., request_id=..., params={"workflow":"circuit", "operation":..., ...})`。所属会话用 `SessionManager.submit(..., "circuit", {"project_id":..., "kind":kind, "settings":{"operation":..., ...}})`，复用原 worker 与工作流检查。完整旧操作对应见[迁移表](mcp-migration.md)。
 
-Windows 非交互 CLI 使用[后台启动器](../../skills/keysight-ads-simulation/scripts/invoke_hidden.ps1)，向目标解释器传 `-m cst_mcp --enable-circuit --workdir work/circuit-service`；涉及原生操作时首次即走获准宿主。既有测试通过独立 stdio 客户端检查 initialize、list_tools 和离线 preview 调用；该传输测试不连接 CST。
+配置、端口/模型、EM 时间和模板按各自保存/读回范围验收；求解为 `solve/run_task`，逐点研究为 `study/run_parameter_study`。临时服务不可接管已绑定工程。Windows 非交互 CLI 使用[后台启动器](../../skills/keysight-ads-simulation/scripts/invoke_hidden.ps1)，原生操作在已有授权的许可宿主执行。
 
 所有失败证据可通过服务状态/产物接口查看；`unverified` 映射为任务 failed 和 `circuit_result_unverified`，不会增加新任务状态。`configure` 成功表示写入与保存完成，其 result_summary 的原理图/solver 验证字段仍须分别查看。
 
-仓库维护记录中的原始目标及冻结验收标准见 `docs/superpowers/specs/2026-10-19-design-studio-cosimulation-design.md`。扩展先沉淀通用 Python 接口，再按公共协议显式注册 service/MCP。交付分别报告可调用入口、离线检查、原生读回、实际求解与数值证据；缺项保留未执行。
+仓库维护记录中的原始目标及冻结验收标准见 `docs/superpowers/specs/2026-10-19-design-studio-cosimulation-design.md`。扩展先沉淀通用 Python 接口，再按公共协议显式注册 service/所属会话。交付分别报告可调用入口、离线检查、原生读回、实际求解与数值证据；缺项保留未执行。
 
 
 ## 周期稳态射击法配置
@@ -352,4 +352,4 @@ DUT 连接、单位、积分算法或结果选项。调用 configure_transient_t
 文档依据：CST 2026 Help 的 SimulationTask Object（Transient 属性）、Steady State
 Simulation、Solver Settings for Steady State Simulation。当前封装只做离线验证，
 不为补齐接口验收而另行开启仿真。服务入口为 build/configure_steady_state_task，
-MCP 工具为 configure_circuit_steady_state_task，沿用同一 worker、保存和部分失败审计。
+所属会话 `circuit/build` 的 `configure_steady_state_task` 沿用同一 worker、保存和部分失败审计。

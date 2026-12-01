@@ -5,7 +5,7 @@
 原调用、EM、DS、后处理及停止确认均已结束。confirm_idle 是所属会话的审阅声明，
 库没有独立的 DS idle getter。未知状态不得填 true。
 
-使用原 session/reference/project_id，通过既有 submit_cst_session_operation
+使用原 session/reference/project_id，通过 `SessionManager.submit`
 或会话 CLI submit 提交 `operation=circuit`，参数如下（名称仅示例）：
 
 ```json
@@ -37,7 +37,7 @@ execution_order 记录实际顺序；before/after 仍按请求顺序。仅 SetPr
 
 Python facade 为 `app.circuit.disable_tasks(tasks, confirm_idle=True, review_note=...)`，
 不自动保存。受保护工程必须走会话路由；会话复用原工程并保存，保留前后读回。
-普通临时 RunService 拒绝此操作，不创建 DE；MCP 沿既有会话提交工具显式注册，
+普通临时 RunService 拒绝此操作，不创建 DE；所属会话沿 `SessionManager.submit` / CLI `submit --operation circuit`，
 没有新增独立电路工具。旧 worker 缺 `disable-native-tasks-v2` 时拒绝请求（只有 v1
 同样拒绝）；安装
 插件不更新正在运行的 worker，不自行交接或重新打开主工程。

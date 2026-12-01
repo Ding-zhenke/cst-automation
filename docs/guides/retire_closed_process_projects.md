@@ -28,8 +28,7 @@ close_project 默认关闭 working 工程后保留登记；temporary 原规则�
 }
 ```
 
-摘要占位文本不是有效请求；必须使用实际预期摘要。MCP 沿既有
-submit_cst_session_operation，或 sessions CLI submit --operation close_project --params-file。
+摘要占位文本不是有效请求；必须使用实际预期摘要。通过 `SessionManager.submit` 或 sessions CLI `submit --operation close_project --params-file ABS.json`。
 使用新的明确退休 request-id/operation-id，不修改过去的关闭 job；相同退休请求按现有机制去重。
 
 API 核对：登记 project_id 和当前会话归属；规范绝对路径位于当前

@@ -56,7 +56,7 @@ job = manager.submit(session_id, credential, request_id, "circuit", {
 })
 ```
 
-新worker需声明 `circuit-parameter-study-v1`。准入要求未绑定其他受保护工作流、无遗留ownership marker、已保存注册工程和空闲已解析会话；提交与执行都核对规格摘要和工程保存摘要。绑定EM-only或参数→EM→HB契约的工程仍禁止用此入口绕开契约。旧worker拒绝时先等安全升级，不开第二连接。可选MCP的所属会话提交走相同门槛；独立 `run_circuit_parameter_study` 工具不等于所属会话路由。
+新worker需声明 `circuit-parameter-study-v1`。准入要求未绑定其他受保护工作流、无遗留ownership marker、已保存注册工程和空闲已解析会话；提交与执行都核对规格摘要和工程保存摘要。绑定EM-only或参数→EM→HB契约的工程仍禁止用此入口绕开契约。旧worker拒绝时先等安全升级，不开第二连接。独立 `RunService` 的 study handler 不等于所属会话路由，不能用它接管已绑定工程。
 
 ## 逐工况数据
 

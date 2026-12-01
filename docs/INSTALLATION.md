@@ -6,10 +6,10 @@
 py -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
-python -m pip install -e ".[dev,mcp]"
+python -m pip install -e ".[dev]"
 ```
 
-基础安装带有数值解析所需的 NumPy；MCP SDK 与测试/构建工具由 optional extras 安装。MCP extra 使用 SDK 1.x 且要求 Python 3.10+；Python 3.9 可使用核心包和离线 API。CST 的 `cst` 模块由本机 CST Studio Suite 安装提供，不要尝试 `pip install cst`。
+基础安装带有数值解析所需的 NumPy；`dev` 安装测试/构建工具，`plot` 安装可选绘图依赖。核心包和离线 API 支持 Python 3.9+。无需安装协议 SDK 或注册客户端。安装后用 `python -m cst_automation api "CSV report"` 离线检查实际接口。CST 的 `cst` 模块由本机 CST Studio Suite 安装提供，不要尝试 `pip install cst`。
 
 ## CST Studio Suite
 
@@ -21,7 +21,7 @@ python -m pip install -e ".[dev,mcp]"
 ## 本地开发
 
 ```powershell
-python -m pip install -e ".[dev,mcp]"
+python -m pip install -e ".[dev]"
 python -m pytest -o addopts='' -m "not gui and not cst_live" -q
 python -m build --wheel --sdist
 ```

@@ -19,7 +19,7 @@ docs/VALIDATION.md，不代表任意版本或工程均已验证。适用于原 `
    旧 worker 必须已有 `cooperative-worker-upgrade-v1`。0.3.55 的 MODE 冻结与退出
    协议已做源码兼容核查；不热更它，不强杀，不要求先绕围栏 reconcile。
 
-## Python / CLI / MCP
+## Python / CLI
 
 在新客户端进程使用已发布源码及同一解释器、原 root/reference：
 
@@ -58,9 +58,9 @@ GetNumberOfModes 的原文仅说返回指定现有端口的模式数，没有明
 不能把模式数 0 解释为端口缺失或无效，也不据此修改实际端口属性。
 
 CLI：`begin-model3d-archive-recovery --review-file ABS.json`，之后反复调用
-`finish-model3d-archive-recovery`。MCP 对应显式注册的
-`begin_cst_model3d_archive_recovery`（review 对象）与
-`finish_cst_model3d_archive_recovery`。这些是客户端维护方法，不进入旧 worker 的
+`finish-model3d-archive-recovery`。Python 对应
+`SessionManager.begin_model3d_archive_recovery(..., **review)` 与
+`SessionManager.finish_model3d_archive_recovery(...)`。这些是客户端维护方法，不进入旧 worker 的
 普通任务队列；新代码安装不会让旧进程自动加载代码。
 
 ## 阶段及保留内容
@@ -131,7 +131,7 @@ receipt = manager.finish_model3d_archive_recovery(session_id, credential)
 ```
 
 CLI 为 `review-model3d-archive-drift --review-file ABS.json`，JSON 就是上例三个关键字
-字段；MCP 为 `review_cst_model3d_archive_drift`（review 对象）。不重新 begin、不手改
+字段；Python 为 `SessionManager.review_model3d_archive_drift(..., **review)`。不重新 begin、不手改
 会话、不删除或覆盖旧 before/ 与 manifest。
 
 接口重新核对完整原备份并读取**全部**当前文件 SHA256，原生参数/端口和单标签状态
@@ -168,8 +168,8 @@ receipt = manager.review_model3d_archive_postopen(
 receipt = manager.finish_model3d_archive_recovery(session_id, credential)
 ```
 
-CLI `review-model3d-archive-postopen --review-file ABS.json`，MCP
-`review_cst_model3d_archive_postopen`（review 对象）。expected_history_sha256 是
+CLI `review-model3d-archive-postopen --review-file ABS.json`，Python
+`SessionManager.review_model3d_archive_postopen(..., **review)`。expected_history_sha256 是
 本次重开后原生 Model/3D/ModelHistory.json 的完整 SHA256，不从旧副本取值。
 
 reviewed_messages 必须是按实际顺序完整列出的三个 `{type: "INFO", text: 原文}`：

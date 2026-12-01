@@ -1,6 +1,6 @@
 # EM—电路参数研究与历史结果
 
-先检查运行库是否具有 CircuitAPI.run_parameter_study、StudyResult 及对应服务/MCP 入口。缺少时报告版本/入口缺项，不把独立改参脚本冒充联动研究。离线测试不等于目标 CST 版本已完成实机验收。
+先检查运行库是否具有 CircuitAPI.run_parameter_study、StudyResult 及所属会话 `circuit-parameter-study-v1` 能力。缺少时报告版本/入口缺项，不把独立改参脚本冒充联动研究。离线测试不等于目标 CST 版本已完成实机验收。
 
 `app.circuit.run_parameter_study(spec)` **会求解和保存**。`cst_automation.circuit_studies.normalize_parameter_study(spec)` 仅作 SDK-free 预检。研究拓扑不变，当前支持纯电路或单个同工程 self EM 块，逐点编排，不是原生 Parameter Sweep。外部 EM、多 EM 块、原生扫参父任务及双向瞬态联合不作为此入口后端。
 
@@ -30,4 +30,4 @@ EM 放行要求指定原生数据文件指纹更新、原生完成状态 SUCCESS
 
 verify_project() 逐点对照保存的原生叶及归档数组，返回 saved_readback_verified；它不关闭或重开 CST，reopen_verified 保持 False。真正关闭重开由工程所属会话在安全时机完成。
 
-搬运时保留 .cst 与同名结果目录，不承诺单个二进制封装全部历史。服务为 study/run_parameter_study，MCP 为显式注册的 run_circuit_parameter_study，复用所属 worker。离线通过不提高 EM/HB、保存重开或器件性能证据。
+搬运时保留 .cst 与同名结果目录，不承诺单个二进制封装全部历史。所属会话使用 `circuit`、`kind=study`、`settings.operation=run_parameter_study`，复用原 worker；工程不得已绑定其他受保护工作流或遗留 ownership marker。详见[规格与提交](../../cst-metasurface-cosimulation/references/workflow.md#扫描执行)。离线通过不提高 EM/HB、保存重开或器件性能证据。

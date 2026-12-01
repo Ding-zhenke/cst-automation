@@ -3,10 +3,10 @@ r"""
 报告导出（P3）：产物路径必须**唯一**、必须落在工作目录内
 =========================================================
 
-2026-09-17 用**真实曲线**跑 MCP 报告路径时发现：文件名是
+2026-09-17 用**真实曲线**跑报告路径时发现：文件名是
 ``sparams-<时间戳>.csv`` / ``report-<时间戳>.html``，时间戳只到**秒** ——
 同一秒内生成两份报告，第二份会**静默覆盖**第一份，而两次调用返回的产物路径
-还是一模一样（调用方以为两份都在）。长驻的 MCP 服务里连续出报告就是这么丢数据的。
+还是一模一样（调用方以为两份都在）。连续出报告必须保留各次产物。
 
 本文件钉住修好后的行为：
 
@@ -17,19 +17,12 @@ r"""
 """
 
 import os
-import sys
 from datetime import datetime
 from unittest.mock import patch
 
 import pytest
 
-_HERE = os.path.dirname(os.path.abspath(__file__))
-_SRC = os.path.abspath(os.path.join(_HERE, '..', 'src'))
-if _SRC not in sys.path:
-    sys.path.insert(0, _SRC)
-
-from cst_mcp import reporting as rep            # noqa: E402
-from cst_mcp.errors import ToolError            # noqa: E402
+from cst_automation import reporting as rep
 
 _ANALYSIS = {
     'metric': 'S2,1',
@@ -97,13 +90,14 @@ def test_unique_stamp_falls_back_to_a_token_when_exhausted(tmp_path):
 
 
 def test_out_dir_outside_workdir_is_refused(tmp_path):
-    """产物必须落在服务工作目录内（P2 的工作目录约束在 MCP 层同样生效）。"""
+    """产物必须落在指定工作目录内，拒绝时不能创建越界目录。"""
     workdir = tmp_path / 'work'
     workdir.mkdir()
     outside = tmp_path / 'outside'
     with pytest.raises(Exception) as caught:
         _export(str(workdir), str(outside))
     assert getattr(caught.value, 'code', None) == 'workdir_escape'
+    assert not outside.exists()
 
 
 def test_generated_html_is_self_contained(tmp_path):
