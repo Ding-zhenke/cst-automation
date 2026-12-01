@@ -6,6 +6,9 @@
 
 | 源相对路径 | 本仓库路径 | 处理 |
 |---|---|---|
+| `—` | `cst_solver/window_capture.py` | new read-only OS window snapshot API/CLI; no CST SDK or UI control |
+| `—` | `cst_solver/tests/test_window_capture.py` | offline identity, clipping, image and failure regression checks |
+| `—` | `docs/guides/window-snapshots.md` | screenshot-first visual inspection guide |
 | `—` | `skills/README.md` | repository skill index |
 | `—` | `skills/cst-diagnostics/SKILL.md` | new focused repository skill |
 | `—` | `skills/cst-modeling/SKILL.md` | new focused repository skill |

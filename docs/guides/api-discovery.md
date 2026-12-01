@@ -47,6 +47,7 @@ Windows 下按[隐藏启动器](../../skills/keysight-ads-simulation/scripts/inv
 | 当前任务 | 主技能 | Python 入口 | MCP 入口及边界 |
 |---|---|---|---|
 | 查安装环境或查方法参数 | [诊断](../../skills/cst-diagnostics/SKILL.md) | `diagnose_environment(probe=False)`；`describe_api(...)` | `get_capabilities` / `get_api_help`，均离线；不证明许可证或实机可用。 |
+| 查看已显示的 CST 窗口、原理图布局、结果图或弹窗 | [只读窗口截图](window-snapshots.md) | `cst_solver.window_capture.list_windows` / `capture_window`；同模块 CLI | 无 MCP/会话路由；按已核实 PID、创建时间和 HWND 从桌面截取 PNG，不连接 SDK、不重启 worker、不操作窗口。模块级函数不在上述类 API 查询范围内。 |
 | 改材料、实体、布尔、坐标、边界、物理端口 | [建模](../../skills/cst-modeling/SKILL.md) | `setup` 方法；[几何 API 表及参数语义](../../skills/cst-modeling/references/api-selection.md) | 会话扩展的 `submit_cst_session_operation(operation="model_api")`；只接受显式白名单，提交实际调用参数和已审阅摘要。 |
 | 周期单元与 Floquet 设置 | [建模](../../skills/cst-modeling/SKILL.md) + 超表面领域技能 | `boundary` / `set_boundary`；`create_floquet_port("Zmin" / "Zmax", ...)` | 已纳入 `model_api`；整批先校验参数。边界需先配置，不能用数字端口编号，不重置另一面；实际极化/模式仍需核对。 |
 | 设网格、频率、FEM/时域求解器 | [网格与频率](../../skills/cst-mesh-frequency/SKILL.md) | `configure_tetrahedral_mesh`、`configure_fd_frequency`、`configure_fem_solver`、`configure_time_solver` | 同一 `model_api` 通道；配置保存与求解是不同操作，需核对所属 worker 能力。 |

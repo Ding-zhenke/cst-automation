@@ -9,10 +9,13 @@ Follow the [complete reading rule](../README.md#完整阅读规则) for the obse
 
 For a stall, timeout or failure, identify the original job, owning session, project and CST PID. Read the job state, original exception, messages and logs. If the native outcome or a write is still unknown, retain the original failure and leave the operation pending review. To continue that job or recover its project, use the [owning session](../cst-sessions/SKILL.md).
 
-For a possible dialog, read the [PID-scoped dialog snapshot](../../docs/guides/cst_dialogs.md). Check its owner, title, complete body and buttons. Use Raw View for missing text and Computer Use for unresolved content or a necessary action unavailable through the API. After a dialog action, check the original call and its outcome. A recognized Quiet/Scripting mode notice permits API work to continue in scripting mode. Switch to interactive mode only for a concrete UI task after the owning operation is idle.
+For a visual check of an already displayed CST window, use a [read-only window screenshot](../../docs/guides/window-snapshots.md) and inspect the returned PNG once. This covers the current schematic layout, result display or visible dialog without Computer Use, control-tree enumeration or changing quiet mode. Prefer API/log data for questions they already answer. Use Computer Use only when actual navigation or a control action is needed and the API cannot perform it.
+
+For a possible dialog, read the [PID-scoped dialog snapshot](../../docs/guides/cst_dialogs.md). Check its owner, title, complete body and buttons. Use Raw View for missing text, then a screenshot of that exact window if visual inspection is needed. A screenshot does not bypass the existing requirements for an explicit dialog action. After an action, check the original call and its outcome. A recognized Quiet/Scripting mode notice permits API work to continue in scripting mode. Switch to interactive mode only for a concrete interactive task after the owning operation is idle.
 
 | Observed symptom or request | Read the corresponding procedure |
 |---|---|
+| Inspect an already displayed window or unreadable dialog visually | [Read-only window screenshot](../../docs/guides/window-snapshots.md); retain PID, creation time and HWND with the image. |
 | Check whether a job is still running or has stopped | [Read-only status of the original job](../../docs/guides/reusable_operations.md#原任务联合只读核查). |
 | Stop scope is unclear, or a Qt abort confirmation is open | [3D/DS stop scope](../../docs/guides/solver_stop_scope.md) and, for an already authorized stop, [exact Qt confirmation](../../docs/guides/cst_dialogs.md#qt-停止确认的显式-yes). |
 | History Error or missing VBA method | [Failed command, installed official help and original call](../../docs/guides/cst_dialogs.md#历史错误优先代码诊断). |

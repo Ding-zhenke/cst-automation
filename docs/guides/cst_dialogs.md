@@ -13,7 +13,8 @@ Win32 通过有超时的 `WM_GETTEXT` 读取正文，Qt/自绘窗口尝试总计
 先 Control View，无正文时再 Raw View，每次最多 2 秒；补读 Text/Value pattern。
 read_attempts 保留各次正文和失败。Raw View 仍无正文时保持未知，不从 Yes/No 猜语义。
 `text_readable=false` / `needs_visual_inspection=true` 表示正文没有读到，必须检查实际窗口；
-不能把读取失败解释为没有弹窗，也不能猜测正文。
+优先对该 PID/创建时间和 HWND 做一次[只读窗口截图](window-snapshots.md)，查看返回的 PNG；
+不能把读取失败解释为没有弹窗，也不能猜测正文。只看当前显示不需要 Computer Use。
 实现依据：[WM_GETTEXT](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-gettext)、
 [SendMessageTimeoutW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw)。
 
@@ -77,8 +78,10 @@ Qt 的虚拟按钮无法用标准 Win32 Button 发送路径操作。已知 Histo
 3. 读取原调用最终返回/异常，确认现场和保存基线后再修正源代码与失败阶段；原调用
    仍阻塞时不追加 SDK 写入、不重放。会话进入 `needs_reconcile` 时仍遵守会话恢复
    的显式核对规则，不能为绕开它换 request_id 或新建工程。
-4. Qt 虚拟按钮采用下面的受限入口。只有正文/按钮不可读、归属不明、适用的程序化确认失败，
-   或需要接口无法提供的界面信息时，才升级到 Computer Use；按实际界面核对后处理。
+4. Qt 虚拟按钮采用下面的受限入口。正文或按钮不可读时先截图；截图不能补造 UIA
+   runtime ID、控件读回或自动解除原有操作限制。归属不明时先查清进程与窗口。
+   只有需要打开未显示的内容、切换页面或操作控件，且适用的程序化入口不可用时，
+   才使用 Computer Use；单纯查看窗口保持截图路径。
    处理后复查原任务、CST 消息及模型，不把关闭错误框当作修复成功。
 
 新器件用空工程和经审查的建模代码避免继承旧历史；已有失败工程不能靠屏蔽错误、

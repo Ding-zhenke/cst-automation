@@ -1,3 +1,21 @@
+## 2026-12-01 Complete local-update publication
+
+The final publication combines all 73 locally changed/new repository files,
+including the visible-window screenshot work and the metasurface/API changes.
+The isolated publication checkout passed the complete offline suite:
+**3041 passed, 2 deselected, 9 warnings in 220.48 seconds**.
+Wheel and sdist builds passed, and the newly installed wheel passed independent
+offline imports, template generation and MCP stdio checks with source paths
+removed. Plugin **0.3.129** contains **23 skills / 138 files**; both installed
+profiles and the local marketplace are byte-identical to the package.
+
+All verification outputs are in the newly created `work/20261201_publish_all`.
+No native CST project or solver was started. Prior narrower test records below
+remain historical evidence. MCP removal is proposed separately in
+[issue #4](https://github.com/Ding-zhenke/cst-automation/issues/4); this release
+retains the existing adapter pending that migration.
+
+
 ## 2026-12-01 Metasurface circuit studies and schematic S exports
 
 Added saved schematic full-matrix Touchstone exports and immutable study-case
@@ -9,7 +27,8 @@ skill. Python API / owning CLI is the default; MCP remains optional.
   (339.60 s). No GUI or cst_live tests were selected.
 - Owned studies/reference-pin focused regression: **125 passed**. Isolated
   publication-tree export, template, packaging, discovery and route regression:
-  **135 passed**. The publication snapshot excludes unrelated concurrent work.
+  **135 passed**. Those checks covered the earlier isolated publication snapshot;
+  the subsequent all-updates publication also includes the window snapshot work.
 - Tests cover complete matrices, positive native Run coverage, archived Run 0
   snapshots without reopening CST, parameter/case provenance, partial exports,
   reference-impedance conflicts, atomic publication, old-worker rejection,
@@ -25,6 +44,37 @@ skill. Python API / owning CLI is the default; MCP remains optional.
 Local receipts and logs are under `work/20261201_metasurface_cosim`; private
 simulation projects and historical queues are not included in the release.
 
+
+## 2026-12-01 Read-only visible window snapshots
+
+Added the independent `cst_solver.window_capture` Python/CLI entry and optional
+`screenshot` extra. Visual-only checks now route to a single PNG before Computer
+Use. The module checks FILETIME/PID/HWND before and after capture, uses physical
+screen pixels, rejects hidden/minimized/DWM-cloaked targets, and records clipping
+and unknown occlusion. It does not use CST SDK, UIA, PrintWindow or input events.
+
+- Final focused offline tests: **30 passed**, including process/window changes,
+  negative screen coordinates, crop-before-scale, image/hash/receipt consistency,
+  existing-file preservation, DWM-hidden rejection, and DPI-context restoration.
+  Pixel and OS backends are simulated; these are not native CST screenshots.
+- Full offline suite during concurrent workspace maintenance: **3007 passed,
+  1 failed, 2 deselected**. The packaging fixture observed the skill index pointing
+  to the concurrently added `cst-metasurface-cosimulation` skill outside its copied
+  inputs. The current packaging module subsequently returned **4 passed** without
+  screenshot-task changes to that fixture. This is combined full-suite and focused
+  evidence, not a single clean full-suite claim.
+- Wheel and sdist builds passed. The wheel contains byte-identical screenshot
+  source and the optional Pillow dependency; importing the screenshot module from
+  the wheel did not import CST SDK or Pillow.
+- A one-shot OS-only probe of an existing CST process returned Windows
+  `OpenProcess: 5` for process identity in both restricted and host execution.
+  No window capture was attempted without a known identity. Real CST capture,
+  target readability and visual quality remain unvalidated; no native attachment,
+  window manipulation, solver submission or worker replacement was performed.
+
+Local receipts and logs are retained under `work/20261201_window_capture`.
+Workspace rules and repository skills were updated; this entry does not certify
+that any already-installed plugin or running chat reloaded the new skills.
 
 ## 2026-12-01 Local API, skill and MCP maintenance
 
