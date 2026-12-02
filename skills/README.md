@@ -63,4 +63,6 @@ exit $LASTEXITCODE
 
 ## 跨阶段提交
 
+同参数对照或“基于上一版修改”使用[候选证据与连接图](cst-sessions/references/candidate-comparison.md)。复筛带宽与插损从[已有 ADS 数据](keysight-ads-results/SKILL.md)开始。T 求解器镜像分组查[物理端口映射及保存后复核](cst-simulation/references/sparameter-mirror.md)。固定载波下多个工况的空间场可用[基场导出与复波合成脚本](cst-circuit/references/fixed-carrier-field.md)。
+
 跨轮建模、EM→HB、优化或中断恢复，从工程工作目录的 [workflow.json 与检查器](cst-sessions/references/workflow-checkpoint.md)恢复身份、要求、输入及证据；用户纠正后先更新，再由调用方在依赖阶段提交前执行一致性检查。已绑定的参数→EM→HB 工程还执行[服务提交和 worker 执行检查](../docs/guides/workflow_enforcement.md)。只有当前输入的实际证据可放行下一阶段。简单文件读取及已有工程的单次 EM 不强制建立这套跨轮清单。

@@ -7,6 +7,18 @@ validation. Metadata describes requirements, not proof that they were met.
 from tpc_service.sessions.workflow import STUDY_CAPABILITY
 
 SCENARIOS = (
+    {'id': 'joint-isolator-band', 'title': 'Rescore saved bidirectional ADS carrier sweeps',
+     'aliases': ('joint bandwidth', '隔离带宽', '插损筛选'),
+     'entrypoints': ('cst_automation.isolator_bands.analyze_isolator_band',
+                     'cst_automation.isolator_bands.rank_candidates')},
+    {'id': 'td-port-mirror', 'title': 'Generate and verify saved T-solver S-parameter mirror groups',
+     'aliases': ('端口镜像', 'S 参数对称'),
+     'entrypoints': ('cst_automation.sparameter_mirror.generate_mirror_vba',
+                     'cst_automation.sparameter_mirror.verify_saved_mirror')},
+    {'id': 'carrier-field', 'title': 'Export and reconstruct a fixed-frequency complex field',
+     'aliases': ('场重构', '场基', 'port field basis'),
+     'entrypoints': ('cst_automation.carrier_field.export_field_basis',
+                     'cst_automation.carrier_field.reconstruct_field')},
     {'id': 'csv-report', 'title': 'CSV analysis and report',
      'aliases': ('CSV report', 'offline analysis', 'CSV 分析报告'),
      'entrypoints': ('cst_automation.recipes.analyze_s_parameter_file',)},

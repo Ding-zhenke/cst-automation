@@ -17,6 +17,12 @@ from zipfile import ZIP_DEFLATED, ZipFile
 MAPPED_RESOURCES = {
     Path("skills/cst-result-templates/scripts/schematic_sp_audit.py"):
         Path("cst_automation/templates/schematic_sp_audit.py"),
+    Path("skills/keysight-ads-results/scripts/isolator_bands.py"):
+        Path("cst_automation/isolator_bands.py"),
+    Path("skills/keysight-ads-results/scripts/curves.py"):
+        Path("cst_automation/curves.py"),
+    Path("skills/cst-circuit/scripts/carrier_field.py"):
+        Path("cst_automation/carrier_field.py"),
 }
 
 

@@ -1,8 +1,8 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cst-automation",
-  "version": "0.3.130",
-  "description": "CST modeling, simulation, device characterization, circuits, figures, results, diagnostics, and in-situ validation through task-specific skills.",
+  "version": "0.3.131",
+  "description": "CST Studio Suite and Keysight ADS workflows for EM models, circuit schematics, native HB sweeps, Momentum layouts and saved results.",
   "author": {
     "name": "Ding-zhenke"
   },
@@ -10,15 +10,17 @@
   "license": "MIT",
   "keywords": [
     "cst",
-    "simulation",
+    "keysight-ads",
+    "harmonic-balance",
+    "momentum",
     "electromagnetics"
   ],
   "extensions": {
     "com.openai": {
       "interface": {
         "displayName": "CST Automation",
-        "shortDescription": "CST 建模、仿真、结果分析与诊断",
-        "longDescription": "按当前任务选择并读取相应技能。实际 CST 操作需要另行配置本机 Python、cst-automation 和 CST SDK。",
+        "shortDescription": "CST 电磁与 Keysight ADS 原理图、HB、Momentum 和结果分析",
+        "longDescription": "按任务选择 CST 或 Keysight ADS 技能。支持保存数据的离线分析、工程对照与场重构。原生工程操作使用宿主的 SDK 和许可证。",
         "developerName": "Ding-zhenke"
       }
     }

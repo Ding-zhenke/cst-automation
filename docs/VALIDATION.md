@@ -1,3 +1,9 @@
+## CST and ADS engineering replay, plugin 0.3.131
+
+Reviewed four natural-language routes including a saved-network versus new-layout phase comparison. The joint-band reader reproduced the ranking change when adding a pointwise insertion-loss limit to the same two saved bidirectional carrier sweeps. The comparison script independently recovered equal pitch, differing metal thickness, different reference-plane offsets and the two-port filter versus twelve-port full-device network from a pair of saved models.
+
+Five saved CST archives exercised distinct twelve-port mirror maps, an invalid reciprocal-only input, and replacement of earlier groups by a later native reset. A read-only CST export of a saved frequency-domain field basis was checked against independent native combined fields at one carrier and two directions. On a common 24-point Cartesian grid the complex E-field relative L2 errors were below 1e-7. Surface-current checks used native facet areas and retained repeated identical facet samples. These are postprocessing checks on existing results.
+
 ## 2026-12-01 Issue #4: API–SKILL without MCP
 
 The final isolated checkout passed the complete offline suite on Python 3.12.9:

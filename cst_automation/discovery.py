@@ -18,6 +18,7 @@ _MODULES = (
     'cst_automation.circuit_ports', 'cst_automation.material_snapshot',
     'cst_automation.templates', 'cst_solver.environment', 'cst_solver.host',
     'cst_solver.window_capture',
+    'cst_automation.isolator_bands', 'cst_automation.carrier_field', 'cst_automation.sparameter_mirror',
 )
 _CONTRACT_FIELDS = ('units', 'minimal_example', 'preconditions', 'output',
                     'evidence_level', 'action_class', 'worker_requirement',

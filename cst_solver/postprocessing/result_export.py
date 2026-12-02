@@ -32,7 +32,8 @@ def _validate_complex_field(path):
     with open(path, encoding='utf-8-sig', errors='replace') as stream:
         labels = re.findall(r'([a-z][a-z0-9]*)\s*\[[^\]]+\]', stream.readline().lower())
         vectors = [[kind + axis + part for axis in 'xyz' for part in ('re', 'im')] for kind in 'eh']
-        if labels[:3] != ['x', 'y', 'z'] or labels[3:] not in vectors:
+        current = ['k' + axis + part for axis in 'xyz' for part in ('re', 'im')]
+        if labels[:3] != ['x', 'y', 'z'] or labels[3:] not in vectors + [current, current + ['area']]:
             raise ValueError('Field export lacks labelled complex vector components')
         samples = 0
         for line_number, line in enumerate(stream, start=2):
@@ -40,7 +41,7 @@ def _validate_complex_field(path):
             if not line or (samples == 0 and not line.strip('- ')):
                 continue
             values = [float(column) for column in line.split()]
-            if len(values) != 9 or not all(map(math.isfinite, values)):
+            if len(values) != len(labels) or not all(map(math.isfinite, values)):
                 raise ValueError(f'Invalid complex field sample on line {line_number}')
             samples += 1
         if not samples:
@@ -59,11 +60,12 @@ class ExportMixin:
     提供 1D/2D/3D 结果的 ASCII 导出功能
     """
 
-    def export_complex_field_ascii(self, tree_path, save_path, step=None):
+    def export_complex_field_ascii(self, tree_path, save_path, step=None, *, grid=None):
         """Export a selected field and validate its complex Cartesian columns.
 
         step is a positive fixed spatial width in the project's length unit;
-        None leaves the native automatic sampling setting (-1).
+        Alternatively grid={"bounds": [xmin,xmax,ymin,ymax,zmin,zmax],
+        "counts": [nx,ny,nz]} selects a native fixed-number subvolume.
         """
         if os.path.splitext(os.fspath(save_path))[1].lower() not in ('.txt', '.asc', '.dat'):
             raise ValueError('Use a .txt, .asc or .dat path for the field export')
@@ -71,11 +73,26 @@ class ExportMixin:
             raise ValueError('tree_path must be a full 2D/3D Results path')
         if step is not None and (isinstance(step, bool) or not isinstance(step, (int, float)) or not math.isfinite(step) or step <= 0):
             raise ValueError('step must be a positive finite number or None')
+        sampling = '.Mode "FixedWidth"\n' + (f'.Step {step!r}\n' if step is not None else '')
+        view = ''
+        if grid is not None:
+            if step is not None or not isinstance(grid, dict) or set(grid) != {'bounds', 'counts'}:
+                raise ValueError("Use either step or a grid with bounds and counts")
+            bounds, counts = grid['bounds'], grid['counts']
+            if (not isinstance(bounds, (tuple, list)) or len(bounds) != 6
+                    or not all(type(x) in (int, float) and math.isfinite(x) for x in bounds)
+                    or not all(lo < hi for lo, hi in zip(bounds[::2], bounds[1::2]))
+                    or not isinstance(counts, (tuple, list)) or len(counts) != 3
+                    or not all(type(x) is int and x >= 2 for x in counts)):
+                raise ValueError("Expected increasing min/max bounds and at least two points per axis")
+            view = 'Plot2D3D.ActivateCutplane False\n'
+            sampling = ('.Mode "FixedNumber"\n.ExportCoordinatesInMeter False\n'
+                        + ''.join(f'.Step{axis} {count}\n' for axis, count in zip('XYZ', counts))
+                        + '.SetSubvolume ' + ', '.join(map(str, bounds)) + '\n.UseSubvolume True\n')
         dest, temporary = _temporary_output(save_path)
         try:
-            code = ('Sub Main\n' + _select_vba(tree_path) + 'With ASCIIExport\n.Reset\n'
-                    + f'.FileName {_quote(temporary)}\n.Mode "FixedWidth"\n'
-                    + (f'.Step {step!r}\n' if step is not None else '')
+            code = ('Sub Main\n' + _select_vba(tree_path) + view + 'With ASCIIExport\n.Reset\n'
+                    + f'.FileName {_quote(temporary)}\n' + sampling
                     + '.Execute\nEnd With\nEnd Sub')
             execute_vba(self.cst_file, code, target='model3d')
             _validate_complex_field(temporary)
