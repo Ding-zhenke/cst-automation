@@ -1,5 +1,12 @@
 # cst-automation 与领域包的公共接口
 
+## Saved CST and ADS engineering evidence
+
+- `cst_automation.isolator_bands.analyze_isolator_band` and `rank_candidates` accept directed carrier measurements, RF sweep grids, an anchor and joint limits. Band edges are sampled endpoints. Ranking can use bandwidth, mean or maximum insertion loss. [ADS results](../skills/keysight-ads-results/SKILL.md).
+- `cst_automation.sparameter_mirror.generate_mirror_vba` generates a settings block for a reviewed reciprocal single-mode map. `verify_saved_mirror` verifies the effective saved configuration against that map. [Input and command examples](../skills/cst-simulation/references/sparameter-mirror.md).
+- `cst_automation.carrier_field.export_field_basis` exports identified leaves through an already owned CST app. `setup.export_complex_field_ascii(..., grid=...)` supports native fixed-number subvolume sampling. `reconstruct_field` consumes a saved basis and direction-specific incident waves to write a complex field NPZ and provenance. [Field reconstruction](../skills/cst-circuit/references/fixed-carrier-field.md).
+- Project-owned workflow comparisons read named evidence selectors from both netlists, native geometry/port readbacks and SNP files. JSON and Markdown previews share the same parsed connection records. [Executable candidate comparison](../skills/cst-sessions/references/candidate-comparison.md).
+
 ## API–SKILL contract after MCP removal (Issue #4)
 
 The maintained execution path is SKILL → offline Python API discovery → public

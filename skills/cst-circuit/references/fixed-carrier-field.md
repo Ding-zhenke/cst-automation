@@ -1,5 +1,36 @@
 # 固定载波下复用 CST 单端口场与 ADS HB 入射波
 
+## 可执行入口
+
+在已保存且空闲的所属工程上使用 Python API
+```python
+from cst_automation.carrier_field import export_field_basis
+
+basis_file = export_field_basis(app, basis_spec, new_output_folder, grid=sampling_grid)
+```
+传入已绑定的空闲 app，并在 basis_spec.project_sha256 提供已核对的 .cst 文件哈希。脚本核验已打开工程、原生已存 Run ID、树叶频率与单端口激励。多正 Run ID 工程先从明确选定的运行导出场，再离线合成。树叶裸频率默认按 GHz，其他工程单位使用 tree_frequency_unit。CSV 端口用物理名称时，用 native_port 对应原生数值端口。采样可用固定步长 step，或使用
+`{"bounds":[xmin,xmax,ymin,ymax,zmin,zmax],"counts":[nx,ny,nz]}` 指定同一三维区域，坐标使用工程长度单位。每个方向至少两个采样位置。固定区域导出使用三维视图并关闭切面显示。使用所属 worker 时也可通过原有 `export_complex_field_ascii` 按叶导出已有场，再给每列填入相对 path。该 worker 操作支持 step，三轴区域参数属于 Python app 接口。
+
+基场描述示例（写为 JSON，用工程实际值替换示例）。em_id 应标识同一端口定义、线性网络和参考面，例如矩阵内容摘要及端口图版本。run_id 记录已核对的结果身份。a_ref 由该列激励读回，使用复数的实部和虚部。对有多模入射的工程另行按模式建立完整映射，这个脚本的输入为每个物理口一个模式。
+
+    {"em_id":"network-revision","run_id":1,"project_sha256":"<saved .cst SHA-256>","frequency_GHz":10,
+     "reference_wave":"peak","field_phasor":"peak",
+     "ports":[{"port":"1","mode":1,"reference_ohm":50,"a_ref":[1,0],
+               "tree":"2D/3D Results\\E-Field\\e-field (f=10) [1]"}]}
+
+列出全部物理口。在已确认入射为零的口可留空场文件，权重 CSV 仍需有该口的复零记录。已有 CST ASCII 可直接填 path，选填 sha256 校验归档文件。各列需要相同物理频点、相量约定、坐标系和网格；E/H 读取三个复分量各自的实部与虚部，K 也支持原生面元面积。重复面元具有相同空间键及相同分量时保留全部面元；键相同而分量不同需要额外面元身份。
+
+每个工况各写一个 case.json，csv 相对该文件解析。
+
+    {"em_id":"network-revision","direction":"forward","frequency_GHz":10,
+     "wave":"peak","csv":"carrier_waves.csv"}
+
+CSV 列为 direction、port、frequency_GHz、reference_ohm、a_re_sqrt_W_peak、a_im_sqrt_W_peak；RMS 波使用相应 rms 后缀。可另指定 drive_port 使该方向驱动相位为零。归一化采用 a/a_ref。得到与实际选定叶一致的 E、H 或表面 K，含三分量复矢量、幅值、坐标和输入哈希。可选原生对照须与基场同一运行、激励条件和相量基准。
+
+    python -m cst_automation.carrier_field basis.json case.json combined.npz --native-reference combined_native.txt
+
+插件内可直接用 [carrier_field.py](../scripts/carrier_field.py) 和带 NumPy 的解释器运行相同命令。NPZ 的 field 为 N×3 复数组，magnitude 为复矢量模，receipt 为 JSON。原生对照输出逐分量最大绝对差和未加权相对 L2；表面 K 的面积加权误差另列。弱场和重复面元附近的局部差异按实际数据解释。
+
 目标是得到某一泵浦工况下、指定物理频率 $f_0$ 的复数电场。三维 EM 块是线性、时不变的多端口，几何、材料、边界、端口模式及参考定义保持一致；泵浦和非线性元件位于 ADS HB 电路中。改变泵频、泵幅或电路偏置时，复用 $f_0$ 的场基，只更新对应工况的入射波。若偏置改变了三维材料或结构，则选用改变后模型的矩阵与场基。要看泵浦本频或某条边带，用该物理频率的场基。
 
 ## 准备一次单端口复数场

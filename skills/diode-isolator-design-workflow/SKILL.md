@@ -13,6 +13,8 @@ For a single loaded diode and its static S2P deliverable, use [single-diode stat
 
 ## Isolator workflow with pumped HB
 
+For “keep the previous design except …” or a whole-device versus hybrid comparison, [compare the two saved candidates](../cst-sessions/references/candidate-comparison.md) before interpreting a shift. Use their actual pitch, retained branches, EM block pins and source settings. The same comparison records supply the connectivity preview.
+
 | Stage | Evidence to carry forward |
 |---|---|
 | Current candidate | Record its identifier, exact parameters and topology in the original project. For unchanged topology, retain the CST project, path and window across candidates. |

@@ -8,6 +8,8 @@
 
 | 源相对路径 | 本仓库路径 | 处理 |
 |---|---|---|
+| 工程数据后处理 | `cst_automation/isolator_bands.py`、`carrier_field.py` | 通用联合带宽与复矢量场工具，技能发行包附相同源码 |
+| 工程配置与对照 | `cst_automation/sparameter_mirror.py`、`skills/cst-sessions/scripts/compare_candidates.py` | 用当前工程的物理镜像表和证据选择器复核实际设置与输入 |
 | `—` | `cst_solver/window_capture.py` | new read-only OS window snapshot API/CLI; no CST SDK or UI control |
 | `—` | `cst_solver/tests/test_window_capture.py` | offline identity, clipping, image and failure regression checks |
 | `—` | `docs/guides/window-snapshots.md` | screenshot-first visual inspection guide |

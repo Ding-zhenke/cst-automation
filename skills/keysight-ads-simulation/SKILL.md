@@ -7,6 +7,8 @@ description: Configure or run Keysight ADS circuit analyses and optimization, in
 
 Identify the testbench, requested analysis, excitation, sweep axes and intended deliverable. For setup only, save and verify the controller, sources and emitted netlist, then finish. For an authorized run, deliver the exact netlist, log, current dataset and requested measurements.
 
+When comparing geometry with a fixed pump, reuse the requested drive conditions. When asked to optimize the pump at each pitch, group trials and select a drive independently for each geometry. Keep the requested harmonic order, input power and target band with each result.
+
 Before the first ADS import or launch, follow the [native preflight](references/environment-and-compatibility.md#mandatory-preflight) on the licensed host with `sandbox_permissions="require_escalated"`. Use the linked hidden ADS Python launcher for unattended Windows work. Before writing, inspect the destination and apply [workspace safety](references/environment-and-compatibility.md#workspace-safety).
 
 - **Configure a testbench.** Use the official Python API and [select the analysis from the measurement](references/design-and-simulation.md#select-the-analysis-from-the-measurement). For amplifier, filter or RF switch studies, read the common contract and matching section of [linear RF workflows](references/linear-rf-workflows.md). For mixer or oscillator analyses, use the corresponding sections of [nonlinear RF workflows](references/nonlinear-rf-workflows.md).

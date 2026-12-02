@@ -25,6 +25,7 @@ Windows 下首个非交互 Python 进程用[后台启动脚本](../keysight-ads-
 |---|---|
 | 选择频率表、网格与自适应点 | [网格与频率](../cst-mesh-frequency/SKILL.md)。核算电尺寸，区分实际采样、插值和网格迭代；保留目标残差和 Delta-S 判据。 |
 | 更改 F 求解器并行、线性设置、瞬态时间设置，或残差未达到目标 | [求解器设置与有界回退](references/solver-settings.md)，按相关段执行。配置回执与实际线程、时间步、残差分别核验。 |
+| T 求解器按物理镜像减少端口激励，或检查 S-Parameter List 只有开关、缺组或分组错误 | [S 参数镜像分组](references/sparameter-mirror.md)。从本工程的物理端口映射生成等价行，保存后逐组复核；已有运行可再查原生激励日志。 |
 | 配置或运行参数扫描 | [参数研究](../cst-parameter-study/SKILL.md)。专用 `configure_sweep` 只配置。服务器准备在原工程核对角点、恢复基线并保存；单次 `solve` 不能启动参数扫描。 |
 | 受保护参数更新失败但已返回并保存 | [已审阅保存基线的接续](references/saved-baseline.md)。按原回执和状态核验再提交。 |
 | 多阶段工作或下游场路/HB 使用新 EM | [EM 交接与验证](references/em-handoff.md)和[场路技能](../cst-circuit/SKILL.md)。配置、数值验收与工程交付各自记录。专用验证求解以当前授权为准。 |
