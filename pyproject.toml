@@ -21,7 +21,9 @@ dependencies = ["numpy>=1.21"]
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]
 screenshot = ["Pillow>=9.2"]
-dev = ["pytest>=7.0", "build>=1.0"]
+# The offline wheel-content test uses build --no-isolation, so its environment
+# needs the same backend requirements as the isolated release build above.
+dev = ["pytest>=7.0", "build>=1.0", "setuptools>=77.0.3", "wheel"]
 
 [project.urls]
 Repository = "https://github.com/Ding-zhenke/cst-automation"
