@@ -1,6 +1,6 @@
 ---
 name: cst-parameter-study
-description: Use when designing or configuring CST parameter sweeps, choosing linear or logarithmic ranges or discrete states, counting cases, or preparing an existing project for server scanning.
+description: Configure CST parameter sweeps and native 3D Trust Region optimization, or prepare an existing project for server scanning.
 ---
 
 遵守[完整阅读规则](../README.md#完整阅读规则)。
@@ -11,6 +11,7 @@ description: Use when designing or configuring CST parameter sweeps, choosing li
 
 | 任务 | 支持的路径 |
 |---|---|
+| 配置或运行原生 3D Optimizer | 按[原生 3D Optimizer 接口](../../docs/PUBLIC_API.md#cst-2026-native-3d-optimizer)核对所属 worker 的 `native-3d-optimizer-v1`、变量边界、初值、频带和权重。用 `configure_optimizer` 保存配置。独立获准启动后，用同项目和配置 job ID 提交 `solve(mode="native_optimizer")`。按原 job、原生日志和正 Run ID 核实结果。 |
 | 准备服务器扫描 | 在指定工程用专用会话 `configure_sweep` 配置，核对角点、恢复基线并保存工程、必要配套数据和配置 Python。按[工程生命周期](../cst-project-lifecycle/SKILL.md)交付。服务器准备授权仅含配置和交付。 |
 | 配置原生 EM 序列 | 底层 `app.configure_sweep` 写原生配置；专用会话操作另执行常规模型重建、消息检查和保存。变更前保存所需结果。正常返回的重建可通过 INFO-only 队列；WARNING、ERROR、未知消息或重建未正常完成，按原回执审阅。绑定工程使用专用操作，按[绑定检查](../../docs/guides/workflow_enforcement.md)处理失效；受保护工程禁止通过 raw history 或 `model_api` 扫参配置方法旁路。 |
 | 执行原生 EM 扫描 | 先确认独立的启动授权、具体原生任务及可用执行入口。当前发布会话没有注册扫描启动操作；底层有 `start_parameter_sweep()`，不等于会话已支持。普通 `solve` 调用单次 EM。需要在所属会话执行且缺少受支持入口时，说明缺口；保留工程绑定。按原生日志及实际结果判断执行状态。 |

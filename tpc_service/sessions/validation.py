@@ -150,6 +150,9 @@ def validate(operation, params):
         identifier(params.get('em_job_id'))
         require(isinstance(params.get('report_path'), str) and Path(params['report_path']).is_absolute(),
                 'Absolute evidence report path required')
+    from . import optimizer
+    if optimizer.requested(operation, params):
+        optimizer.validate(operation, params)
     if operation == 'configure_sweep':
         from cst_solver.simulation.sweep import sweep_code
         identifier(params.get('stage_id'))

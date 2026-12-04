@@ -308,6 +308,8 @@ def run(folder):
             state['worker_capabilities'].append(FACE_LUMPED_CAPABILITY)
             state['worker_capabilities'].append('initial-parameters-v1')
             state['worker_capabilities'].append('native-solver-status-v1')
+            from .optimizer import CAPABILITY as OPTIMIZER_CAPABILITY
+            state['worker_capabilities'].append(OPTIMIZER_CAPABILITY)
             state['worker_capabilities'].append(model_exports.CAPABILITY)
             state['worker_capabilities'].append('native-static-sp-v3')
             from cst_automation.discrete_ports import CAPABILITY as DISCRETE_READ_CAPABILITY
