@@ -1,3 +1,7 @@
+from types import SimpleNamespace
+import json
+import subprocess
+
 import pytest
 from cst_solver.dialogs import _is_scripting_control
 
@@ -7,12 +11,14 @@ def observed():
  return dict(pid=59208, owner_pid=59208, owner_class='Qt683QWindowIcon',
              process='cstd.exe',
              title='CST Studio Suite 2026', **{'class':'Qt683QWindow'},
-             body='', read_errors=[], buttons=[{'text':'Minimize'}, {'text':'Switch to Interactive Mode'}])
+             body=QUIET_NOTICE, text_readable=True, text_complete=True,
+             read_errors=[], buttons=[{'text':'Minimize'}, {'text':'Switch to Interactive Mode'}])
 
 def test_observed_scripting_overlay():
  assert _is_scripting_control(observed())
 
-@pytest.mark.parametrize('change', [dict(body='License error'), dict(read_errors=['UIA failed']),
+@pytest.mark.parametrize('change', [dict(body='License error'), dict(body='', text_readable=False),
+ dict(read_errors=['UIA failed']),
  dict(owner_pid=1), dict(owner_class='#32770'), dict(buttons=[{'text':'OK'}]),
  dict(title='Error'), {'class':'Qt683QWindowIcon'}])
 def test_unknown_or_error_window_is_never_exempted(change):
@@ -49,6 +55,53 @@ def test_scripting_notice_classification_reaches_monitor(monkeypatch, change, bl
     snapshot, = dialogs.list_dialogs(pid=window['pid'])
     assert snapshot['blocking'] is blocking
     assert snapshot['error_code'] == ('cst_dialog_unknown' if blocking else None)
+    assert snapshot.get('window_role') == (None if blocking else 'scripting_control')
+
+    monitor = dialogs.DialogMonitor(pid=window['pid'], timeout=None, on_event=lambda event: None)
+    monitor._scan()
+    assert monitor.snapshot()['state'] == ('blocked_by_dialog' if blocking else 'clear')
+    assert (monitor.failure is not None) is blocking
+
+
+@pytest.mark.parametrize('raw_changes, blocking', [
+    ({}, False),
+    ({'body': ''}, True),
+    ({'body': QUIET_NOTICE + '\nSave changes?'}, True),
+    ({'body': 'Release the license?'}, True),
+    ({'truncated': True}, True),
+    ({'read_errors': ['UIA text provider failed']}, True),
+    ({'buttons': [{'text': 'Yes'}, {'text': 'No'}]}, True),
+    (None, True),
+])
+def test_control_timeout_and_raw_fallback_reach_monitor(monkeypatch, raw_changes, blocking):
+    from cst_solver import _dialog_uia, dialogs
+
+    window = dict(observed(), hwnd=77, owner=66, visible=True, is_dialog=True,
+                  modal=True, responding=True)
+    raw = dict(body=window.pop('body'), buttons=window.pop('buttons'),
+               has_progress=False, truncated=False, read_errors=[])
+    # Virtual Qt buttons have no independent Win32 HWND, as in the adopt receipt.
+    for button in raw['buttons']:
+        button.update(hwnd=0, ctrl_id=0, enabled=True, visible=True)
+
+    def read_view(*args, env, **kwargs):
+        if env['CST_DIALOG_VIEW'] == 'control' or raw_changes is None:
+            raise subprocess.TimeoutExpired('fixture UIA', 2)
+        return SimpleNamespace(returncode=0, stdout=json.dumps(dict(raw, **raw_changes)), stderr='')
+
+    monkeypatch.setattr(_dialog_uia.subprocess, 'run', read_view)
+    monkeypatch.setattr(dialogs, 'list_windows', lambda **kwargs: [window])
+    monkeypatch.setattr(dialogs, '_child_buttons', lambda hwnd: [])
+    monkeypatch.setattr(dialogs, '_user32', SimpleNamespace(
+        IsWindowVisible=lambda hwnd: True, EnumChildWindows=lambda *args: None))
+
+    snapshot, = dialogs.list_dialogs(pid=window['pid'])
+    assert [attempt['view'] for attempt in snapshot['read_attempts']] == ['control', 'raw']
+    assert snapshot['read_attempts'][0]['status'] == 'failed'
+    assert snapshot['read_errors']
+    assert not snapshot['text_complete']
+    assert snapshot['blocking'] is blocking
+    assert snapshot['needs_visual_inspection'] is blocking
     assert snapshot.get('window_role') == (None if blocking else 'scripting_control')
 
     monitor = dialogs.DialogMonitor(pid=window['pid'], timeout=None, on_event=lambda event: None)
