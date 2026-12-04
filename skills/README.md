@@ -60,6 +60,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 | 工况、指标、逐管电压或性能结论 | [器件表征](cst-device-characterization/SKILL.md) | 非线性驱动或工作点评估交付实际 VAK(t)；固定 RLC 两态按超表面复评限定结论。 |
 | 几何预览与科研图 | [绘图](cst-figures/SKILL.md) | 使用实际参数和结果；输出图片本身不授权工程变更。 |
 | 单管同工程静态 SP，或将指定工况的已加载两端口矩阵导出为 S2P | [单管静态 SP 与 Touchstone](cst-single-diode-static-sp/SKILL.md) | 按配置、运行、读取已有 SP 或验证自动导出选择章节。 |
+| ADS 隔离器静态与动态联合优化、同图 SP 与双向 HB 或复核共同带宽 | [隔离器联合优化](diode-isolator-design-workflow/SKILL.md#joint-ads-optimization) | 按任务追加 ADS 原理图、仿真或结果技能。 |
 | 隔离器 CST EM、同工程零偏静态 SP 与泵浦 ADS HB 的交接或候选迭代 | [隔离器流程](diode-isolator-design-workflow/SKILL.md) | 进入当前阶段时核对候选身份及上游证据。 |
 | 实际工程中遇到可复用缺陷或获得实机证据 | [现场验证](cst-in-situ-validation/SKILL.md) | 在当前授权内修复、脱敏记录；额外专项求解需另有任务依据。 |
 

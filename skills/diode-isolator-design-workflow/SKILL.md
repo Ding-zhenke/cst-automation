@@ -1,6 +1,6 @@
 ---
 name: diode-isolator-design-workflow
-description: Coordinate diode isolator iterations across CST EM, same-project zero-bias circuit S-parameters and pumped ADS HB. Use for stage handoffs, candidate reuse and resumption.
+description: Coordinate diode isolator iterations across CST EM, same-project zero-bias circuit S-parameters and pumped ADS HB. Use for joint ADS optimization of pump-off SP and bidirectional HB, stage handoffs, candidate reuse and resumption.
 ---
 
 # Diode isolator design workflow
@@ -27,6 +27,27 @@ Archive per-candidate inputs, matrices, raw outputs, logs and plots outside the 
 geometry, materials, ports, model, source conditions and EM input. A changed ADS
 bias or pump alone does not invalidate matching EM or zero-bias SP. Keep zero-bias
 SP and HB source settings distinct. Never claim a configured task was executed.
+
+## Joint ADS optimization
+
+优化二极管隔离器时，默认在同一张 ADS 顶层原理图联合优化关泵小信号 SP 和带泵双向 HB。只做静态、只调泵浦、手动复制参数或复现旧方案时，按用户指定范围执行。沿用指定的目标频段、通行方向、RF 功率、偏置、泵浦及阶数。分别记录完整扫频范围和目标窗口。
+
+1. 在顶层定义唯一一组可调尺寸。放置同一器件子电路的三个实例，分别用于 SP、RF1 入射 HB、RF2 入射 HB。三个实例共用几何、二极管模型、EM 数据、参考面、参考阻抗和直流偏置，信号节点和源各自独立。尺寸影响固定 SNP 内部几何时，换用该候选对应的 EM 数据。
+2. 静态实例只关交流泵浦，保留偏置网络和控制端源、负载阻抗。将 SP 测量端口映射到 RF1、RF2。两路 HB 用相同非零泵浦，分别单端激励、另一端匹配。用各自原 RF 载波的出射波与入射波之比计算传输和反射。若指定关泵有限功率指标，另用相同 RF 功率做关泵 HB。
+3. 用一个 `Optim` 调整共享变量。静态和动态 `Goal.SimInstanceName` 分别指向实际分析控制器（如 `SP1`、`HB1`）。核对 SP 的 `freq` 与 HB 原生扫频变量（如 `RF_GHz`）的单位和窗口。各目标使用同一组物理 RF 频点。静态预优化可提供初值，联合阶段每个候选均保留两组目标。
+
+下表以 RF2 → RF1 通行为例。RF1 → RF2 通行时交换两态的 S12、S21。用户指定的限值优先。
+
+| 工况 | 目标窗口内的逐点要求 |
+|---|---|
+| 关泵 SP | 静态 IL = −dB(S(1,2)) < 4 dB，dB(S(1,1))、dB(S(2,2)) 各 < −10 dB |
+| 带泵 HB | ISO = S12dB − S21dB ≥ 20 dB，IL = −S12dB ≤ 10 dB。保留项目要求的带泵两端反射限值。 |
+
+ADS 限值线如采用闭区间，可给静态目标留少量裕量并记录数值。验收用未舍入数据，静态 IL 恰为 4 dB 或任一静态反射恰为 −10 dB 均判失格。优化器加权误差仅用于搜索。
+
+仅配置时，保存并读回网表，核对共享尺寸、独立节点、端口编号、源、目标绑定和频率轴。获准运行后，先用一组参数核对各目标的实际数据来源，再开始迭代。
+
+按同一候选、同一 RF 频点对齐两态数据，分别报告动态达标区间和全部目标共同达标的连续区间。遇到失格、缺测或未收敛点就分段。固定目标窗口要求全窗通过，拓宽带宽时优先比较包含指定中心的区间。两态同步加密带边和隔离低谷，列出带内最差值、对应频率及限制带宽的指标。三组图中标注静态 4 dB 插损线、−10 dB 反射线和共同达标区间，按实际限值调整。
 
 ## 每组最终几何的三组结果图
 
