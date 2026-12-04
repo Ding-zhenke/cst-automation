@@ -186,39 +186,21 @@ def _is_qt_dialog(klass, title, visible):
 
 
 def _is_scripting_control(window):
-    """Recognize the observed CST 2026 scripting overlay, never by title alone."""
-    labels = sorted(b.get('text', '').strip() for b in window.get('buttons', []))
+    """Recognize the CST 2026 scripting notice despite partial UIA reads."""
     klass = window.get('class', '')
     if not (_is_cst_process(window.get('process', '')) and
             klass.startswith('Qt') and klass.endswith('QWindow') and
             window.get('title') == 'CST Studio Suite 2026' and
             window.get('owner_class', '').endswith('QWindowIcon') and
-            window.get('pid') and window.get('owner_pid') == window['pid'] and
-            labels == ['Minimize', 'Switch to Interactive Mode'] and
-            not window.get('truncated') and
-            window.get('text_readable') is True and
-            window.get('body', '').strip() ==
-            'Quiet/Scripting mode is active and pop up windows are blocked.'):
+            window.get('pid') and window.get('owner_pid') == window['pid']):
         return False
-    if window.get('text_complete') is True and not window.get('read_errors'):
-        return True
-    return _complete_raw_after_control_timeout(window)
-
-
-def _complete_raw_after_control_timeout(window):
-    """Use successful Raw View evidence only for the exact scripting notice."""
-    attempts = window.get('read_attempts', [])
-    if (window.get('text_source') != 'uia' or window.get('text_view') != 'raw'
-            or len(attempts) != 2):
-        return False
-    control, raw = attempts
-    error = control.get('error', '')
-    return (control.get('view') == 'control' and control.get('status') == 'failed' and
-            error.startswith('TimeoutExpired:') and window.get('read_errors') == [error] and
-            raw.get('view') == 'raw' and raw.get('status') == 'read' and
-            raw.get('truncated') is False and raw.get('read_errors') == [] and
-            raw.get('has_progress') is False and
-            raw.get('body') == window['body'] and raw.get('buttons') == window['buttons'])
+    body = ' '.join(window.get('body', '').split())
+    labels = {button.get('text', '').strip() for button in window.get('buttons', [])}
+    notice_buttons = {'Minimize', 'Switch to Interactive Mode'}
+    if body:
+        return (body == 'Quiet/Scripting mode is active and pop up windows are blocked.'
+                and labels <= notice_buttons)
+    return labels == notice_buttons
 
 
 def _is_startup_controller(window):
