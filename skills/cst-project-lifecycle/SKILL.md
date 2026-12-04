@@ -18,5 +18,5 @@ description: Deliver a formal CST project with its required companion data, or c
 1. 按本任务过程目录和登记身份确定每个目标。通过所属会话核对真实打开列表、队列、任务状态及弹窗。运行或排队中的任务继续跟踪。未知写入、`needs_reconcile`、占用或未处理弹窗按[原任务状态](../cst-sessions/references/session-operations.md#接续原任务)处理，确认空闲后再收尾。
 2. 尚在打开的目标先用所属会话 `close_project(project_id)` 保存并关闭这一个标签。从关闭回执核对 `saved=true`、`tab_closed=true`、`environment_closed=false`，并核对真实打开列表。临时工程会转入 `retired_projects`，核对 `retired=true`。从该 `project_id` 的活动或退休登记读取 `saved_digest`，与实际 `.cst` 的磁盘 SHA256 比对。
 3. 已关闭的 `working` 过程工程仍有活动登记时，按[显式退休](../../docs/guides/retire_closed_process_projects.md)核对所属过程目录、原关闭证据、磁盘与登记摘要，确认会话空闲且没有其他登记共用该文件。为显式退休分配新的 `request_id`，另行提交 `close_project`，带 `retire=true`、实际 `expected_digest`、`confirm_idle=true` 和 `review_note`。核对退休登记、`retired=true`、`already_closed=true`、`saved_digest` 和 `files_deleted=false`。此步的空闲确认来自调用方，原生标签的关闭证据来自上一步。
-4. 有关闭和退休证据后，解析过程 `.cst` 与同名配套目录的实际绝对路径，逐项确认仍在本任务过程目录内，并与正式文件、保留项和依赖核对。仅删除已确认的目标，确认对应路径已消失。若用户另行要求清理冗余备份或图稿，也逐项核对归属与保留清单。
+4. 已明确授权外部 `working_path` 的已关闭过程工程使用[管理端退休](../../docs/guides/retire_closed_process_projects.md#显式外部-working_path-的管理端退休)，提交原生关闭 job ID、明确路径及摘要。取得关闭和退休证据后，解析过程 `.cst` 与同名配套目录的实际绝对路径，逐项确认仍在本任务过程目录内，并与正式文件、保留项和依赖核对。仅删除已确认的目标，确认对应路径已消失。若用户另行要求清理冗余备份或图稿，也逐项核对归属与保留清单。
 5. 保留恢复引用以及最小的保存、关闭、退休、删除回执。交付时列出最终路径、配套文件、已做核验、求解状态与实际清理结果。`close_project` 处理单个工程标签，DE 保持打开。只有用户明确要求关闭整个环境时才向所属会话提交 `close`。
