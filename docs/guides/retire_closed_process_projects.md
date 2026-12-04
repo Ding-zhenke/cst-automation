@@ -56,3 +56,23 @@ environment_closed=False、files_deleted=False 和 saved_digest。该回执不�
 生命周期规则删除这个过程文件及同名资源。API 自身不删除、移动、覆盖或建立备份。
 运行或未知状态仍保留现场，不用改 session.json、把 lifetime 偷换成 temporary 或手动
 删除活动登记来绕过流程。更新代码及插件不热刷新当前 worker，加载由所属会话在空闲后负责。
+
+## 显式外部 working_path 的管理端退休
+
+同一任务曾以 `authorize_working_path=True` 登记外部过程工程时，先通过原 `close_project` 完成保存和原生关闭。使用原会话引用调用独立管理端接口，沿用已关闭的 `working` 工程登记。提供实际完成原生关闭的最新成功 job ID。
+
+```python
+receipt = manager.retire_closed_working_project(
+    session_id, credential, project_id,
+    working_path=closed_project_path, expected_digest=saved_sha256,
+    close_job_id=native_close_job_id,
+    confirm_idle=True, confirm_tab_closed=True, confirm_process_project=True,
+    review_note="用户已确认此过程工程可清理，正式交付与依赖已核对，现场空闲且标签已关闭",
+)
+```
+
+管理端在注册表锁和会话状态锁下核对凭证、`ready` 状态、队列、未决任务及弹窗诊断，并匹配原路径授权、磁盘 SHA-256 与原生关闭回执。检查同一注册表根下其他工程、源文件和待处理的路径声明。待退休文件及同名配套目录内的链接、硬链接和重解析点需单独处理。原生关闭回执来自原 job，当前空闲和标签仍关闭由调用方现场确认。
+
+回执含 `retired=True`、`files_deleted=False`、`close_job_id`、`saved_digest`、工程路径和同名配套目录（若存在）。原关闭 job 保留，退休登记留存其摘要及审阅说明。相同参数重试可取回既有退休回执。接口只修改所属会话登记，当前 worker 无需升级或重启。后续清理由所属会话按已核对的路径、保留项和外部依赖另行执行。
+
+若会话已有 `needs_reconcile`、首个监测失败、未知操作或原生关闭证据不足，先按所属会话流程核对现场并处理原异常。退休入口保留原错误和回执。

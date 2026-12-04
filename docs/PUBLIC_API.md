@@ -1186,6 +1186,10 @@ create_project/import_project 在复制检查之后、登记新 project 意图�
 
 该分支在原 already_closed 返回之前处理，不调用 environment/project/save/close，不重开标签、不删文件，将同一记录从 projects 移至 retired_projects，保留原 lifetime、摘要及显式 retirement_review。回执 retired=True、already_closed=True、environment_closed=False、files_deleted=False，idle_asserted_by_caller=True/idle_verified=False。已退休的同摘要记录可幂等返回（文件后续删除不影响已有退休回执），不回写旧 job。外部正式路径、其他归属、未关闭/未保存、摘要变化和忙碌/未知状态拒绝；正常 working 关闭仍不自动退休，temporary 原规则保留。
 
+### 外部工作路径的过程工程退休
+
+`SessionManager.retire_closed_working_project(session_id, credential, project_id, *, working_path, expected_digest, close_job_id, confirm_idle, confirm_tab_closed, confirm_process_project, review_note)` 是离线管理端入口。匹配已授权的外部 `working` 路径、当前保存 SHA-256 和原生关闭回执后，将登记移入 `retired_projects`。当前 worker 无需重启。调用和审阅要求见[外部 working_path 的管理端退休](guides/retire_closed_process_projects.md#显式外部-working_path-的管理端退休)。
+
 ## 2026-11-05：会话普通异常的受限诊断
 
 worker 对非 ServiceError 仍返回 session_operation_failed，新增 details.diagnostics：exception_type/module、受限 message、OSError errno/winerror/filename/filename2、明确执行 stage、operation/job_id，以及每层最多 12 帧的文件/函数/行号和最多 3 层原因异常。不记录 locals、请求参数或源码正文；文本限制 4096 字符，明确截断/省略。阶段仅表示最后进入的代码边界，不证明其副作用完成或失败文件的 OS 根因。

@@ -90,6 +90,16 @@ class SessionManager:
         with lock(self.root / 'registry.lock'), lock(folder / 'state.lock'):
             return bind(folder, self._state(folder, credential), identifier(project_id), spec, expected_revision)
 
+    def retire_closed_working_project(self, session_id, credential, project_id, *,
+                                      working_path, expected_digest, close_job_id, confirm_idle,
+                                      confirm_tab_closed, confirm_process_project, review_note):
+        """Retire an external working-project registration without opening CST or deleting files."""
+        from .external_retirement import retire
+        return retire(self, session_id, credential, project_id, working_path=working_path,
+                      expected_digest=expected_digest, close_job_id=close_job_id,
+                      confirm_idle=confirm_idle, confirm_tab_closed=confirm_tab_closed,
+                      confirm_process_project=confirm_process_project, review_note=review_note)
+
     def request_status(self, session_id, credential, request_id):
         """Inspect the original submission receipt without launching or retrying.
 
