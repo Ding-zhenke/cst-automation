@@ -20,6 +20,8 @@ Before the first ADS import or launch, follow the [native preflight](../keysight
 
 ## Joint isolator bandwidth
 
+For [joint ADS optimization](../diode-isolator-design-workflow/SKILL.md#joint-ads-optimization), the carrier helper below evaluates only the pumped criteria. Match the pump-off SP samples separately and intersect both pointwise verdicts before ranking or reporting a combined band. Missing static samples leave the combined verdict unverified.
+
 Identify the candidate, port order and pass direction. Check that forward and reverse carrier exports and all refinements use the same circuit, pump, bias, RF input, reference impedance and wave normalization. For HB carrier results use the finite-drive carrier wave ratios evaluated with each direction separately excited. Retain the dataset and netlist identities alongside the input CSVs.
 
 Give one CSV per linear sweep with columns `RF_GHz,S11dB,S22dB,S21dB,S12dB`. The frequency is in GHz and each response is signed magnitude in dB. For pass direction `S12` (port 2 to port 1), isolation is `S12dB - S21dB` and insertion loss is `-S12dB`. Direction `S21` exchanges the transmission terms. The helper derives both quantities from the two transmission columns.
