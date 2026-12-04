@@ -20,6 +20,8 @@ read_attempts 保留各次正文和失败。Raw View 仍无正文时保持未知
 
 CST 2026 的 `Quiet/Scripting mode is active and pop up windows are blocked.` 提示表示人工界面处于脚本模式。正文完整且与标题、`Minimize` / `Switch to Interactive Mode` 按钮及同进程 Qt owner 一起匹配时，快照标记为 `scripting_control`，API 巡检不因此锁存阻塞。许可证释放、保存确认及未完整读到的窗口分别按实际快照判断。当前截图无法确认旧回执中未读全的窗口身份。
 
+CST 2026 的一次工程接管回执记录了 Control View 超时，随后 Raw View 完整读到上述提示和两个按钮。旧分类把首次超时当成本次提示未读全，触发了 `cst_dialog_blocked`。现在仅当 Raw View 的正文和按钮完整匹配该提示，且快照唯一读取错误是此前的 Control View 超时，才按 `scripting_control` 处理。快照仍保留两次读取和整体的 `text_complete=false`，显式按键接口继续使用原完整性要求。正文为空、截断、有额外按钮或归属不同进程的窗口继续走常规阻塞检查。
+
 ## 脚本接入
 
 ```python

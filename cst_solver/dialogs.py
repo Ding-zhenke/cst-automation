@@ -195,14 +195,30 @@ def _is_scripting_control(window):
             window.get('owner_class', '').endswith('QWindowIcon') and
             window.get('pid') and window.get('owner_pid') == window['pid'] and
             labels == ['Minimize', 'Switch to Interactive Mode'] and
-            not window.get('truncated') and not window.get('read_errors')):
+            not window.get('truncated') and
+            window.get('text_readable') is True and
+            window.get('body', '').strip() ==
+            'Quiet/Scripting mode is active and pop up windows are blocked.'):
         return False
-    body = window.get('body', '').strip()
-    if not body:
-        # The original sample exposed the two controls but no body text.
+    if window.get('text_complete') is True and not window.get('read_errors'):
         return True
-    return (body == 'Quiet/Scripting mode is active and pop up windows are blocked.' and
-            window.get('text_readable') is True and window.get('text_complete') is True)
+    return _complete_raw_after_control_timeout(window)
+
+
+def _complete_raw_after_control_timeout(window):
+    """Use successful Raw View evidence only for the exact scripting notice."""
+    attempts = window.get('read_attempts', [])
+    if (window.get('text_source') != 'uia' or window.get('text_view') != 'raw'
+            or len(attempts) != 2):
+        return False
+    control, raw = attempts
+    error = control.get('error', '')
+    return (control.get('view') == 'control' and control.get('status') == 'failed' and
+            error.startswith('TimeoutExpired:') and window.get('read_errors') == [error] and
+            raw.get('view') == 'raw' and raw.get('status') == 'read' and
+            raw.get('truncated') is False and raw.get('read_errors') == [] and
+            raw.get('has_progress') is False and
+            raw.get('body') == window['body'] and raw.get('buttons') == window['buttons'])
 
 
 def _is_startup_controller(window):
@@ -444,12 +460,14 @@ def list_dialogs(only_cst=True, *, pid=None):
             dialog['error_code'] = 'cst_results_incompatible'
         if decoration:
             dialog['blocking'] = False
-        if _is_scripting_control(dialog):
+        scripting_control = _is_scripting_control(dialog)
+        if scripting_control:
             dialog.update(window_role='scripting_control', blocking=False, error_code=None)
         elif _is_startup_controller(dialog):
             dialog['window_role'] = 'startup_controller'
             dialog['blocking'] = False
-        dialog['needs_visual_inspection'] = not dialog['text_complete'] and not decoration
+        dialog['needs_visual_inspection'] = not (
+            dialog['text_complete'] or decoration or scripting_control)
         dialogs.append(dialog)
     return dialogs
 
