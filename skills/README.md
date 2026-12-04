@@ -19,6 +19,8 @@ Windows 非交互 Python 从第一个进程起使用[后台启动脚本](keysigh
 exit $LASTEXITCODE
 ```
 
+ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Main 规则](keysight-ads-simulation/references/ads-agent-bridge.md#one-main-per-task)。同一任务沿用原会话，按工作区完整路径复用 Main。切换前核实旧会话归属、未保存编辑及仿真状态，安全退出并核实后再开。遇到阻塞保留现场，禁止换会话名重复启动。
+
 ## 任务入口
 
 不确定某个操作的函数名、参数或所属会话路由时，查[API 快速发现](../docs/guides/api-discovery.md)：

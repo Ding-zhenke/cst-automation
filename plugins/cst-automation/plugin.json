@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "cst-automation",
-  "version": "0.3.131",
+  "version": "0.3.132",
   "description": "CST Studio Suite and Keysight ADS workflows for EM models, circuit schematics, native HB sweeps, Momentum layouts and saved results.",
   "author": {
     "name": "Ding-zhenke"

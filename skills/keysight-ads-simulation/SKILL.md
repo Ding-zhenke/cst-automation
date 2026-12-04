@@ -5,6 +5,8 @@ description: Configure or run Keysight ADS circuit analyses and optimization, in
 
 # Keysight ADS circuit simulation
 
+Run simulations and sweeps headlessly. Never launch a Main per candidate, frequency, retry or result. Keep one ADS Main per task. Before opening a desktop workspace, follow [Main reuse and switching](references/ads-agent-bridge.md#one-main-per-task). Reuse the full workspace path across slots. When switching, safely close the previous task-owned Main first. If it has pending edits or a running job, keep it and defer the switch.
+
 Identify the testbench, requested analysis, excitation, sweep axes and intended deliverable. For setup only, save and verify the controller, sources and emitted netlist, then finish. For an authorized run, deliver the exact netlist, log, current dataset and requested measurements.
 
 When comparing geometry with a fixed pump, reuse the requested drive conditions. When asked to optimize the pump at each pitch, group trials and select a drive independently for each geometry. Keep the requested harmonic order, input power and target band with each result.

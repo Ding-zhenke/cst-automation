@@ -5,6 +5,8 @@ description: Read saved Keysight ADS .ds or exported network data, measure joint
 
 # Keysight ADS results and Data Display
 
+Read datasets and create displays headlessly. Open requested DDS windows through the workspace's existing Main. Keep one ADS Main per task. Before opening a desktop workspace, follow [Main reuse and switching](../keysight-ads-simulation/references/ads-agent-bridge.md#one-main-per-task). Reuse the full workspace path across slots. When switching, safely close the previous task-owned Main first. If it has pending edits or a running job, keep it and defer the switch.
+
 Start from the identified dataset or display and its linked dataset. Resolve the block, signal, axes, direction, units and source run needed for the requested quantity. Existing exported CSV or JSON can be analyzed offline.
 
 For added phase of a line, compare its saved complex S21 with a straight reference of the same port span, reference planes and impedance at the specified physical frequency. Report the phase of their complex ratio and the transmission change. For a new physical line or a missing EM extraction, select [ADS layout](../keysight-ads-layout/SKILL.md).
