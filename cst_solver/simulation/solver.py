@@ -414,62 +414,30 @@ End With"""
         """原生启动扫描；不放入 History 事务，避免嵌套宏上下文错误。"""
         self.cst_file.model3d.ParameterSweep.Start()
 
-    def configure_optimizer(self, goal='', max_iterations='100'):
-        """
-        配置优化器
-
-        :param goal: str, 优化目标定义
-        :param max_iterations: str, 最大迭代次数，默认 '100'
-        """
-        f1 = f"""With Optimizer
-     .Reset
-     .Goal "{goal}"
-     .MaxIterations "{max_iterations}"
-     .Start
-End With"""
-        self.cst_file.model3d.add_to_history("Optimizer Config", f1)
-
-    # ================================================================
-    # Optimizer 增强版（参考 py4cst-ccly）
-    # ================================================================
+    def configure_optimizer(self, *, parameters, goals, max_evaluations, domain_accuracy=0.01):
+        """Replace native 3D Optimizer settings without changing geometry or starting."""
+        from cst_solver.native import execute_vba
+        from .optimizer import optimizer_code
+        code = optimizer_code(parameters=parameters, goals=goals, max_evaluations=max_evaluations,
+                              domain_accuracy=domain_accuracy)
+        execute_vba(self.cst_file, code, target='model3d')
+        return {'configured': True, 'optimizer': 'Trust_Region', 'started': False,
+                'parameter_readback_verified': True, 'goal_readback_verified': False}
 
     def add_optimizer_goal(self, name, goal_type, operator, target, weight=1.0):
-        """
-        添加优化目标
-
-        :param name: str, 目标名称
-        :param goal_type: str, 目标类型
-            '1D Primary Result' / '0D Result' / '1D Result' / '1DC Result'
-        :param operator: str, 运算符 '<' / '>' / '=' / 'min' / 'max'
-        :param target: float, 目标值
-        :param weight: float, 权重，默认 1.0
-        """
-        f1 = f"""With Optimizer
-     .Reset
-     .Goal "{name}", "{goal_type}", "{operator}", "{target}", "{weight}"
-End With"""
-        self.cst_file.model3d.add_to_history(f"Optimizer Goal: {name}", f1)
+        """Retired legacy signature lacks the required native goal result and band."""
+        raise ValueError('Use configure_optimizer with the full 1DC goals and frequency bands')
 
     def add_optimizer_parameter(self, param_name, min_val, max_val):
-        """
-        添加优化参数
+        """Retired legacy signature lacks the required explicit initial value."""
+        raise ValueError('Use configure_optimizer with explicit min, max and initial values')
 
-        :param param_name: str, 参数名
-        :param min_val: float, 最小值
-        :param max_val: float, 最大值
-        """
-        f1 = f"""With Optimizer
-     .Reset
-     .AddParameter "{param_name}", "{min_val}", "{max_val}"
-End With"""
-        self.cst_file.model3d.add_to_history(
-            f"Optimizer Param: {param_name} [{min_val}, {max_val}]", f1)
-
-    def start_optimizer(self):
-        """启动优化器"""
-        f1 = """Optimizer.Start
-"""
-        self.cst_file.model3d.add_to_history("Optimizer Start", f1)
+    def start_optimizer(self, *, parameters=None):
+        """Start previously configured Optimizer on the explicit 3D handle."""
+        get_guard_state(self).check_before_run()
+        from cst_solver.native import execute_vba
+        from .optimizer import start_code
+        return execute_vba(self.cst_file, start_code(parameters), target='model3d')
 
     def configure_eigenmode_solver_ext(self, n_modes=3, frequency='1.0',
                                         method='AKS', mesh_type='Tetrahedral'):

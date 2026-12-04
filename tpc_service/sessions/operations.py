@@ -14,6 +14,10 @@ def execute(runtime, job):
     operation, params = job['operation'], job['params']
     from . import workflow
     try:
+        from . import optimizer
+        if optimizer.requested(operation, params):
+            optimizer.validate(operation, params)
+            optimizer.preflight(runtime.folder, runtime.state(), runtime.backend, operation, params)
         if (operation == 'circuit' and params.get('settings', {}).get('operation') == 'read_sp_impedances'
                 and 'sp-impedance-read-v1' not in runtime.state().get('worker_capabilities', [])):
             raise ServiceError('workflow_worker_upgrade_required', 'SP impedance query requires a compatible execution worker')
@@ -431,6 +435,9 @@ def _execute_operation(runtime, job):
     else:
         app, record = runtime.project(params['project_id'])
     contract = record.get('workflow')
+    from . import optimizer
+    if optimizer.requested(operation, params):
+        return optimizer.execute(runtime, job, app, record)
     if operation == 'prepare_exploratory_sp_network':
         from .linear_sp import execute_network
         return execute_network(runtime, job, app)

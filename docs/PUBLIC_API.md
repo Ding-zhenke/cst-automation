@@ -2388,3 +2388,68 @@ session-routed. This change starts no CST process or solver.
 
 ## Coordinate interface corrections
 create_lumped_element now uses documented LumpedElement with SetP1/SetP2 picked=False for explicit coordinates; picked-face behavior belongs to the face APIs. Free wave-port parameterized_ranges=True quotes symbolic string ranges as CST expressions; the default False retains the legacy text. Numeric range text stays unchanged.
+
+### CST 2026 native 3D Optimizer
+
+Use the registered project and its owning worker. Check `status` for
+`native-3d-optimizer-v1` before submitting. If absent on a live worker, use the
+[existing native worker handoff](guides/native_worker_handoff.md) with that
+capability in `required_capabilities`. Use the original reference and project
+ID. Perform the handoff when the existing task and DE are idle and saved.
+
+`SessionManager.submit(session_id, credential, request_id, operation, params)`
+and the session CLI use these payloads:
+
+1. `configure_optimizer` saves the configuration. This replaces the Optimizer
+   selection and goal list. Here is a payload to adapt to the project:
+
+   ```json
+   {
+     "project_id": "model-main",
+     "parameters": {
+       "probe_l": {"min": 0.30, "max": 0.50, "initial": 0.40},
+       "probe_w": {"min": 0.10, "max": 0.20, "initial": 0.15},
+       "backshort": {"min": 0.40, "max": 0.65, "initial": 0.55},
+       "feed_w": {"min": 0.07, "max": 0.13, "initial": 0.10},
+       "offset_x": {"min": -0.04, "max": 0.04, "initial": 0.0},
+       "taper_l": {"min": 0.15, "max": 0.35, "initial": 0.25}
+     },
+     "goals": [
+       {"s_parameter": "S1,1", "operator": "<", "target_db": -15, "band": [135, 150], "weight": 2},
+       {"s_parameter": "S2,1", "operator": ">", "target_db": -1, "band": [135, 150], "weight": 1}
+     ],
+     "max_evaluations": 30,
+     "domain_accuracy": 0.01
+   }
+   ```
+
+   Parameter values and frequency bands use the project units. Verify that the
+   active solver covers the goal bands and produces the named 3D S leaves.
+   TRF limits objective evaluations via `SetMaxEval`. CST treats this as an
+   evaluation limit. Domain accuracy is over normalized parameter ranges.
+   The weighted maximum-violation goals are summed. `1DC Primary Result`
+   uses the exact `1D Results\\S-Parameters\\<leaf>` path and `magdb20`.
+   The macro checks native parameter names, bounds and initial values. Goal
+   setters are submitted with the macro. Review the goal table in CST before
+   the first run, including ranges and weights.
+2. After configuration succeeds, use a fresh request to submit `solve` with
+   `{"project_id":"model-main","mode":"native_optimizer","config_job_id":"<job_id>"}`.
+   The ID comes from the configuration job receipt. The worker requires the
+   same project and saved digest and rechecks native vary settings before
+   calling `Optimizer.Start` on Model3D outside history. This is distinct
+   from a single EM solve or parameter sweep.
+3. Poll `job` with the original solve job ID. It reports queue state and the
+   active worker stage while CST is running. The result includes the bounded
+   native `Result/Model.log` snapshots, before/after positive 3D Run IDs and
+   their difference. Retention uses CST storage strategy `All`; a missing
+   prior ID fails verification. Same-parameter evaluations may reuse an ID.
+   Use `Result.read_s_parameter(leaf, run_id=...)` and the stored parameters
+   to assess actual band coverage and violations. Job success reports returned
+   execution and fresh saved result evidence. TRF convergence stays unverified.
+
+On an already-owned Model3D handle the corresponding calls are
+`app.configure_optimizer(parameters=..., goals=..., max_evaluations=...,
+domain_accuracy=0.01)` and `app.start_optimizer(parameters=...)`.
+The old incremental goal and parameter signatures issue migration errors
+because they lack the result path, frequency band or explicit initial value.
+Use the complete configuration call.

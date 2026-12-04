@@ -16,7 +16,7 @@ from .static_fenced_recovery import CAPTURE as STATIC_CAPTURE, COMPLETE as STATI
 from .static_sp_run import OPERATION as STATIC_RUN, READ_OPERATION as STATIC_READ
 from .store import alive, assert_environment_unclaimed, contained, digest, identifier, lock, process_identity, read, write
 
-OPERATIONS = model_exports.OPERATIONS | frozenset(('start', 'create_project', 'import_project', 'adopt_project', 'close_project', 'configure_sweep', 'inspect', 'history',
+OPERATIONS = model_exports.OPERATIONS | frozenset(('start', 'create_project', 'import_project', 'adopt_project', 'close_project', 'configure_sweep', 'configure_optimizer', 'inspect', 'history',
                         'set_parameters', 'initialize_parameters', 'model_api', 'solve', 'circuit', 'reload_project', 'close', 'accept_workflow_evidence', 'fit_em_network', 'update_hb_network', 'qualify_saved_em', 'qualify_exploratory_em', 'prepare_hb_embedded_network', 'prepare_exploratory_sp_network', 'configure_exploratory_linear_sp', 'run_exploratory_linear_sp', 'prepare_static_sp', 'prepare_native_static_sp', 'review_native_static_sp', 'run_native_static_sp', 'read_native_static_sp', 'accept_saved_baseline', SCHEMATIC_RECOVERY, STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ))
 FENCED_OPERATIONS = frozenset(('inspect', 'close', SCHEMATIC_RECOVERY, STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ))
 UPGRADE_CAPABILITY = 'cooperative-worker-upgrade-v1'
@@ -194,6 +194,9 @@ class SessionManager:
                 check_project_intent(state, index.active_jobs(), operation, params)
                 assert_path_unclaimed(self.root, folder, operation, params)
             from .workflow import preflight
+            from . import optimizer
+            if optimizer.requested(operation, params):
+                optimizer.preflight(folder, state, self.backend, operation, params)
             if operation in model_exports.OPERATIONS:
                 model_exports.check_worker(state, params['project_id'])
                 if not alive(state.get('worker')):
