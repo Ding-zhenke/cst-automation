@@ -18,9 +18,7 @@ read_attempts 保留各次正文和失败。Raw View 仍无正文时保持未知
 实现依据：[WM_GETTEXT](https://learn.microsoft.com/en-us/windows/win32/winmsg/wm-gettext)、
 [SendMessageTimeoutW](https://learn.microsoft.com/en-us/windows/win32/api/winuser/nf-winuser-sendmessagetimeoutw)。
 
-CST 2026 的 `Quiet/Scripting mode is active and pop up windows are blocked.` 提示表示人工界面处于脚本模式。正文完整且与标题、`Minimize` / `Switch to Interactive Mode` 按钮及同进程 Qt owner 一起匹配时，快照标记为 `scripting_control`，API 巡检不因此锁存阻塞。许可证释放、保存确认及未完整读到的窗口分别按实际快照判断。当前截图无法确认旧回执中未读全的窗口身份。
-
-CST 2026 的一次工程接管回执记录了 Control View 超时，随后 Raw View 完整读到上述提示和两个按钮。旧分类把首次超时当成本次提示未读全，触发了 `cst_dialog_blocked`。现在仅当 Raw View 的正文和按钮完整匹配该提示，且快照唯一读取错误是此前的 Control View 超时，才按 `scripting_control` 处理。快照仍保留两次读取和整体的 `text_complete=false`，显式按键接口继续使用原完整性要求。正文为空、截断、有额外按钮或归属不同进程的窗口继续走常规阻塞检查。
+CST 2026 的 `Quiet/Scripting mode is active and pop up windows are blocked.` 是脚本模式状态提示。核对标题和同进程 Qt owner 后，匹配该提示正文即可标记为非阻塞的 `scripting_control`，前提是已读出的按钮与提示相符。正文读不到时，只有同时识别到 `Minimize` 和 `Switch to Interactive Mode` 这组按钮才采用同样分类。UIA 超时、截断和读取完整性仍记录在快照中，供诊断和显式按键检查。遇到不同的正文、不同的按钮或只有通用标题时，按常规弹窗规则处理。
 
 ## 脚本接入
 

@@ -17,8 +17,8 @@ def observed():
 def test_observed_scripting_overlay():
  assert _is_scripting_control(observed())
 
-@pytest.mark.parametrize('change', [dict(body='License error'), dict(body='', text_readable=False),
- dict(read_errors=['UIA failed']),
+@pytest.mark.parametrize('change', [dict(body='License error'), dict(body='', buttons=[]),
+ dict(body='', buttons=[{'text':'Minimize'}]),
  dict(owner_pid=1), dict(owner_class='#32770'), dict(buttons=[{'text':'OK'}]),
  dict(title='Error'), {'class':'Qt683QWindowIcon'}])
 def test_unknown_or_error_window_is_never_exempted(change):
@@ -31,9 +31,12 @@ def test_unknown_or_error_window_is_never_exempted(change):
     ({'body': QUIET_NOTICE + '\nRelease the license?'}, True),
     ({'body': 'Release the license?', 'buttons': [{'text': 'Yes'}, {'text': 'No'}]}, True),
     ({'body': 'Save changes?', 'buttons': [{'text': 'Save'}, {'text': 'Cancel'}]}, True),
-    ({'body': '', 'text_readable': False, 'text_complete': False, 'read_errors': ['UIA timed out']}, True),
-    ({'text_complete': False}, True),
-    ({'truncated': True}, True),
+    ({'body': '', 'text_readable': False, 'text_complete': False, 'read_errors': ['UIA timed out']}, False),
+    ({'text_complete': False}, False),
+    ({'truncated': True}, False),
+    ({'buttons': [], 'read_errors': ['Button read failed']}, False),
+    ({'body': '', 'buttons': [], 'text_readable': False, 'text_complete': False}, True),
+    ({'buttons': [{'text': 'Minimize'}, {'text': 'Switch to Interactive Mode'}, {'text': 'Save'}]}, True),
     ({'owner_pid': 14}, True),
     ({'process': 'other.exe'}, True),
 ])
@@ -65,11 +68,11 @@ def test_scripting_notice_classification_reaches_monitor(monkeypatch, change, bl
 
 @pytest.mark.parametrize('raw_changes, blocking', [
     ({}, False),
-    ({'body': ''}, True),
+    ({'body': ''}, False),
     ({'body': QUIET_NOTICE + '\nSave changes?'}, True),
     ({'body': 'Release the license?'}, True),
-    ({'truncated': True}, True),
-    ({'read_errors': ['UIA text provider failed']}, True),
+    ({'truncated': True}, False),
+    ({'read_errors': ['UIA text provider failed']}, False),
     ({'buttons': [{'text': 'Yes'}, {'text': 'No'}]}, True),
     (None, True),
 ])
