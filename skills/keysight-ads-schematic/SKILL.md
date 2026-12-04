@@ -5,6 +5,8 @@ description: Create, edit, open or review editable Keysight ADS schematics, hier
 
 # Keysight ADS schematics
 
+Build and edit headlessly unless desktop interaction is requested. Show multiple cells inside the same Main. Keep one ADS Main per task. Before opening a desktop workspace, follow [Main reuse and switching](../keysight-ads-simulation/references/ads-agent-bridge.md#one-main-per-task). Reuse the full workspace path across slots. When switching, safely close the previous task-owned Main first. If it has pending edits or a running job, keep it and defer the switch.
+
 Identify the workspace, library, cell and view. For an existing design, read its current values and units. When copying static parameters into an HB testbench, read both designs, map the requested parameters, and preserve the target's pump, bias, sources and sweep settings unless explicitly selected for editing.
 
 Before the first ADS import or launch, follow the [native preflight](../keysight-ads-simulation/references/environment-and-compatibility.md#mandatory-preflight) on the licensed host with `sandbox_permissions="require_escalated"`. Use the linked hidden ADS Python launcher for unattended Windows work. Before writing, inspect the destination and apply [workspace safety](../keysight-ads-simulation/references/environment-and-compatibility.md#workspace-safety).

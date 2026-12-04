@@ -2,6 +2,34 @@
 
 ADS Agent Bridge is a separate third-party product, not part of the CST or Keysight installations. Source: https://github.com/cottman99/ads-agent-bridge. Use this path when an ADS task needs a selected schematic or DDS context; official ADS Python and the dataset remain independent evidence sources. Do not assume that copying this skill installs the Bridge or transfers any local ADS settings.
 
+## One Main per task
+
+Keep builds, netlist simulations, sweeps and result extraction headless. For an
+explicit desktop handoff, keep one stable slot per task across turns. Record
+the returned slot, PID, managed session ID, ADS installation and absolute
+workspace path. Main titles and workspace basenames can be identical for
+different projects. Open the requested schematic, layout or DDS inside that
+session and verify its context. Reuse existing child windows.
+
+Use [the Windows launcher](../scripts/start_ads_bridge_workspace.ps1) below
+for every desktop request, including retries. It runs
+[the session helper](../scripts/manage_ads_main.py) with the Bridge environment's
+Python. It checks live sessions across slots under a shared lock. On a match,
+use the **returned** slot for subsequent calls. If the target is user-owned,
+coordinate with the owner through its verified endpoint. Never start another
+Main to bypass locks, missing endpoints, startup delays or pending dialogs.
+
+To switch, check the previous slot's live path, session ID and PID against
+the task record and confirm all local, detached and remote jobs have finished.
+Supply the original `-Slot` and its verified `-PreviousPid`. The helper checks
+loaded designs, DDS, dialogs and the local ADS process tree, requests native
+safe shutdown and verifies exit before opening the replacement. Preserve edits,
+open displays, unrelated tasks and uncertain sessions. Resolve blockers in
+the original slot. Never force-kill ADS or answer save/discard prompts automatically.
+Use `-SeparateTask` only for explicitly requested independent concurrent work
+in another workspace. For existing duplicates, identify the session to keep
+and verify each older owned session separately before safe shutdown.
+
 ## Diagnosis and setup on each machine
 
 1. Identify the local ADS version, Bridge package version, and the actual DE/DDS add-on registrations with `ads-agent --pretty doctor --ads-root <ADS-root> --no-ping` and `ads-agent --pretty addon status`. A registration alone is not proof the boot file exists or the add-on loaded. If the file is missing, install the package from the upstream project in a persistent, isolated Python environment and use `ads-agent addon install`; it backs up the DE/DDS registration XML. Do not copy paths, tokens, licenses or runtime records from another machine.
@@ -49,7 +77,7 @@ with the configured `ADS_AGENT_HOME`:
 
 The launcher sets Keysight's documented `ADS_PRODSEL_PREVIOUS` and
 `ADS_PRODSEL_AUTOSTART` only for the launch and reuses the saved product.
-Use a fresh slot and a disposable workspace for acceptance. A startup timeout
+Use a disposable workspace for isolated acceptance and retire it afterwards. A startup timeout
 with a selector present is not a diagnosis of a damaged add-on.
 
 For Bridge 0.2.0a2, the installed Python client's
