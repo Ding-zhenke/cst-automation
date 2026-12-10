@@ -1421,8 +1421,14 @@ monitor failure or claims recovery. Qt buttons without a supported click path
 remain actionable diagnostics.
 The initial acknowledgement policy recognizes only exact `History Error` titles
 and OK/确定 buttons. Unknown titles are reported, not acknowledged.
-Service errors `cst_dialog_monitor_failed` and `cst_dialog_scope_unknown` distinguish
-failed observation and unconfirmed ownership from `cst_step_timeout`.
+A callable `DialogMonitor(pid=...)` supplies the task's target PID. Returning
+`None` defers window enumeration until a PID is available. The snapshot
+reports `target_pid=None` and `scope_confirmed=False` while it waits, and
+the configured timeout still applies. Explicit unscoped discovery
+(`pid=None`) can still report `dialog_detected` for candidate windows.
+Service errors `cst_dialog_monitor_failed` and `cst_dialog_scope_unknown`
+distinguish failed observation and legacy unscoped diagnostics from
+`cst_step_timeout`.
 
 `cst_solver.convergence.mesh_convergence_report(samples, *, target,
 expected_frequencies, required_passes=1, max_passes=None, computation_completed=None,
