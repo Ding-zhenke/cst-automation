@@ -1,3 +1,11 @@
+## 2026-12-10: task dialog monitoring during CST startup
+
+- Offline regression reproduces the premature failure with a foreign Material
+  Library dialog before the task PID is known. The monitor now waits for the PID,
+  ignores foreign dialogs after binding, and still latches an owned blocking
+  dialog. The configured deadline applies while the PID is pending.
+- Verified with simulated window reads. A live CST startup was outside this check.
+
 ## CST and ADS engineering replay, plugin 0.3.131
 
 Reviewed four natural-language routes including a saved-network versus new-layout phase comparison. The joint-band reader reproduced the ranking change when adding a pointwise insertion-loss limit to the same two saved bidirectional carrier sweeps. The comparison script independently recovered equal pitch, differing metal thickness, different reference-plane offsets and the two-port filter versus twelve-port full-device network from a pair of saved models.

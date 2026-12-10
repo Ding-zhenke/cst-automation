@@ -219,20 +219,22 @@ with de.quiet_mode_enabled():
 ## 服务与所属会话
 
 `CstBackend` 默认开启巡检，可配置 `dialog_poll=1.0`、`dialog_timeout=None`。
-执行线程保存 DE.pid，监测线程只读该整数。记录新增 `runtime_diagnostics`：
+执行线程保存 DE.pid，监测线程只读该整数。服务和所属会话在启动期间等待目标 PID，
+取得 PID 后才枚举对应进程的窗口。等待期间仍计入已配置的步骤时限。
+任务记录中的 `runtime_diagnostics` 字段：
 
 | state | 含义 |
 |---|---|
-| `clear` | 本次巡检未发现可见阻塞弹窗 |
+| `clear` | 目标进程未发现可见阻塞弹窗。启动期间若 `target_pid=null` 且 `scope_confirmed=false`，表示仍在等待目标 PID |
 | `blocked_by_dialog` | 目标 PID 有阻塞弹窗，附标题、正文、按钮 |
-| `dialog_detected` | 启动期间任务 PID 尚未知，只提供归属未确认的候选证据 |
+| `dialog_detected` | 显式全局巡检发现弹窗，归属未确认 |
 | `timeout` | 步骤超时，未发现可见阻塞弹窗，没有取消 SDK |
 | `monitor_error` | 检测失败，附结构化错误，不能解释为没有弹窗 |
 
 `attention_required=true` 时 `wait()` 提前返回诊断，Python 服务与所属会话共用。
 此时生命周期 `status` 仍为 `running`，用于保持串行/取消语义；必须同时检查诊断，不能继续盲等。
 独立监测的变化落盘到任务记录和事件流；确认阻塞的原调用返回后，以 `cst_dialog_blocked`
-或 `cst_step_timeout` 失败，防止关闭错误框后假报成功。PID 未确认的候选弹窗不会据此判当前任务失败。
+或 `cst_step_timeout` 失败，防止关闭错误框后假报成功。任务仅使用目标 PID 范围内的弹窗证据。
 
 验收分开记录：离线回归、真实 Win32 测试消息框、真实 CST/Qt 弹窗以及 EM 求解是不同层次。
 本功能没有改变 EM 求解的既有验收状态。

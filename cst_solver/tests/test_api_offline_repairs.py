@@ -164,6 +164,49 @@ def test_unknown_dialog_ownership_is_not_success():
     assert monitor.failure is not None
 
 
+def test_task_monitor_waits_for_its_pid_before_scanning(monkeypatch):
+    from cst_solver import dialogs
+
+    target_pid = None
+    unrelated = dict(pid=7, hwnd=9, title='Material Library', visible=True, blocking=True)
+    visible = [unrelated]
+    read_dialogs = Mock(side_effect=lambda **kwargs: list(visible))
+    monitor = dialogs.DialogMonitor(pid=lambda: target_pid, timeout=None, on_event=lambda event: None)
+    monkeypatch.setattr(dialogs, 'list_dialogs', read_dialogs)
+
+    monitor._scan()
+    assert monitor.failure is None
+    pending = monitor.snapshot()
+    assert pending['attention_required'] is False
+    assert pending['dialogs'] == []
+    assert pending['target_pid'] is None and pending['scope_confirmed'] is False
+    read_dialogs.assert_not_called()
+
+    target_pid = 17
+    monitor._scan()
+    assert monitor.failure is None
+    read_dialogs.assert_called_once_with(pid=17)
+
+    owned = dict(pid=17, hwnd=19, title='CST Error', visible=True, blocking=True)
+    visible.append(owned)
+    monitor._scan()
+    assert monitor.failure['state'] == 'blocked_by_dialog'
+    assert monitor.failure['dialogs'] == [owned]
+
+
+def test_task_monitor_timeout_still_applies_before_pid_is_known(monkeypatch):
+    from cst_solver import dialogs
+
+    monitor = dialogs.DialogMonitor(pid=lambda: None, timeout=5, on_event=lambda event: None)
+    monitor._started = 100
+    monkeypatch.setattr(dialogs.time, 'monotonic', lambda: 106)
+    monkeypatch.setattr(dialogs, 'list_dialogs', Mock(side_effect=AssertionError('unexpected desktop scan')))
+
+    monitor._scan()
+    assert monitor.failure['state'] == 'timeout'
+    assert monitor.failure['dialogs'] == []
+
+
 def test_checked_session_never_retries_failed_open(monkeypatch):
     from cst_solver import host
     import cst_solver

@@ -625,7 +625,8 @@ class DialogMonitor:
 
     on_event 接收变化诊断，默认写 stderr 并 flush；timeout=None 不限制长求解。
     返回值：snapshot() 提供最新状态；failure 保留已确认阻塞/超时，避免假成功。
-    说明：不调用 CST SDK，不取消阻塞线程；pid 未知只报告归属未确认的弹窗。
+    说明：不调用 CST SDK，不取消阻塞线程。pid 回调返回 None 时等待目标进程；
+    显式传入 pid=None 则巡检所有 CST 窗口。
     """
     def __init__(self, label='', timeout=300.0, poll=1.0, *, pid=None,
                  on_event=None, auto_acknowledge=False, acknowledge_messages=()):
@@ -664,10 +665,16 @@ class DialogMonitor:
             print('[CST_DIALOG] ' + json.dumps(state, ensure_ascii=False), file=sys.stderr, flush=True)
 
     def _scan(self):
-        pid = self.pid() if callable(self.pid) else self.pid
-        dialogs = _blocking(list_dialogs(**({'pid': pid} if pid is not None else {})), pid)
+        follows_task_pid = callable(self.pid)
+        pid = self.pid() if follows_task_pid else self.pid
+        waiting_for_pid = follows_task_pid and pid is None
+        # Task startup can overlap with unrelated CST sessions on the desktop.
+        dialogs = [] if waiting_for_pid else _blocking(
+            list_dialogs(**({'pid': pid} if pid is not None else {})), pid)
         state = dict(state='clear', attention_required=False, dialogs=dialogs,
                      label=self.label, target_pid=pid)
+        if waiting_for_pid:
+            state['scope_confirmed'] = False
         if dialogs:
             state.update(state='blocked_by_dialog' if pid is not None else 'dialog_detected',
                          attention_required=True, scope_confirmed=pid is not None)
