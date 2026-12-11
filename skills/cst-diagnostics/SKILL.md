@@ -18,6 +18,7 @@ For a possible dialog, read the [PID-scoped dialog snapshot](../../docs/guides/c
 | Inspect an already displayed window or unreadable dialog visually | [Read-only window screenshot](../../docs/guides/window-snapshots.md); retain PID, creation time and HWND with the image. |
 | Check whether a job is still running or has stopped | [Read-only status of the original job](../../docs/guides/reusable_operations.md#原任务联合只读核查). |
 | Stop scope is unclear, or a Qt abort confirmation is open | [3D/DS stop scope](../../docs/guides/solver_stop_scope.md) and, for an already authorized stop, [exact Qt confirmation](../../docs/guides/cst_dialogs.md#qt-停止确认的显式-yes). |
+| Reopen is blocked by the exact “Inconsistent model information” warning with one OK | [Acknowledge the Qt structure-update warning](../../docs/guides/cst_dialogs.md#qt-结构更新提示). When in scope, invoke OK directly and check the original reopen. |
 | History Error or missing VBA method | [Failed command, installed official help and original call](../../docs/guides/cst_dialogs.md#历史错误优先代码诊断). |
 | Result invalidation, cache choice or repeated INFO | [Retention and message evidence](../../docs/guides/cst_dialogs.md#结果失效弹窗的-api-预处理). For an authorized cache choice, follow [selection, independent readback, confirmation and frozen-data checks](../../docs/guides/reusable_operations.md#有限缓存选项流程). |
 | Ordinary session exception | [Failing stage, OS error and bounded stack](../../docs/guides/session_exception_diagnostics.md). |
