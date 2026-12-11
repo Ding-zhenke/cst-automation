@@ -99,6 +99,22 @@ function Assert-AbortSnapshot($snapshot, $expected) {
     }
     return @($snapshot.controls | Where-Object { $_.name -ceq 'Yes' })[0]
 }
+function Assert-StructureUpdateSnapshot($snapshot, $expected) {
+    Assert-DialogSnapshot $snapshot $expected
+    if ($snapshot.title -cne 'CST MICROWAVE STUDIO 2026' -or
+        ($snapshot.body.Trim() -replace '\s+', ' ') -cne
+            'Inconsistent model information. Please perform a structure update before start editing.' -or
+        $snapshot.owner_hwnd -le 0 -or $snapshot.owner_hwnd -eq $snapshot.hwnd -or
+        $snapshot.owner_hwnd -ne $expected.owner_hwnd -or $snapshot.owner_pid -ne $snapshot.pid -or
+        $snapshot.owner_pid -ne $expected.owner_pid -or $snapshot.unsupported_controls -or
+        $expected.unsupported_controls -or $snapshot.controls.Count -ne 1 -or
+        $snapshot.root_id -notmatch '^-?\d+(,-?\d+)+$') { throw 'Unknown structure-update warning' }
+    $ok = $snapshot.controls[0]
+    if ($ok.kind -cne 'ControlType.Button' -or $ok.name -cnotin @('OK','Ok') -or
+        $ok.enabled -ne $true -or $null -ne $ok.selected -or $ok.id -ceq $snapshot.root_id -or
+        $ok.id -notmatch '^-?\d+(,-?\d+)+$') { throw 'Exact enabled OK required' }
+    return $ok
+}
 '''
 
 _SCRIPT = r'''
@@ -166,35 +182,43 @@ $snapshot = @{pid=$request.pid;hwnd=$request.hwnd;creation_time=$request.creatio
     title=$root.Current.Name;root_id=($root.GetRuntimeId() -join ',');body=$body;
     complete=($complete -and $messageNodes -gt 0 -and [bool]$body);controls=@($controls);
     unsupported_controls=@($unsupported)}
-if ($request.action -in @('inspect_abort','confirm_abort')) {
+if ($request.action -in @('inspect_abort','confirm_abort','inspect_structure_update','acknowledge_structure_update')) {
     Add-Type -TypeDefinition @'
 using System;
 using System.Runtime.InteropServices;
-public static class AbortWindowIdentity {
+public static class OwnedDialogIdentity {
     [DllImport("user32.dll")] public static extern IntPtr GetWindow(IntPtr hWnd, uint command);
     [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr hWnd, out uint pid);
 }
 '@
-    $owner = [AbortWindowIdentity]::GetWindow([IntPtr]::new([Int64]$request.hwnd), 4)
+    $owner = [OwnedDialogIdentity]::GetWindow([IntPtr]::new([Int64]$request.hwnd), 4)
     [uint32]$ownerPid = 0
-    [void][AbortWindowIdentity]::GetWindowThreadProcessId($owner, [ref]$ownerPid)
+    [void][OwnedDialogIdentity]::GetWindowThreadProcessId($owner, [ref]$ownerPid)
     $snapshot.owner_hwnd = $owner.ToInt64(); $snapshot.owner_pid = $ownerPid
     $snapshot.class_name = $root.Current.ClassName
-    $checkedAbort = Assert-AbortSnapshot $snapshot $snapshot
-    Check-Identity
-    if ($request.action -eq 'inspect_abort') { $snapshot | ConvertTo-Json -Depth 8 -Compress; exit }
+    if ($request.action -in @('inspect_abort','inspect_structure_update')) {
+        if ($request.action -eq 'inspect_abort') { [void](Assert-AbortSnapshot $snapshot $snapshot) }
+        else { [void](Assert-StructureUpdateSnapshot $snapshot $snapshot) }
+        Check-Identity
+        $snapshot | ConvertTo-Json -Depth 8 -Compress; exit
+    }
     $age = [DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()/1000.0 - $request.snapshot.observed_at
-    if ($request.confirm_stop -ne $true -or -not ($request.authorization_note -is [string]) -or
+    if (-not ($request.authorization_note -is [string]) -or
         -not $request.authorization_note.Trim() -or $request.authorization_note.Length -gt 2048 -or
-        $age -lt 0 -or $age -gt 30) { throw 'Fresh explicit stop authorization required' }
-    $yes = Assert-AbortSnapshot $snapshot $request.snapshot
+        $age -lt 0 -or $age -gt 30) { throw 'Fresh explicit authorization required' }
+    if ($request.action -eq 'confirm_abort') {
+        if ($request.confirm_stop -ne $true) { throw 'Explicit stop authorization required' }
+        $button = Assert-AbortSnapshot $snapshot $request.snapshot
+    } else {
+        $button = Assert-StructureUpdateSnapshot $snapshot $request.snapshot
+    }
     Check-Identity
     if ($root.Current.ProcessId -ne $request.pid -or $root.Current.IsOffscreen -or
         $root.Current.NativeWindowHandle -ne $request.hwnd -or
-        ([AbortWindowIdentity]::GetWindow([IntPtr]::new([Int64]$request.hwnd), 4)).ToInt64() -ne $snapshot.owner_hwnd) {
-        throw 'Abort window identity changed'
+        ([OwnedDialogIdentity]::GetWindow([IntPtr]::new([Int64]$request.hwnd), 4)).ToInt64() -ne $snapshot.owner_hwnd) {
+        throw 'Dialog window identity changed'
     }
-    $nodes[$yes.id].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
+    $nodes[$button.id].GetCurrentPattern([System.Windows.Automation.InvokePattern]::Pattern).Invoke()
     @{action=$request.action;action_requested=$true} | ConvertTo-Json -Compress
     exit
 }

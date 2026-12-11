@@ -110,6 +110,27 @@ receipt = qt_history_error.acknowledge(before, authorization_note=acknowledgemen
 随后独立检查原窗口和原 job，保留失败，按既有恢复流程核对现场。
 本封装仅通过离线边界测试，尚未真机验收。
 
+### Qt 结构更新提示
+
+重开原工程时，若所属进程显示 `CST MICROWAVE STUDIO 2026`，正文完整匹配
+`Inconsistent model information. Please perform a structure update before start editing.`，
+且仅有一个可用的 OK，直接使用定向 API 确认。原任务已授权继续重开并检查工程时，
+关闭这条单按钮提示随重开任务一起处理，直接执行并跟踪原调用。
+`list_dialogs` 显示按钮 `hwnd=0` 时，使用下面的 Qt 入口。
+
+```python
+from cst_solver import qt_structure_update
+
+warning = qt_structure_update.inspect(
+    pid=owned_pid, hwnd=observed_hwnd, expected_creation_time=owned_creation_time,
+)
+receipt = qt_structure_update.acknowledge(warning, authorization_note=reopen_authorization)
+```
+
+确认前由桥接进程重新核对正文、进程创建时间、同进程 owner 和 OK 的运行时身份。
+执行后复查弹窗及原重开调用，再按原任务读取已保存配置。这个入口只按 OK。
+CST 提示的结构更新和求解按原任务另行判断。
+
 ### Qt 停止确认的显式 Yes
 
 0.3.69 提供 `cst_solver.qt_abort_dialog`，仅确认已经获用户授权且已发出的原停止请求：

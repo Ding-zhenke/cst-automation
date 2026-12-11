@@ -1421,6 +1421,11 @@ monitor failure or claims recovery. Qt buttons without a supported click path
 remain actionable diagnostics.
 The initial acknowledgement policy recognizes only exact `History Error` titles
 and OK/确定 buttons. Unknown titles are reported, not acknowledged.
+`cst_solver.qt_structure_update.inspect(pid=..., hwnd=..., expected_creation_time=...)`
+and `acknowledge(snapshot, authorization_note=...)` address the exact CST 2026
+structure-update warning seen when reopening a model. The bridge compares the
+fresh preview, same-process owner and single enabled OK before invoking it.
+The caller then checks the original reopen operation.
 A callable `DialogMonitor(pid=...)` supplies the task's target PID. Returning
 `None` defers window enumeration until a PID is available. The snapshot
 reports `target_pid=None` and `scope_confirmed=False` while it waits, and
