@@ -8,6 +8,28 @@ Keep build, solver, and performance verdicts independent. The default `flow` pro
 
 Record tone order, powers, impedances, bias, harmonic and mixing orders, oversampling, oscillator-search settings, requested spectral products, phasor convention, and frequency/amplitude tolerances before simulation. Select the intended HB block and signal by identity; a dataset's existence or a converged but physically wrong setup is not acceptance.
 
+## HB voltage source bias
+
+When DC and the HB tones share one ideal drive, set `Vdc` once on the
+`V_1Tone` or `V_nTone` instance. Keep the bias independently tunable, for
+example with `pump.parameters["Vdc"].value = "PumpBias"` and a voltage-valued
+`PumpBias` variable. Set the tone amplitudes and phases in `V` and their
+frequencies in `Freq`. For a grounded single-tone pump, check for a saved
+netlist entry like this (other source options omitted).
+
+```text
+V_Source:PUMP gen 0 Type="V_1Tone" V[1]=PumpPeak Freq[1]=Pump_GHz GHz Vdc=PumpBias
+R:RPUMP gen pump R=Zref
+```
+
+Check each excitation direction for one application of the requested offset
+and the original source impedance. When converting an existing series pair,
+check polarity, any existing offset and whether the intermediate node or
+source current is used elsewhere. For an unused junction, move the signed
+offset to the tone source, remove the redundant `V_DC` and reconnect to the
+original return. Preserve separate bias ports, bias tees and independent
+DC paths when they are part of the circuit.
+
 ## Native HB RF-frequency sweeps
 
 For an HB RF-frequency scan, use the native controller `SweepVar` and `SweepPlan`
