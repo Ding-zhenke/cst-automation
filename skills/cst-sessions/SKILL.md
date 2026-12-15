@@ -9,6 +9,10 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 首次 SDK 导入、许可证探测、原生 worker 启动或恢复（含 `resume`），以及后续原生调用，均在有许可证的宿主执行。Codex 命令指定 `sandbox_permissions="require_escalated"`，Windows 非交互 Python 使用[后台启动器](../keysight-ads-simulation/scripts/invoke_hidden.ps1)并保留日志、退出码和诊断弹窗。离线读取已有回执按[执行环境](../README.md#执行环境)操作。
 
+## 选择运行环境
+
+已安装插件与开发仓库分别更新。新任务先核对解释器、包来源和安装版本，再按实际 worker 的能力选择接口。已有会话沿用原恢复引用、解释器和 worker；不要因另一个环境更新而切换正在运行的任务。许可证、解释器路径、远程地址和本机运行选项由各宿主单独配置。只分析已保存的结果时不必新建会话。
+
 ## 日常操作
 
 - **首次绑定。** 在本仓库固定的 `work/sessions` 根目录登记会话，以 `work/conversations` 中的新 UUID 引用绑定并告知用户恢复引用路径。新对话或分叉默认新绑定，明确接续时沿用旧引用。命令见[首次绑定](references/session-operations.md#首次绑定)。
