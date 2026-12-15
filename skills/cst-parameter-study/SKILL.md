@@ -7,6 +7,8 @@ description: Configure CST parameter sweeps and native 3D Trust Region optimizat
 
 # CST 参数研究
 
+续跑前按[逐点记录](references/reconcile.md)比对当前输入与已有工况，先查在途或状态不明的任务。原生整批扫描按原 job 与正 Run ID 核验。逐点核对只补充[会话阶段清单](../cst-sessions/references/workflow-checkpoint.md)，不能替代工作流检查。
+
 确认工程、参数/公式与单位、独立轴、基线、预期工况及输出。实际操作使用[所属会话](../cst-sessions/SKILL.md)。原生扫描能表达所需轴、任务依赖和输出时优先使用。配置前必读[采样、参数绑定与结果验收](references/axes-and-acceptance.md)，清点范围、端点、零值、组合数、极值约束、替换范围及结果存储。
 
 | 任务 | 支持的路径 |
