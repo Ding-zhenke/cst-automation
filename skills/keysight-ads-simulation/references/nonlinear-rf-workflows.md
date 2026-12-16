@@ -8,9 +8,42 @@ Keep build, solver, and performance verdicts independent. The default `flow` pro
 
 Record tone order, powers, impedances, bias, harmonic and mixing orders, oversampling, oscillator-search settings, requested spectral products, phasor convention, and frequency/amplitude tolerances before simulation. Select the intended HB block and signal by identity; a dataset's existence or a converged but physically wrong setup is not acceptance.
 
+## HB signal generators
+
+For single-tone RF and pump generators, prefer `ads_sources:P_1Tone`. Give
+each port a unique `Num`. Set `Z` to the generator output impedance (typically
+`50 Ohm`) and use separate dBm variables for the two levels. Convert to watts
+inside `P` with `dbmtow`. For example, these instance settings model an
+unmodulated RF generator and a pump with a shared DC offset.
+
+| Parameter | RF | Pump |
+| --- | --- | --- |
+| `P` | `polar(dbmtow(P_RF_dBm),0)` | `polar(dbmtow(Pump_dBm),0)` |
+| `Freq` | `RF_GHz GHz` | `Pump_GHz GHz` |
+| `Z` | `50 Ohm` | `50 Ohm` |
+| `Vdc` | `0 V` | `PumpBias` |
+
+Use the requested phases in degrees. With unity modulation, `P` is the
+available power into a conjugate match at the generator plane. Account for
+feed losses and mismatch when comparing with power absorbed by the device.
+`Vdc` is the open-circuit DC offset. For external bias injection, model the
+bias tee and DC return explicitly and apply the offset only at its actual source.
+
+When converting a voltage drive with real series resistance `R`, use its
+open-circuit sinusoidal peak `Vpk`. Then `P_W = Vpk²/(8R)` and
+`P_dBm = 10 log10(P_W/0.001)`. For example, 4 V peak with 50 Ω gives
+40 mW (16.0206 dBm) and 2 V peak across a matched load. Move the generator
+resistance into `Z` once. Keep physical line and circuit resistances.
+
+Check saved parameters and the emitted netlist in both directions. Verify
+port numbering, power, frequency, phase, impedance and DC paths. Keep the
+inactive port terminated. For a disabled tone use zero watts while
+preserving the requested bias. A 0 dBm tone supplies 1 mW into a match.
+
 ## HB voltage source bias
 
-When DC and the HB tones share one ideal drive, set `Vdc` once on the
+For an explicitly requested voltage drive or a retained voltage-source
+testbench, set a shared DC offset once in `Vdc` on the
 `V_1Tone` or `V_nTone` instance. Keep the bias independently tunable, for
 example with `pump.parameters["Vdc"].value = "PumpBias"` and a voltage-valued
 `PumpBias` variable. Set the tone amplitudes and phases in `V` and their

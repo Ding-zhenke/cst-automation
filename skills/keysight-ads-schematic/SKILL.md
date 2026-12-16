@@ -13,7 +13,7 @@ Before the first ADS import or launch, follow the [native preflight](../keysight
 
 Use the [Design Environment API and parameter checks](../keysight-ads-simulation/references/design-and-simulation.md#build-with-the-design-environment-api). For a parameter inherited from a shared cell or variable, locate its owner and use the target instance override where supported. Edit the identified design in place when requested. Use the workspace creation steps for a new project. Save, read back instance parameters and compare the generated netlist against the intended changes. For manual tuning, that saved editable design completes the task.
 
-For a new or revised HB drive, set the voltage source's own `Vdc` for its DC offset. Omit a separate `V_DC` for that offset. Follow [HB voltage source bias](../keysight-ads-simulation/references/nonlinear-rf-workflows.md#hb-voltage-source-bias) when checking the wiring and netlist.
+When building or replacing single-tone HB signal generators, prefer `P_1Tone` for both RF and pump. Expose the two power settings in dBm. Use the built-in `Z` and `Vdc` for source impedance and shared offset. Omit duplicate series resistors and `V_DC` sources. Follow [HB signal generators](../keysight-ads-simulation/references/nonlinear-rf-workflows.md#hb-signal-generators) for conversion and wiring checks.
 
 For an isolator optimization schematic, follow [joint ADS optimization](../diode-isolator-design-workflow/SKILL.md#joint-ads-optimization) for the shared device cell, three independent instances and controller bindings.
 
