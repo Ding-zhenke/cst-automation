@@ -10,15 +10,15 @@ from uuid import uuid4
 
 from tpc_service.errors import ServiceError
 from .job_index import JobIndex
-from . import model_exports
+from . import model_build, model_exports
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY
 from .static_fenced_recovery import CAPTURE as STATIC_CAPTURE, COMPLETE as STATIC_COMPLETE, INSPECT as STATIC_INSPECT, EXCLUDE as STATIC_EXCLUDE, READ_IMPEDANCES as STATIC_IMPEDANCES
 from .static_sp_run import OPERATION as STATIC_RUN, READ_OPERATION as STATIC_READ
 from .store import alive, assert_environment_unclaimed, contained, digest, identifier, lock, process_identity, read, write
 
-OPERATIONS = model_exports.OPERATIONS | frozenset(('start', 'create_project', 'import_project', 'adopt_project', 'close_project', 'configure_sweep', 'configure_optimizer', 'inspect', 'history',
+OPERATIONS = model_exports.OPERATIONS | frozenset((model_build.DISCARD, 'reset_view', 'start', 'create_project', 'import_project', 'adopt_project', 'close_project', 'configure_sweep', 'configure_optimizer', 'inspect', 'history',
                         'set_parameters', 'initialize_parameters', 'model_api', 'solve', 'circuit', 'reload_project', 'close', 'accept_workflow_evidence', 'fit_em_network', 'update_hb_network', 'qualify_saved_em', 'qualify_exploratory_em', 'prepare_hb_embedded_network', 'prepare_exploratory_sp_network', 'configure_exploratory_linear_sp', 'run_exploratory_linear_sp', 'prepare_static_sp', 'prepare_native_static_sp', 'review_native_static_sp', 'run_native_static_sp', 'read_native_static_sp', 'accept_saved_baseline', SCHEMATIC_RECOVERY, STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ))
-FENCED_OPERATIONS = frozenset(('inspect', 'close', SCHEMATIC_RECOVERY, STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ))
+FENCED_OPERATIONS = frozenset(('inspect', 'close', model_build.DISCARD, SCHEMATIC_RECOVERY, STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ))
 UPGRADE_CAPABILITY = 'cooperative-worker-upgrade-v1'
 
 
@@ -196,6 +196,17 @@ class SessionManager:
                 raise ServiceError('session_closing', 'Session is closing or closed')
             if state['status'] == 'needs_reconcile' and operation not in FENCED_OPERATIONS:
                 raise ServiceError('session_needs_reconcile', 'Inspect uncertain operations before further writes')
+            active = index.active_jobs() if state['status'] == 'needs_reconcile' else []
+            if any(j['operation'] == model_build.DISCARD for j in active):
+                raise ServiceError('session_busy', 'Wait for the original draft discard receipt')
+            if operation == model_build.DISCARD:
+                model_build.require(state['status'] == 'needs_reconcile' and self.backend == 'cst'
+                                    and not active and alive(state.get('worker'))
+                                    and model_build.CAPABILITY in state.get('worker_capabilities', ()),
+                                    'Discard requires an idle fenced session and the original capable worker')
+            if operation == 'reset_view' and (self.backend != 'cst' or not alive(state.get('worker'))
+                                              or model_build.CAPABILITY not in state.get('worker_capabilities', ())):
+                raise ServiceError('workflow_worker_upgrade_required', 'Reset View requires the owning model-build worker')
             if operation == SCHEMATIC_RECOVERY and (state['status'] != 'needs_reconcile' or self.backend != 'cst'):
                 raise ServiceError('session_schematic_recovery_refused', 'Schematic recovery requires a fenced CST session')
             from .project_lifecycle import check_project_intent
@@ -367,7 +378,7 @@ class SessionManager:
                     state['status'] = 'closing'
             write(folder / 'session.json', state)
         context.update(stage='dispatch', submission_state='submitted')
-        if operation not in model_exports.OPERATIONS and operation not in ('accept_saved_baseline', 'initialize_parameters', 'prepare_native_static_sp', 'review_native_static_sp', 'run_native_static_sp', 'read_native_static_sp', STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ) and not (operation == 'inspect' and params.get('native_solver_status')):
+        if operation not in model_exports.OPERATIONS and operation not in (model_build.DISCARD, 'reset_view', 'accept_saved_baseline', 'initialize_parameters', 'prepare_native_static_sp', 'review_native_static_sp', 'run_native_static_sp', 'read_native_static_sp', STATIC_CAPTURE, STATIC_COMPLETE, STATIC_INSPECT, STATIC_EXCLUDE, STATIC_IMPEDANCES, STATIC_RUN, STATIC_READ) and not (operation == 'inspect' and params.get('native_solver_status')):
             self._launch(folder)
         return self.job(session_id, credential, job['job_id'])
 

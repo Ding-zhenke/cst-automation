@@ -7,6 +7,7 @@ CST 材料与组件 Mixin 模块
 @author: PC
 """
 
+import hashlib
 import logging
 import math
 import numbers
@@ -92,6 +93,42 @@ def _parse_colour(color):
 def _fmt_colour(value):
     """0~1 的分量 → 紧凑字符串（去掉浮点尾巴，如 0.3058823529411765 → 0.305882）。"""
     return '%.6g' % value
+
+
+PRESET_COLORS = {'Copper (annealed)': '#FFFF00', 'Silicon (lossy)': '#F0D1C2',
+                 'Quartz (Fused) (lossy)': '#7DD1F0'}
+_PALETTE = ('#2878B5', '#E68427', '#299C78', '#9B63BB', '#D04952', '#65B9CD',
+            '#B7B742', '#69594C', '#DA77A3', '#445A99', '#8AC65B', '#994B28')
+
+
+def color_hex(color):
+    return '#' + ''.join(f'{round(float(c)*255):02X}' for c in _parse_colour(color))
+
+
+def choose_color(name, used):
+    """Allocate a reproducible unused color for one material definition."""
+    seed = int.from_bytes(hashlib.sha256(name.encode('utf-8')).digest()[:4], 'big')
+    for i in range(len(_PALETTE)):
+        value = _PALETTE[(seed + i) % len(_PALETTE)]
+        if value not in used:
+            return value
+    # The 12 most distinct colors are taken. Keep subsequent colors in a visible range.
+    for _ in range(len(used) + 1):
+        value = '#' + ''.join(f'{48 + ((seed >> shift) % 176):02X}' for shift in (0, 8, 16))
+        if value not in used:
+            return value
+        seed = (seed + 0x9E3779B9) & 0xFFFFFFFF
+    raise ValueError('Specify a display color for this material')
+
+
+def _creation_rgb(owner, name, color):
+    """Retain explicit color precision. Use a private palette for direct Python builds."""
+    palette = vars(owner).setdefault('_material_palette', {})
+    if color is None:
+        color = palette.get(name) or choose_color(name, set(palette.values()) | set(PRESET_COLORS.values()))
+    rgb = _parse_colour(color)
+    palette[name] = color_hex(color)
+    return rgb
 
 
 def _material_dispersion_block(model, infinity, coefficients, quantity):
@@ -344,7 +381,7 @@ class MaterialMixin:
      .YoungsModulus "75"
      .PoissonsRatio "0.17"
      .ThermalExpansionRate "0.5"
-     .Colour "0.94", "0.82", "0.76"
+     .Colour "0.49", "0.82", "0.94"
      .Wireframe "False"
      .Transparency "0"
      .Create
@@ -369,7 +406,7 @@ End With
         :param color: 可选, 材料**显示颜色**（CST 的 ``Material.Colour``）。
             支持三种写法：``'#RRGGBB'`` / ``'#RGB'`` 十六进制字符串、
             ``(r, g, b)`` 且三分量在 0~1、``(r, g, b)`` 且三分量在 0~255
-            （自动归一化）。**不传时与旧版行为完全一致**（用 CST 默认色）。
+            （自动归一化）。省略颜色时在创建材料前按名称分色，已指定颜色优先。
             例：``color='#4ec9b0'``、``color=(78, 201, 176)``、``color=(0.31, 0.79, 0.69)``
         :param colour: ``color`` 的英式拼写别名（两者同时给会报 ``ValueError``）
         :param dispersion_model_eps: str 可选，电色散模型。支持
@@ -397,14 +434,12 @@ End With
             .TanDGiven "True"
             .TanDModel "ConstTanD"
             '''
-        colour_block = ""
-        if color is not None:
-            r, g, b = _parse_colour(color)
-            colour_block = f'            .Colour "{r}", "{g}", "{b}"\n'
         dispersion_block = _material_dispersion_block(
             dispersion_model_eps, eps_infinity, dispersion_coeffs_eps, 'eps')
         dispersion_block += _material_dispersion_block(
             dispersion_model_mu, mu_infinity, dispersion_coeffs_mu, 'mu')
+        r, g, b = _creation_rgb(self, name, color)
+        colour_block = f'            .Colour "{r}", "{g}", "{b}"\n'
         f1 = f"""
         With Material
             .Reset
@@ -475,7 +510,6 @@ End With
             if color is not None:
                 raise ValueError('color and colour are aliases; supply only one')
             color = colour
-        rgb = _parse_colour(color) if color is not None else None
         blocks = []
         for key, values, imaginary, axes in (
                 ('epsilon_r', epsilon_tensor, epsilon_imag, epsilon_axes),
@@ -519,8 +553,8 @@ End With
                  '    .Folder ""', '    .FrqType "all"',
                  '    .Type "Tensor formula"', '    .SetMaterialUnit "GHz", "mm"']
         lines.extend(blocks)
-        if rgb is not None:
-            lines.append('    .Colour "{}", "{}", "{}"'.format(*rgb))
+        rgb = _creation_rgb(self, name, color)
+        lines.append('    .Colour "{}", "{}", "{}"'.format(*rgb))
         lines.extend(['    .Create', 'End With'])
         self.cst_file.model3d.add_to_history(f'Material: {name}', '\n'.join(lines))
 
@@ -582,7 +616,7 @@ End With
             if color is not None:
                 raise ValueError('color and colour are aliases; supply only one')
             color = colour
-        rgb = _parse_colour(color) if color is not None else None
+        rgb = _creation_rgb(self, name, color)
         lines = [
             'With Material', '    .Reset', f'    .Name "{name}"',
             '    .Folder ""', '    .FrqType "all"', '    .Type "Normal"',
@@ -597,8 +631,7 @@ End With
         ]
         lines.extend(f'    .DispCoeff4Mu{axis} "{value}"'
                      for axis, value in zip('XYZ', direction))
-        if rgb is not None:
-            lines.append('    .Colour "{}", "{}", "{}"'.format(*rgb))
+        lines.append('    .Colour "{}", "{}", "{}"'.format(*rgb))
         lines.extend(['    .Create', 'End With'])
         self.cst_file.model3d.add_to_history(f'Material: {name}', '\n'.join(lines))
 

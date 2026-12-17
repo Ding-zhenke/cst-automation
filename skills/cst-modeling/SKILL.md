@@ -49,9 +49,19 @@ API。不得用自拼原生命令代替已有 API 来完成整台设备。若已
 超时查原任务与现场，不复制/重放未知阶段。探测输出在 Python
 写报告，不污染模型回放历史；弹窗按实际标题、正文、按钮和进程归属诊断。
 
-历史错误优先按 [cst-diagnostics](../cst-diagnostics/SKILL.md) 通过任务回执、异常、
-CST 消息和弹窗文本定位并修正源代码，Computer Use 仅在文本不可读或程序化处理
-不足时使用。空工程也会因无效命令报错；不能跳过失败历史或屏蔽错误来宣称构建成功。
+**建模报错。** 从原 job 的异常、`model_api.calls[序号].方法`、CST 消息定位生成代码。
+遇到 History Error，按[定向 API 流程](../../docs/guides/cst_dialogs.md#历史错误优先代码诊断)
+核对所属窗口并确认单一 OK，跟踪原调用返回。直接使用现有建模授权，无需申请桌面控制。
+本次从代码新建的草稿失败时，按[放弃失败草稿](../cst-sessions/references/project-lifecycle.md#放弃失败草稿)
+关闭该标签、修改建模 Python、从空工程重建。删除元件、禁用历史或跳过失败步骤均不用于纠错。
+
+**交付视图。** 材料按名称分色，沿用指定颜色，核对[材料颜色表](references/port-material-review.md#材料前置检查)。
+保持 Axes 和 Bounding Box 开启。支持 `model-build-v1` 的 worker 在几何阶段保存前
+打开包围盒并执行 Reset View，首次还检查坐标轴。交付时在最后一次重开后或最后阶段完成后
+向所属会话提交 `reset_view`（仅传 `project_id`）。检查 `view_reset.returned=true`
+和 `view_reset.visibility` 中 `axes`、`box` 均为 `On`。控件不可读时用目标窗口只读截图
+核对，并说明缺项。直接使用已授权的 Python 建模脚本时，保存前依次调用
+`app.cst_file.model3d.Plot.DrawBox(True)` 与 `app.reset_view()`。
 
 交付原工程最终 CST、必需配套目录、可复现建模 Python 和所需 PNG；阶段副本、备份、
 额外矢量格式和压缩包按用户需求提供。建模收尾时按下述规则清理过程工程，保留工作 DE。

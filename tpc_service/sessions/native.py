@@ -159,7 +159,7 @@ class Runtime:
         if expected and file_digest(record['path']) != expected:
             raise ServiceError('session_project_changed', 'Saved project changed outside this session; inspect before overwriting')
 
-    def save(self, app, project_id):
+    def save(self, app, project_id, *, material_colors=None):
         mark_stage(self, 'project.prepare_save')
         state = self.state()
         record = state['projects'][project_id]
@@ -167,6 +167,8 @@ class Runtime:
         app.save(record['path'], allow_overwrite=True)
         mark_stage(self, 'project.digest_after_save')
         record.update(saved_digest=file_digest(record['path']), saved=True)
+        if material_colors:
+            record.setdefault('material_colors', {}).update(material_colors)
         mark_stage(self, 'project.persist_saved_record')
         self.update(projects=state['projects'])
         return record

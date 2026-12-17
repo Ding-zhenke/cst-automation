@@ -62,6 +62,11 @@ Qt 的虚拟按钮无法用标准 Win32 Button 发送路径操作。已知 Histo
 
 ## 历史错误优先代码诊断
 
+所属会话的 `model-build-v1` 在 3D 建模和校验期间使用 CST 的
+`DesignEnvironment.quiet_mode_enabled()`，随后恢复原模式。需要输入的提示仍可能出现。
+已授权建模时，关闭本次命令引起、已核对且只有 OK 可确认的 History Error 随原任务处理，
+直接调用下述定向 API，无需申请 Computer Use。保留原失败，检查返回结果和生成代码。
+
 默认尽量少用 Computer Use。先读取原会话 job 的异常、`runtime_diagnostics`、CST
 消息以及目标 PID 的弹窗快照；文本和归属已完整时，不为同一信息重复截图或开界面。
 
@@ -75,9 +80,9 @@ Qt 的虚拟按钮无法用标准 Win32 Button 发送路径操作。已知 Histo
    可使用已有 `dismiss_dialogs` 指定该窗口、完整按钮文字和 `expected_message`
    完整 `(title, body)` 进行定向确认，再确认窗口消失。错误框不加入后台自动确认
    白名单；若有保存、覆盖或其它选择，按已知授权判断，不能一律点 OK。
-3. 读取原调用最终返回/异常，确认现场和保存基线后再修正源代码与失败阶段；原调用
-   仍阻塞时不追加 SDK 写入、不重放。会话进入 `needs_reconcile` 时仍遵守会话恢复
-   的显式核对规则，不能为绕开它换 request_id 或新建工程。
+3. 读取原调用最终返回/异常，确认现场和保存基线。原调用仍阻塞时不追加 SDK 写入。
+   对已返回的本次新建草稿错误，按[放弃失败草稿](../../skills/cst-sessions/references/project-lifecycle.md#放弃失败草稿)
+   关闭失败标签、修改源码并从空工程重建。其余情况按原会话恢复规则处理。
 4. Qt 虚拟按钮采用下面的受限入口。正文或按钮不可读时先截图；截图不能补造 UIA
    runtime ID、控件读回或自动解除原有操作限制。归属不明时先查清进程与窗口。
    只有需要打开未显示的内容、切换页面或操作控件，且适用的程序化入口不可用时，
@@ -96,7 +101,7 @@ Qt 的虚拟按钮无法用标准 Win32 Button 发送路径操作。已知 Histo
 from cst_solver import qt_history_error
 
 before = qt_history_error.inspect(pid=owned_pid, hwnd=observed_hwnd,
-                                  expected_creation_time=owned_creation_time)
+                                  expected_creation_time=str(owned_creation_time))
 # Review the entire snapshot against the original failure before acknowledging.
 receipt = qt_history_error.acknowledge(before, authorization_note=acknowledgement_authorization)
 ```

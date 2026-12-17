@@ -8,6 +8,11 @@ from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY
 
 
 def validate(operation, params):
+    from . import model_build
+    if operation == model_build.DISCARD:
+        model_build.validate(params)
+        return
+
     def require(condition, message):
         if not condition:
             raise ServiceError('invalid_session_argument', message)
@@ -26,6 +31,9 @@ def validate(operation, params):
             raise ServiceError('invalid_session_argument', str(exc)) from exc
         return
     identifier(params.get('project_id'))
+    if operation == 'reset_view':
+        require(set(params) == {'project_id'}, 'Reset View takes only project_id')
+        return
     from . import model_exports
     if operation in model_exports.OPERATIONS:
         model_exports.validate(operation, params)

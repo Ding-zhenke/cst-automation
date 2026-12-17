@@ -7,6 +7,7 @@ from .native import file_digest
 from .store import contained, identifier, lock, write
 from .diagnostics import exception_diagnostics, exception_repr, mark_stage
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY, is_native_vba_response
+from . import model_build
 
 
 def execute(runtime, job):
@@ -158,6 +159,10 @@ def _execute_operation(runtime, job):
     if operation == SCHEMATIC_RECOVERY:
         from .schematic_recovery import recover
         return recover(runtime, job)
+    if operation == model_build.DISCARD:
+        return model_build.discard(runtime, job)
+    if operation == 'reset_view':
+        return model_build.fit_open_tab(runtime, params['project_id'])
     if params.get('depends_on'):
         from .job_index import JobIndex
         with lock(runtime.folder / 'state.lock'):
@@ -292,6 +297,8 @@ def _execute_operation(runtime, job):
                                           'source_path': source, 'saved': False,
                                           'lifetime': params.get('lifetime', 'working'),
                                           'copy_reason': params.get('copy_reason')}
+        if operation == 'create_project' and project_type == 'MWS' and runtime.backend == 'cst':
+            state['projects'][project_id]['build_origin_job_id'] = job.get('job_id')
         if 'working_path' in params:
             state['projects'][project_id]['path_authorization'] = {
                 'working_path': str(path), 'operation': operation}
@@ -509,6 +516,18 @@ def _execute_operation(runtime, job):
         return {'reloaded': True, 'saved': False, 'project_id': project_id,
                 'saved_digest': expected, 'backend': 'cst', 'solver_verified': False,
                 'readback_verified': False}
+    if model_build.is_build(runtime, job):
+        with model_build.scope(runtime, app, job, record) as quiet:
+            api_result, validation = _apply_stage(runtime, job, app, record, building=True)
+        model_build.check_monitor(runtime)
+        api_result.update(quiet_mode_used=quiet, view_reset=model_build.reset_view(runtime, app))
+        model_build.check_monitor(runtime)
+        return _save_stage(runtime, job, app, api_result, validation)
+    return _apply_stage(runtime, job, app, record, building=False)
+
+
+def _apply_stage(runtime, job, app, record, *, building):
+    operation, params = job['operation'], job['params']
     api_result = {}
     if operation == 'configure_sweep':
         if runtime.backend == 'fake':
@@ -532,7 +551,15 @@ def _execute_operation(runtime, job):
             app.cst_file.setdefault('api_calls', []).extend(params['calls'])
             api_result = {'python_api_calls':len(params['calls']), 'native_executed':False}
         else:
-            api_result = dispatch(app, params['calls'])
+            if building:
+                from .material_colors import plan
+                calls, colors = plan(params['calls'], record.get('material_colors', {}))
+                api_result = dispatch(app, calls, before_call=lambda index, method:
+                                      model_build.before_call(runtime, index, method))
+                if colors:
+                    api_result['material_colors'] = colors
+            else:
+                api_result = dispatch(app, params['calls'])
     elif operation == 'history':
         mark_stage(runtime, 'history.validate_request')
         domain = params.get('domain', 'model3d')
@@ -596,6 +623,8 @@ def _execute_operation(runtime, job):
     else:
         raise ServiceError('unknown_session_operation', 'Unsupported session operation')
     validation = None
+    if building:
+        model_build.check_monitor(runtime)
     if runtime.backend == 'cst' and not (operation == 'history' and params.get('domain') == 'schematic'):
         mark_stage(runtime, 'model.validate')
         from .model_api import settings_only
@@ -607,6 +636,8 @@ def _execute_operation(runtime, job):
         else:
             validation = (app.validate_model(rebuild_mode='parametric')
                           if operation == 'set_parameters' else app.validate_model())
+        if building:
+            model_build.check_monitor(runtime)
         # CST can return the same informational solver messages on every read.
         # They do not indicate a failed parameter refresh or block a native EM
         # sweep. Keep warnings/errors/unknown messages and a failed Rebuild as
@@ -619,7 +650,11 @@ def _execute_operation(runtime, job):
                 raise ServiceError('session_geometry_unverified', 'Rebuild did not return normally; inspect before saving',
                                    validation=validation, project_id=params['project_id'],
                                    saved=False, execution_returned=False)
-            # Save partial evidence without permitting subsequent dependent stages.
+            if building and model_build.is_draft(record):
+                raise ServiceError('session_geometry_unverified', 'Draft validation failed before save',
+                                   validation=validation, project_id=params['project_id'],
+                                   saved=False, execution_returned=True)
+            # Retain the original partial-evidence contract for existing projects and settings.
             saved = runtime.save(app, params['project_id'])
             outcome = dict(project=record['path'], operation=operation, operation_id=job.get('operation_id'),
                            job_id=job.get('job_id'), execution_returned=True, validation_returned=True,
@@ -635,12 +670,23 @@ def _execute_operation(runtime, job):
         # Legacy history can contain descriptions; restore metadata after rebuild.
         for name, text in params.get('expressions', {}).items():
             app._set_parameter_description(name, text)
+    if building:
+        return api_result, validation
+    return _save_stage(runtime, job, app, api_result, validation)
+
+
+def _save_stage(runtime, job, app, api_result, validation):
+    params = job['params']
     mark_stage(runtime, 'operation.save')
-    record = runtime.save(app, params['project_id'])
+    options = {'material_colors': api_result['material_colors']} if 'material_colors' in api_result else {}
+    record = runtime.save(app, params['project_id'], **options)
     checkpoint = {'job_id': job['job_id'], 'operation_id': job['operation_id'],
                   'fingerprint': job['fingerprint'], 'project_id': params['project_id'],
                   'saved_digest': record['saved_digest'], 'saved': True, 'readback_verified': False,
                   'geometry_validation': validation}
+    if 'view_reset' in api_result:
+        checkpoint.update(view_reset=api_result['view_reset'], quiet_mode_used=api_result['quiet_mode_used'])
+    checkpoint.update(options)
     mark_stage(runtime, 'checkpoint.write')
     write(runtime.folder / 'checkpoints' / (job['job_id'] + '.json'), checkpoint)
     return dict(checkpoint, backend=runtime.backend, solver_verified=False, **api_result)
