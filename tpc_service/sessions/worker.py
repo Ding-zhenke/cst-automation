@@ -11,7 +11,7 @@ from tpc_service.errors import ServiceError
 from .store import lock, process_identity, read, write
 from .diagnostics import mark_stage, exception_diagnostics, exception_repr
 from .manager import FENCED_OPERATIONS
-from . import model_exports
+from . import model_build, model_exports
 from .job_index import JobIndex
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY, ROLLBACK_ERROR, returned_vba_error
 
@@ -204,6 +204,12 @@ def _finish_failed_job(job, error, state, *, monitor_failure=None, monitor_snaps
         state['last_static_read_error'] = error
         evidence.update(decision=prior, reason='static_read_refused_without_mutation')
         return
+    if job['operation'] == 'reset_view' and not monitor_failure:
+        evidence.update(decision=prior, reason='view_only_without_model_write')
+        return
+    if job['operation'] == model_build.DISCARD and error.get('code') == model_build.REFUSED and not monitor_failure:
+        evidence.update(decision=prior, reason='draft_discard_refused_before_close')
+        return
     if job['operation'] == SCHEMATIC_RECOVERY and error.get('code') != ROLLBACK_ERROR and not monitor_failure:
         state['last_schematic_recovery_error'] = error
         evidence.update(decision=prior, reason='schematic_recovery_refused_before_mutation')
@@ -272,6 +278,7 @@ def run(folder):
                 if capability is not None:
                     state['worker_capabilities'].append(capability)
             state['worker_capabilities'].append(EM_ONLY_CAPABILITY)
+            state['worker_capabilities'].append(model_build.CAPABILITY)
             state['worker_capabilities'].append(PORT_IDENTITY_CAPABILITY)
             state['worker_capabilities'].append(HANDOFF_CAPABILITY)
             state['worker_capabilities'].append(EXPLORATORY_SP_NETWORK_CAPABILITY)
@@ -400,6 +407,7 @@ def run(folder):
                     monitor = DialogMonitor(job['job_id'], timeout=None,
                                             pid=lambda: (runtime.state()['environment'] or {}).get('pid'),
                                             on_event=diagnostic)
+                runtime.dialog_monitor = monitor
                 with monitor if monitor is not None else nullcontext():
                     mark_stage(runtime, 'worker.execute')
                     result = runtime.execute(job)
@@ -424,6 +432,9 @@ def run(folder):
             with lock(folder / 'state.lock'):
                 write(folder / 'jobs' / (job['job_id'] + '.json'), job)
                 state = read(folder / 'session.json')
+                if job['operation'] == model_build.DISCARD and job['status'] == 'succeeded':
+                    model_build.finish(state, job)
+                    write(folder / 'session.json', state)
                 if job['operation'] == 'close' and job['status'] == 'succeeded':
                     state['status'] = 'closed'
                     write(folder / 'session.json', state)

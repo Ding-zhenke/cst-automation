@@ -5,7 +5,7 @@ create_material_custom() 颜色参数单元测试
 
 离线用例（假 CST 对象），验证：
 
-* 不传颜色时 VBA **与旧版完全一致**（向后兼容）
+* 省略颜色时创建阶段自动分色，物性与历史标签保持不变
 * 三种颜色写法都能归一化成 CST 的 ``.Colour "r", "g", "b"``
 * ``color`` / ``colour`` 拼写别名
 * 非法输入抛 ``ValueError``（不静默写错颜色）
@@ -63,14 +63,34 @@ def _make(**kwargs):
 # 向后兼容
 # ============================================================
 
-def test_no_color_matches_legacy_vba():
+def test_default_color_is_part_of_material_creation():
     label, vba = _make()
-    assert '.Colour' not in vba
+    assert vba.index('.Colour') < vba.index('.Create')
     assert '.Epsilon "11.9"' in vba
     assert '.Kappa "0"' in vba
     assert vba.rstrip().endswith('End With')
     # 历史标签必须保持旧值（旧工程历史里有同名条目，改了会让对比历史失配）
     assert label == 'Material: mTest'
+
+
+def test_direct_build_materials_have_distinct_colors_in_one_block_each():
+    app = _App()
+    app.new_material('Silicon (lossy)')
+    app.new_material('Quartz (Fused) (lossy)')
+    app.new_material('Copper (annealed)')
+    app.create_material_custom('fixed', 2, 1, 0, colour='#2878B5')
+    for i in range(16):
+        app.create_material_custom(f'layer-{i}', 3, 1, 0)
+    app.create_material_tensor('tensor', 2, [[1, 0, 0], [0, 1, 0], [0, 0, 1]])
+    app.create_material_gyrotropic('ferrite', 12, larmor_omega=1, gyrotropic_omega=2, damping=0)
+    history = app.cst_file.model3d.history
+    assert len(history) == 22
+    colors = set()
+    for _, block in history:
+        assert block.count('.Colour ') == 1 and block.index('.Colour') < block.index('.Create')
+        assert '.ChangeColor' not in block
+        colors.add(block.split('.Colour ')[1].splitlines()[0])
+    assert len(colors) == len(history)
 
 
 # ============================================================

@@ -1,3 +1,21 @@
+## 2026-12-17 — 3D build, draft discard and delivery view
+
+Offline runs exercise quiet mode restoration, failed-call indexing, a latched
+History Error stopping subsequent calls, preservation of the saved baseline,
+and closing only the failed draft. Negative cases include ambiguous native
+returns, changed files, other queued work, running solvers and mismatched DEs.
+Tests check that creation emits one colored history block per material,
+including distinct silicon and quartz presets and caller-specified colors.
+They also cover drawing the box and fitting the camera before save, and a
+separate fit after reopening. The PowerShell decision logic uses mock
+checkboxes in On, Off and Indeterminate states.
+
+CST 2026 installed help documents DesignEnvironment.quiet_mode_enabled,
+Project.close, Plot.DrawBox and Plot.ZoomToStructure. The Axes fallback uses
+Windows UI Automation TogglePattern. Live dialog suppression, visibility
+control availability, rendered colors and persistence on reopen still need
+verification on a licensed project.
+
 ## 2026-12-10: task dialog monitoring during CST startup
 
 - Offline regression reproduces the premature failure with a foreign Material

@@ -326,7 +326,7 @@ def validate_calls(calls):
         if len(replacements) != len(calls) or len(ids) != len(set(ids)) or preserved & set(ids):
             raise ServiceError('invalid_session_argument', 'Replacement-only batch requires unique targets disjoint from preserved IDs')
 
-def dispatch(app,calls):
+def dispatch(app,calls, *, before_call=None):
     validate_calls(calls)
     receipts = []
     if calls[0]['method'] == 'replace_port_with_waveguide':
@@ -341,6 +341,8 @@ def dispatch(app,calls):
             raise ServiceError('session_port_replacement_failed', str(exc), receipt=exc.receipt) from exc
     for index, call in enumerate(calls):
         from cst_solver.simulation.port_replacement import PortReplacementError
+        if before_call is not None:
+            before_call(index, call['method'])
         try:
             result = getattr(app,call['method'])(*call.get('args',[]),**call.get('kwargs',{}))
         except PortReplacementError as exc:

@@ -16,6 +16,7 @@ import time
 from contextlib import contextmanager
 from cst_solver.failures import structured_error
 from cst_solver.host import process_identity
+from cst_solver.qt_history_error import TITLES as HISTORY_ERROR_TITLES
 
 __all__ = ['list_windows', 'describe_windows', 'list_dialogs', 'describe_dialogs',
            'save_prompts', 'dismiss_dialogs', 'check_dialogs', 'guard',
@@ -34,8 +35,10 @@ _DIALOG_CLASS = '#32770'                  # 标准 Win32 对话框 / 消息框�
 _QT_DIALOG_CLASS_PREFIX = 'Qt'
 # 已知标题可识别无 owner 的 Qt 弹窗；未知标题由 owner 被禁用的模态关系识别。
 # 普通 Qt 主窗口/无标题工具窗不能仅凭类名判为对话框。
+_HISTORY_TITLES = tuple(title.lower() for title in HISTORY_ERROR_TITLES)
 _QT_DIALOG_TITLE_KEYWORDS = ('save as', 'open', '另存为', '保存为', '打开',
-                             'warning', 'error', 'information', '警告', '错误', '提示')
+                             'warning', 'error', 'information', '警告', '错误', '提示',
+                             *_HISTORY_TITLES)
 
 # Win32 常量
 _GW_OWNER = 4
@@ -435,7 +438,7 @@ def list_dialogs(only_cst=True, *, pid=None):
                       dialog.get('owner') and dialog.get('owner_pid') == dialog['pid'] and
                       dialog.get('responding') and not content.get('has_progress'))
         dialog['classification'] = 'decoration' if decoration else 'progress' if progress else 'dialog'
-        dialog['error_code'] = ('cst_history_error' if dialog['title'].strip().lower() == 'history error'
+        dialog['error_code'] = ('cst_history_error' if dialog['title'].strip().lower() in _HISTORY_TITLES
                                 else 'cst_dialog_unknown' if dialog['blocking'] and not decoration else None)
         # A diagnostic category is not permission to choose a retention policy.
         if dialog['blocking'] and not decoration and dialog['title'].strip().lower() == 'results may get incompatible with model':

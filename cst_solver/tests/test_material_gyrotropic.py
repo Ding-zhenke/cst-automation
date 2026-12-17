@@ -75,7 +75,7 @@ def test_default_bias_direction_and_zero_damping_are_supported():
     assert '.DispCoeff4MuY "0"' in vba
     assert '.DispCoeff4MuZ "1"' in vba
     assert '.DispCoeff3Mu "0"' in vba
-    assert '.Colour ' not in vba
+    assert vba.index('.Colour ') < vba.index('.Create')
 
 
 def test_angular_frequency_values_are_forwarded_without_implicit_two_pi_conversion():

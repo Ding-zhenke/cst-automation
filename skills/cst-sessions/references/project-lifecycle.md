@@ -8,12 +8,29 @@
 只有用户要求续改/恢复已有工程，或任务需要不可替代的已有工程内容时才导入 CST，
 并记录复用理由。不要把有历史错误的工程当模板再靠追加删除、禁用错误步骤来清理。
 
-“从空工程开始”只决定新模型的起点。绑定后的阶段构建、扫参、求解和恢复仍复用
-同一工程；发生错误先查原任务及保存基线，不自动新建版本或重放整台设备。
+绑定后的阶段构建、扫参、求解和未知状态恢复复用同一工程。遇到明确的建模错误，先查
+原任务和保存基线，符合下节条件的失败草稿走单独的关闭流程。
 
 创建/导入先取得所属环境，再登记新工程意图；首次复制输入不按丢失的旧工程处理。已复制或登记后失败时，按[初始意图恢复](../../../docs/guides/initial_project_intent_recovery.md)核对磁盘和原生空闲状态，用现有 API 记录定向处理后在原 project_id 接续；禁止手写 human_reviewed 或重放未知写入。
 
 对已保存且未绑定工作流的空工程，初始参数使用所属会话 `initialize_parameters`。绑定已审阅的保存摘要、完整映射摘要与依赖顺序，使用已有且兼容的空闲 worker；核对原生读回和保存回执。部分写入保留原失败，禁止整批静默重试或临时拼写 StoreParameter history。
+
+## 放弃失败草稿
+
+1. 对本次 `create_project` 新建、可从 Python 重建的 MWS 草稿，核对 worker 能力
+   `model-build-v1` 和原失败 job 的 `build_attempt`。出现 [History Error](../../../docs/guides/cst_dialogs.md#历史错误优先代码诊断)
+   时先用定向 API 处理，等原 job 进入 `failed`。核对失败调用、错误命令和上次保存摘要。
+   超时、断线、原调用未返回或结果未知时继续[接续原任务](session-operations.md#接续原任务)。
+2. 核实原会话为 `needs_reconcile`、原 worker 和 DE 在线、队列与工程空闲、无其他
+   待处理弹窗，且该标签只有本次可丢弃的修改。沿用用户已给的草稿丢弃授权。
+   在原会话提交 `discard_failed_build`，参数为 `project_id`、`failed_job_id`、
+   `expected_digest`（原保存摘要）、`confirm_idle=true`、`confirm_discard=true` 和
+   `review_note`（核对结果及授权依据）。常规 `close_project` 会先保存，留给正常收尾。
+3. 核对 `saved=false`、`tab_closed=true`、`retired=true`、`environment_closed=false`、
+   摘要未变和会话恢复 `ready`。保留原错误及上次保存文件。修改生成器中出错的调用，
+   检查修订后的阶段输入，实质几何变化重新预览审阅。原会话用新 `project_id`、
+   未占用路径与新请求和阶段 ID 执行 `create_project`，从空工程按依赖构建。
+   既有、导入、接管或受工作流保护的工程按[原基线恢复](session-operations.md#失败与基线审阅)处理。
 
 ## 操作前确定一个目标
 
@@ -24,7 +41,7 @@
 不强制先复制成 `model.cst` 再搬运。签名、拒绝覆盖及未知打开的占用保护见
 [正式工程路径](../../../docs/guides/session_formal_project_paths.md)。
 这些是后续新请求入口，不授权改名、移动或重开当前运行工程；现有任务先沿原引用完成。
-只有实际电路连接/几何拓扑改变，或用户需要独立参考工程时才创建新版本。
+除已核验关闭的失败草稿外，实际电路连接或几何拓扑改变、用户需要独立参考工程时才创建新版本。
 示意图审批和既有授权可连续覆盖后续配置；不要因例行保存、打包反复索取批准。
 
 使用当前通用库工作区的 `.venv/Scripts/python.exe` 绝对路径，先检查

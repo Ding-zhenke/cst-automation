@@ -1,5 +1,36 @@
 # cst-automation 与领域包的公共接口
 
+## Owned 3D building and failed drafts
+
+Workers advertising `model-build-v1` scope the DE's `quiet_mode_enabled()` to
+3D modeling and validation when available. Successful 3D `history` and
+non-settings `model_api` stages call `setup.reset_view()` before saving.
+`view_reset` reports the call outcome separately from geometry validation.
+After reopening for delivery, `reset_view` with just `project_id` activates the
+owned open tab and fits the camera without saving, rebuilding or adding history.
+The view receipt separates camera fit, `Plot.DrawBox(True)` and the Windows
+Axes checkbox readback. Only an identified, unchecked Axes control in the
+owned project window may be toggled. Unavailable readback remains explicit.
+Both Python factories and `model_api` emit `.Colour` before `.Create` in the
+same material block for custom, tensor and gyrotropic materials. Omitted
+colors use a name-based palette. Explicit `color` and `colour` take precedence.
+The saved project record tracks submitted `material_colors` as RGB hex strings.
+Low-level material factory signatures and caller-supplied physics are unchanged.
+The original failed job, its messages and the last saved baseline remain available.
+
+For a disposable MWS created with `create_project` by this worker, submit
+`discard_failed_build` with `project_id`, `failed_job_id`, `expected_digest`,
+`confirm_idle=true`, `confirm_discard=true` and a bounded `review_note` covering
+the failed draft and absence of unrelated edits. This operation requires the
+current returned build error, matching original worker, DE and open project,
+unchanged saved file and an otherwise idle queue. It calls native `Project.close()`
+without saving, verifies the surviving tabs and digest, and retires that ID.
+Only a verified success releases this failure. The receipt reports `saved=false`,
+`tab_closed=true`, `retired=true`, `environment_closed=false`, `files_deleted=false`.
+Correct the Python generator and explicitly submit `create_project` with a new
+ID, unused destination and fresh request/stage IDs on the same session.
+Ordinary `close_project` retains its save-first contract.
+
 ## Saved CST and ADS engineering evidence
 
 - `cst_automation.isolator_bands.analyze_isolator_band` and `rank_candidates` accept directed carrier measurements, RF sweep grids, an anchor and joint limits. Band edges are sampled endpoints. Ranking can use bandwidth, mean or maximum insertion loss. [ADS results](../skills/keysight-ads-results/SKILL.md).
