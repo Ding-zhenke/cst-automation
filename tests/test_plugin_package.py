@@ -108,6 +108,7 @@ def test_plugin_is_self_contained_and_preserves_skills(tmp_path):
                 "skills/keysight-ads-simulation/agents/openai.yaml",
                 "skills/cst-figures/assets/research.mplstyle",
                 "skills/cst-sessions/scripts/check_workflow.py",
+                "skills/keysight-ads-schematic/scripts/ideal_bias_tee.py",
                 "skills/keysight-ads-simulation/scripts/invoke_hidden.ps1"} <= names
         assert not names.intersection({".env", "docs/guides/unlinked.md", "docs/VALIDATION.md",
                                        "skills/cst-circuit/private.json", "docs/MIGRATION_MAP.md",

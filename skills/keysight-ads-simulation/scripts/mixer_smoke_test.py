@@ -148,6 +148,7 @@ def run_smoke_test(args: argparse.Namespace) -> dict[str, Any]:
         lo = design.add_instance(("ads_sources", "P_1Tone", "symbol"), (-4, 1), name="LO1", angle=-90)
         lo.parameters["Num"].value = "1"
         lo.parameters["Z"].value = f"{args.reference_ohms:g} Ohm"
+        lo.parameters["Vdc"].value = "0 V"
         lo.parameters["P"].value = f"polar(dbmtow({args.lo_power_dbm:g}),0)"
         lo.parameters["Freq"].value = f"{args.lo_frequency_hz:g} Hz"
         lo.parameters["Noise"].value = "no"
@@ -155,6 +156,7 @@ def run_smoke_test(args: argparse.Namespace) -> dict[str, Any]:
         rf = design.add_instance(("ads_sources", "P_1Tone", "symbol"), (-4, -1), name="RF1", angle=-90)
         rf.parameters["Num"].value = "2"
         rf.parameters["Z"].value = f"{args.reference_ohms:g} Ohm"
+        rf.parameters["Vdc"].value = "0 V"
         rf.parameters["P"].value = f"polar(dbmtow({args.rf_power_dbm:g}),0)"
         rf.parameters["Freq"].value = f"{args.rf_frequency_hz:g} Hz"
         rf.parameters["Noise"].value = "no"

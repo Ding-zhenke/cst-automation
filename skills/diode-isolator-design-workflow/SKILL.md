@@ -13,6 +13,8 @@ For a single loaded diode and its static S2P deliverable, use [single-diode stat
 
 ## Isolator workflow with pumped HB
 
+ADS HB 默认将 RF 和泵浦功率源的 `Vdc` 均设为 `0 V`。独立 `V_DC` 经 [Ideal_BiasTee](../keysight-ads-simulation/references/nonlinear-rf-workflows.md#ideal-bias-tee) 向指定控制端加偏置。按实际接线保留另一端的直流回路或隔直器。双向测试分别接线，可共用偏置变量。关泵对照保留同一偏置网络。
+
 For “keep the previous design except …” or a whole-device versus hybrid comparison, [compare the two saved candidates](../cst-sessions/references/candidate-comparison.md) before interpreting a shift. Use their actual pitch, retained branches, EM block pins and source settings. The same comparison records supply the connectivity preview.
 
 | Stage | Evidence to carry forward |
