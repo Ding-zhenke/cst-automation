@@ -77,6 +77,14 @@ Codex can use `Result.export_touchstone_sweep` to produce one `run_<id>.s2p` per
 
 The example builds the `Mixer_HB` schematic using the ADS Python API. The two input frequencies predict the difference tone at 100 MHz. Its amplitude comes from the output dataset, `simulation/Mixer_HB.ds`. Running the script with `--with-report` also produces a spectrum CSV and a Chinese-language report. This example requires a licensed local ADS installation. [Mixer example script](skills/keysight-ads-simulation/scripts/mixer_smoke_test.py) · [ADS environment setup](skills/keysight-ads-simulation/references/environment-and-compatibility.md)
 
+### Apply an independent DC bias in ADS
+
+> Create an editable `Ideal_BiasTee` and an HB example in a new workspace at `<workspace path>`. Set the 50 Ω generator to 4.75 GHz and 16.0206 dBm with Vdc at 0 V. Connect a separate 1 V DC supply and a 50 Ω output load. Save and reopen the design, then verify the three pins and the netlist. Leave the simulation unrun.
+
+![Ideal bias tee with DC_Block on the RF path, DC_Feed from the 1 V supply to P3 and a 50 Ω termination at P4](docs/images/ads-ideal-bias-tee.png)
+
+The 50 Ω on the left is the generator's output impedance. `DC_Block` keeps it out of the DC path. The 50 Ω on the right terminates P4. Both P3 and P4 sit at 1 V relative to ground if the bias feed and control line have zero DC voltage drop. The standalone example connects the combined port directly to the 50 Ω load to check the tee in isolation. [Cell builder](skills/keysight-ads-schematic/scripts/ideal_bias_tee.py) · [Pinout and wiring](skills/keysight-ads-simulation/references/nonlinear-rf-workflows.md#ideal-bias-tee)
+
 ## Set up Codex
 
 **Work from the source repository.** In Windows PowerShell, use Python 3.9 or later for the commands below. They create a virtual environment and install the package and plotting dependencies. Native CST calls also require an interpreter compatible with the local CST SDK.
