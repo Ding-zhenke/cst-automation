@@ -52,7 +52,7 @@ for band in bands:
 
 ## 让 AI 参与建模和仿真
 
-对一个实际工程，说清楚 **输入在哪里、这次做到哪一步、用什么核对结果**。例如「先给我看端口图」「现在可以运行一次」「只读已保存的结果」会让 Codex 选择不同的操作。下面是三个常见任务。
+对一个实际工程，说清楚 **输入在哪里、这次做到哪一步、用什么核对结果**。例如「先给我看端口图」「现在可以运行一次」「只读已保存的结果」会让 Codex 选择不同的操作。
 
 ### 先看端口怎么放，再建波导
 
@@ -81,6 +81,14 @@ Codex 可以通过 `Result.export_touchstone_sweep` 交付每个工况的 `run_<
 > 用仓库的 ADS 混频器示例，在新目录 `<工作区路径>` 搭一个可编辑的二极管混频器。LO 设为 1 GHz，RF 设为 1.1 GHz，运行谐波平衡（HB）并生成报告。请从结果数据集找到 100 MHz 差频分量，列出实际频率、幅值和单位，给我原理图所在的 cell、数据集和频谱 CSV。
 
 这个例子通过 ADS 自带的 Python API 搭建 `Mixer_HB` 原理图。1.1 GHz − 1 GHz 给出预期差频，实际幅值从求解生成的 `simulation/Mixer_HB.ds` 中提取。示例脚本的 `--with-report` 选项还会生成频谱 CSV 和中文报告。运行需要本机 ADS 及相应许可证。[混频器示例脚本](skills/keysight-ads-simulation/scripts/mixer_smoke_test.py) · [ADS 运行环境](skills/keysight-ads-simulation/references/environment-and-compatibility.md)
+
+### 在 ADS 中用理想 Bias-Tee 加直流偏置
+
+> 在新工作区 `<工作区路径>` 创建可编辑的 `Ideal_BiasTee` 和 HB 示例。功率源设为 4.75 GHz、16.0206 dBm、50 Ω，Vdc 设为 0 V。用独立的 1 V 直流源加偏置，输出接 50 Ω 负载。保存重开，核对三个引脚和网表，先不求解。
+
+![理想 Bias-Tee 接线示意图，射频源经 DC_Block 隔直，独立 1 V 电源经 DC_Feed 接入 P3，P4 接 50 Ω 终端](docs/images/ads-ideal-bias-tee.png)
+
+图中左侧的 50 Ω 是功率源内阻，`DC_Block` 将它隔离在直流回路之外。右侧的 50 Ω 是 P4 终端。图中 P3、P4 对地均为 1 V 的条件是偏置支路和控制线的直流压降均为零。示例将合路端直接接到 50 Ω 负载，方便单独检查偏置器。[封装脚本](skills/keysight-ads-schematic/scripts/ideal_bias_tee.py) · [引脚与接线说明](skills/keysight-ads-simulation/references/nonlinear-rf-workflows.md#ideal-bias-tee)
 
 ## 接入 Codex
 
