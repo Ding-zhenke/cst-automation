@@ -13,7 +13,7 @@ Before the first ADS import or launch, follow the [native preflight](../keysight
 
 Use the [Design Environment API and parameter checks](../keysight-ads-simulation/references/design-and-simulation.md#build-with-the-design-environment-api). For a parameter inherited from a shared cell or variable, locate its owner and use the target instance override where supported. Edit the identified design in place when requested. Use the workspace creation steps for a new project. Save, read back instance parameters and compare the generated netlist against the intended changes. For manual tuning, that saved editable design completes the task.
 
-When building or replacing single-tone HB signal generators, prefer `P_1Tone` for both RF and pump. Expose the two power settings in dBm. Use the built-in `Z` and `Vdc` for source impedance and shared offset. Omit duplicate series resistors and `V_DC` sources. Follow [HB signal generators](../keysight-ads-simulation/references/nonlinear-rf-workflows.md#hb-signal-generators) for conversion and wiring checks.
+When building or replacing HB drives, prefer `P_1Tone` for RF and pump, set power in dBm, use the built-in `Z` once and explicitly set every power source to `Vdc=0 V`. By default inject bias from a separate `V_DC` through `Ideal_BiasTee`. Use the [cell builder](scripts/ideal_bias_tee.py) and follow [pin order and wiring checks](../keysight-ads-simulation/references/nonlinear-rf-workflows.md#ideal-bias-tee). Keep the bias source and its adjustment on the parent sheet.
 
 For an isolator optimization schematic, follow [joint ADS optimization](../diode-isolator-design-workflow/SKILL.md#joint-ads-optimization) for the shared device cell, three independent instances and controller bindings.
 

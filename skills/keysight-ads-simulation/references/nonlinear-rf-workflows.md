@@ -13,21 +13,20 @@ Record tone order, powers, impedances, bias, harmonic and mixing orders, oversam
 For single-tone RF and pump generators, prefer `ads_sources:P_1Tone`. Give
 each port a unique `Num`. Set `Z` to the generator output impedance (typically
 `50 Ohm`) and use separate dBm variables for the two levels. Convert to watts
-inside `P` with `dbmtow`. For example, these instance settings model an
-unmodulated RF generator and a pump with a shared DC offset.
+inside `P` with `dbmtow`. Set every power source's `Vdc` explicitly to
+`0 V`, including inactive ports. Use the [independent bias path](#ideal-bias-tee)
+for any required DC injection.
 
 | Parameter | RF | Pump |
 | --- | --- | --- |
 | `P` | `polar(dbmtow(P_RF_dBm),0)` | `polar(dbmtow(Pump_dBm),0)` |
 | `Freq` | `RF_GHz GHz` | `Pump_GHz GHz` |
 | `Z` | `50 Ohm` | `50 Ohm` |
-| `Vdc` | `0 V` | `PumpBias` |
+| `Vdc` | `0 V` | `0 V` |
 
 Use the requested phases in degrees. With unity modulation, `P` is the
 available power into a conjugate match at the generator plane. Account for
 feed losses and mismatch when comparing with power absorbed by the device.
-`Vdc` is the open-circuit DC offset. For external bias injection, model the
-bias tee and DC return explicitly and apply the offset only at its actual source.
 
 When converting a voltage drive with real series resistance `R`, use its
 open-circuit sinusoidal peak `Vpk`. Then `P_W = Vpk²/(8R)` and
@@ -40,28 +39,68 @@ port numbering, power, frequency, phase, impedance and DC paths. Keep the
 inactive port terminated. For a disabled tone use zero watts while
 preserving the requested bias. A 0 dBm tone supplies 1 mW into a match.
 
-## HB voltage source bias
+## Ideal bias tee
 
-For an explicitly requested voltage drive or a retained voltage-source
-testbench, set a shared DC offset once in `Vdc` on the
-`V_1Tone` or `V_nTone` instance. Keep the bias independently tunable, for
-example with `pump.parameters["Vdc"].value = "PumpBias"` and a voltage-valued
-`PumpBias` variable. Set the tone amplitudes and phases in `V` and their
-frequencies in `Freq`. For a grounded single-tone pump, check for a saved
-netlist entry like this (other source options omitted).
+For ADS HB, default to a separate `ads_sources:V_DC` and the three-pin
+`Ideal_BiasTee` at each port requiring combined RF and DC. Set the bias on
+the DC source alone, e.g. `bias.parameters["Vdc"].value = "PumpBias"`.
+Keep RF, pump, bias and termination settings on the parent sheet.
 
-```text
-V_Source:PUMP gen 0 Type="V_1Tone" V[1]=PumpPeak Freq[1]=Pump_GHz GHz Vdc=PumpBias
-R:RPUMP gen pump R=Zref
+| Pin | Parent connection | Inside the editable cell |
+| --- | --- | --- |
+| 1 · RF | Generator positive, `Vdc=0 V` | `ads_rflib:DC_Block`, Mode=1, passes nonzero frequencies to pin 3 |
+| 2 · DC | Positive of independent `V_DC` | `ads_rflib:DC_Feed`, Mode=-1, passes DC to pin 3 |
+| 3 · RF_DC | Biased device port, e.g. P3 | Common junction |
+
+Ground the source returns for a single-ended drive. The generator's 50 Ω
+stays on the RF side of the block. Keep the specified far-end termination
+and any actual DC block at P4. Use separate instances and nets per testbench.
+When migrating an existing drive, clear the old generator offset and move its
+signed bias expression to the independent supply. Preserve unrelated sources,
+physical resistors and current probes. Retain a legacy drive for an explicit
+reproduction or when editing only unrelated parameters.
+
+Use [ideal_bias_tee.py](../../keysight-ads-schematic/scripts/ideal_bias_tee.py)
+from the selected plugin or repository. Load the helper in the ADS Python
+process that owns the open target library. With its scripts directory on
+the import path, create or validate the cell before placing an instance.
+
+```python
+from ideal_bias_tee import ensure_bias_tee
+
+master = ensure_bias_tee(library)
+tee = top.add_instance(master, (x, y), name="Tee1")
+rf, dc, combined = [tee.inst_term_numbered(n).inst_pins[0].snap_point for n in (1, 2, 3)]
 ```
 
-Check each excitation direction for one application of the requested offset
-and the original source impedance. When converting an existing series pair,
-check polarity, any existing offset and whether the intermediate node or
-source current is used elsewhere. For an unused junction, move the signed
-offset to the tone source, remove the redundant `V_DC` and reconnect to the
-original return. Preserve separate bias ports, bias tees and independent
-DC paths when they are part of the circuit.
+Wire the three snap points to the corresponding parent pins. Reuse a verified
+cell. Resolve a conflicting cell definition before making changes. For a new
+standalone example, run the following from the repository or plugin root
+after preflight with a fresh destination. The helper saves and reopens the
+cell, symbol and 50 Ω example without launching a solver.
+
+```powershell
+& ./skills/keysight-ads-simulation/scripts/invoke_ads_python.ps1 -AdsRoot $adsRoot -Script ./skills/keysight-ads-schematic/scripts/ideal_bias_tee.py -ScriptArgs @($newWorkspacePath)
+```
+
+Check the generated subcircuit and the parent connection order. ADS 2026
+emits both ideal elements as `Short` with distinct modes.
+
+```text
+define Ideal_BiasTee ( RF DC RF_DC )
+Short:Block1 RF RF_DC Mode=1
+Short:Feed1 DC RF_DC Mode=-1
+end Ideal_BiasTee
+Ideal_BiasTee:Tee1 Pump_RF Bias_DC OUT
+Port:Pump Pump_RF 0 Num=1 Z=50 Ohm P[1]=polar(dbmtow(Pump_dBm),0) Freq[1]=PumpFreq Vdc=0 V
+V_Source:Bias Bias_DC 0 Type="V_DC" Vdc=PumpBias
+```
+
+After an authorized run, check the zero-frequency HB component (all mix
+indices zero) at the generator side, supply and combined node. In the ideal
+50 Ω example a 1 V supply gives 1 V DC at OUT, 20 mA through the load and
+0 V DC at Pump_RF. For a device, read back the actual port and junction
+voltages. Record the source setting separately.
 
 ## Native HB RF-frequency sweeps
 
