@@ -17,11 +17,11 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 - **首次绑定。** 在本仓库固定的 `work/sessions` 根目录登记会话，以 `work/conversations` 中的新 UUID 引用绑定并告知用户恢复引用路径。新对话或分叉默认新绑定，明确接续时沿用旧引用。命令见[首次绑定](references/session-operations.md#首次绑定)。
 - **日常提交或读状态。** 复用对话的引用、worker、DE 和明确的 `project_id`，使用稳定的 `request_id`，分阶段写入时同时使用稳定的 `stage_id`。只查状态时，在所属引用上用 `status` 和必要的 `job --job-id JOB_ID` 读取并报告。仅有请求 ID 时按[状态查询与提交](references/session-operations.md#状态查询与提交)定位原任务。通过同一虚拟环境的 CLI 或 `SessionManager` 访问原 worker。禁止无 PID 附加、按当前活动窗口选工程或用独立脚本接管已绑定工程。
-- **创建、导入或续用工程。** 新器件从空工程和已审阅代码开始，几何写入前按真实参数预览并等候审阅。续改、同拓扑扫描与未知状态恢复复用原工程。新建草稿出现已返回的建模错误时，按[放弃失败草稿](references/project-lifecycle.md#放弃失败草稿)修正源码、从空工程重建。按操作读[新工程与初始参数](references/project-lifecycle.md#新器件从空工程开始)、[正式路径](references/project-lifecycle.md#操作前确定一个目标)或[原位角点核验](references/project-lifecycle.md#一次配置原位核验)。参数刷新、既有基线和停止范围见[已有操作](../../docs/guides/reusable_operations.md)。
+- **创建、导入或续用工程。** 新 MWS 用[建模计划](../../docs/guides/model_flow.md)，几何写入前按真实参数预览并等候审阅。续改、同拓扑扫描与未知状态恢复复用原工程。先原位修正，历史写坏的可丢弃草稿按[无人值守恢复](../../docs/guides/build_recovery.md)核实关闭，再在同一 DE 重建。按操作读[新工程与初始参数](references/project-lifecycle.md#新器件从空工程开始)、[正式路径](references/project-lifecycle.md#操作前确定一个目标)或[原位角点核验](references/project-lifecycle.md#一次配置原位核验)。参数刷新、既有基线和停止范围见[已有操作](../../docs/guides/reusable_operations.md)。
 - **跨轮建模、EM→电路或优化。** 进入依赖阶段前按[工程阶段清单](references/workflow-checkpoint.md)核对当前要求、输入和证据。用户纠正要求时先更新清单。受管参数→EM→HB 链在空闲时绑定获准规格，并执行[工作流检查](../../docs/guides/workflow_enforcement.md)。
 
 ## 异常、交接与关闭
 
 - 超时、断线、未知任务或 worker 失联时，先查原 job、进程、弹窗及工程，按[接续原任务](references/session-operations.md#接续原任务)恢复原队列。有恢复或维护需求时才读[相应异常与交接分支](references/session-operations.md#按现场选择处理程序)。
-- 进入正式交付或建模结束时，按[工程交付与过程工程清理](../cst-project-lifecycle/SKILL.md)核对依赖，并主动收尾本任务的过程工程。单个标签用 `close_project`，整个 DE 的 `close` 只在用户明确要求时提交，使用稳定的 request-id。
+- 交付时按[工程交付与过程工程清理](../cst-project-lifecycle/SKILL.md)主动收尾本任务的过程工程。单个标签用 `close_project`，结束时加 `release_if_empty=true`，核实空 DE 已退出。用户要求结束整个 DE 时用 `close` 并核实进程退出。使用稳定的 request-id。
 - 核对实际加载的解释器、模块和 worker 能力时查[环境与能力](references/runtime.md)。版本更新后以当前 worker 的能力读回为准。私有凭据和工程资料留在当前工程环境。

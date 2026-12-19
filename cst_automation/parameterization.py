@@ -19,6 +19,10 @@ _FIELDS = {
         ("triangle hexagon create_triangular_prism create_hexagonal_prism", "a h center theta"),
         ("create_wire", "start_point end_point radius"),
         ("polyline create_polygon", "data"),
+        ("create_polygon_sheet", "points z"),
+        ("create_polygon_prism cut_polygon", "points thickness z"),
+        ("trace_curve", "height weight"),
+        ("rotate_face rotation_face", "angle"),
         ("create_polygon_3d create_spline", "points"),
         ("create_rectangle_curve", "x1 y1 x2 y2"),
         ("create_line set_edge", "x1 y1 z1 x2 y2 z2"),
@@ -98,7 +102,7 @@ def review_parameterization(calls, parameters=None):
             for field, value in _scalars(key, values.get(key)):
                 reason = _reason(value, known, band=key in ("fmin", "fmax"),
                                  unquoted=key in ("xrange", "yrange", "zrange")
-                                 and not values.get("parameterized_ranges"))
+                                 and not values.get("parameterized_ranges", True))
                 if reason:
                     findings.append(dict(call_index=index, method=method, field=field,
                                          value=value, reason=reason))

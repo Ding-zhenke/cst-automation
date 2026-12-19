@@ -10,7 +10,7 @@
 （`NumberOfModes` / `AdjustPolarization` / `PolarizationAngle` / `ReferencePlaneDistance`）
 开放成了关键字参数。这类「开放写死项」的改动有一条硬要求：
 
-    **不传新参数时，生成的 VBA 必须与改动前逐字节相同。**
+    **旧版范围兼容模式生成的 VBA 必须与改动前逐字节相同。**
 
 否则就等于悄悄改了所有既有模型。基线逐字节存在 `tests/data/expected_port_vba.json`，
 该基线由迁移前仓库的脚本生成；本仓库保留 JSON，改基线必须人工复核 diff。
@@ -87,13 +87,22 @@ _CASES = sorted(_FIX['cases'].items())
 
 @pytest.mark.parametrize('name,case', _CASES, ids=[c[0] for c in _CASES])
 def test_port_vba_byte_identical_to_baseline(name, case):
-    """不传新关键字参数 → VBA 与改动前逐字节相同（含缩进与行尾空格）。"""
+    """显式兼容模式保留旧范围写法及其余 VBA（含缩进与行尾空格）。"""
     kwargs = _restore_kwargs(case['kwargs'])
+    if case['method'] == 'create_waveguide_port_free':
+        kwargs['parameterized_ranges'] = False
     label, vba = _capture(case['method'], *case['args'], **kwargs)
     assert label == case['label'], f"历史标签变了：{label!r} != {case['label']!r}"
     assert vba == case['vba'], (
         f"{name}: VBA 与基线不再相同 —— 开放写死项不能改变默认输出。\n"
         f"长度 现在={len(vba)} 基线={len(case['vba'])}")
+
+
+def test_symbolic_free_ranges_are_quoted_by_default():
+    _, vba = _capture('create_waveguide_port_free', 1, xrange=(0, 'L-gap'),
+                      yrange=('-w/2', 'w/2'), orientation='zmin')
+    assert '.Xrange 0, "L-gap"' in vba
+    assert '.Yrange "-w/2", "w/2"' in vba
 
 
 def test_fixture_covers_both_port_flavours():

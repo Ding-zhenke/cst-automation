@@ -279,6 +279,8 @@ def run(folder):
                     state['worker_capabilities'].append(capability)
             state['worker_capabilities'].append(EM_ONLY_CAPABILITY)
             state['worker_capabilities'].append(model_build.CAPABILITY)
+            from .environment_close import CAPABILITY as RELEASE_CAPABILITY
+            state['worker_capabilities'].append(RELEASE_CAPABILITY)
             state['worker_capabilities'].append(PORT_IDENTITY_CAPABILITY)
             state['worker_capabilities'].append(HANDOFF_CAPABILITY)
             state['worker_capabilities'].append(EXPLORATORY_SP_NETWORK_CAPABILITY)

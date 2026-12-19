@@ -1,3 +1,20 @@
+## 2026-12-19 — Reviewed MWS stages, draft recovery and circuit handoff
+
+An isolated staged checkout passed 3,342 offline tests. Two GUI/live tests
+were deselected. Nine warnings came from orientation compatibility tests.
+The Windows host ran the junction fixtures with isolated setuptools 84.
+The wheel and sdist contained the tested modules. Both 0.3.136 plugin
+archives matched across 150 files.
+
+A separate CLI check used the documented preview-and-stages example and
+a fake worker. It retrieved the original receipt, stopped on missing native
+rebuild evidence and released the fake environment. A five-stage offline plan
+included a derived dimension, custom material, polygon extrusion, discrete
+port and parameterized band. Fixtures exercise default and legacy port range
+syntax, draft correction, duplicate dialog suppression, foreign tabs and a
+surviving DE after close. Handoff fixtures cover same-project CST records
+and file-backed ADS inputs. This check launched no native CST or ADS session.
+
 ## 2026-12-19 — Parameterized model inputs
 
 The isolated staged source passed 3,242 offline tests with two GUI/live

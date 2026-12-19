@@ -12,6 +12,8 @@ _CLASSES = {
     'CircuitResult': 'cst_solver.circuit', 'StudyResult': 'cst_solver.circuit',
 }
 _MODULES = (
+    'cst_automation.model_plan', 'cst_automation.parameterization', 'cst_automation.cosimulation',
+    'tpc_service.sessions.build_runner', 'tpc_service.sessions.build_recovery',
     'cst_automation.analysis', 'cst_automation.reporting', 'cst_automation.recipes',
     'cst_automation.curves', 'cst_automation.touchstone', 'cst_automation.s2p',
     'cst_automation.circuit_schema', 'cst_automation.circuit_studies',

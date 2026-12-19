@@ -207,6 +207,11 @@ class SessionManager:
             if operation == 'reset_view' and (self.backend != 'cst' or not alive(state.get('worker'))
                                               or model_build.CAPABILITY not in state.get('worker_capabilities', ())):
                 raise ServiceError('workflow_worker_upgrade_required', 'Reset View requires the owning model-build worker')
+            if operation == 'close_project' and params.get('release_if_empty'):
+                from .environment_close import CAPABILITY as RELEASE_CAPABILITY
+                if (self.backend == 'cst' and alive(state.get('worker'))
+                        and RELEASE_CAPABILITY not in state.get('worker_capabilities', ())):
+                    raise ServiceError('workflow_worker_upgrade_required', 'Empty DE release requires a compatible worker')
             if operation == SCHEMATIC_RECOVERY and (state['status'] != 'needs_reconcile' or self.backend != 'cst'):
                 raise ServiceError('session_schematic_recovery_refused', 'Schematic recovery requires a fenced CST session')
             from .project_lifecycle import check_project_intent

@@ -7,12 +7,109 @@ CST 基本体建模 Mixin 模块
 @author: PC
 """
 
+import math
+from numbers import Real
+
+from cst_solver.expressions import validate_expression, validate_material_name, validate_name
+from .booleans import _local_name
+
+
+def _profile_key(value):
+    """Compare equivalent literal coordinates without resolving design expressions."""
+    if isinstance(value, str):
+        if value != value.strip() or not value:
+            raise ValueError('Expected a coordinate expression without outer whitespace')
+        validate_expression(value)
+        try:
+            number = float(value)
+        except ValueError:
+            return value.casefold()
+    elif isinstance(value, Real) and not isinstance(value, bool):
+        try:
+            number = float(value)
+        except OverflowError as exc:
+            raise ValueError('Polygon dimension exceeds the numeric range') from exc
+    else:
+        raise ValueError('Expected a finite number or CST expression')
+    if not math.isfinite(number):
+        raise ValueError('Nonfinite polygon dimension')
+    return number
+
+
+def _polygon_profile(method, *, points, name, z, curve, component, material,
+                     thickness=None, target=None):
+    """Validate the entire operation before the first call adds history."""
+    labels = (name, curve, component)
+    if method == 'cut_polygon':
+        labels += (target,)
+    for label in labels:
+        if validate_name(_local_name(label)) != label:
+            raise ValueError('Use an unpadded local polygon object name')
+    if method == 'cut_polygon' and target.casefold() == name.casefold():
+        raise ValueError('Cutter and target must be distinct')
+    if validate_material_name(material) != material:
+        raise ValueError('Use an unpadded material name')
+    if method != 'create_polygon_sheet' and _profile_key(thickness) == 0:
+        raise ValueError('Extrusion thickness must be nonzero')
+    move = _profile_key(z) != 0
+    if not isinstance(points, (list, tuple)) or len(points) < 3:
+        raise ValueError('A polygon requires at least three XY points')
+    keys = []
+    for point in points:
+        if not isinstance(point, (list, tuple)) or len(point) != 2:
+            raise ValueError('Each polygon point requires exactly two coordinates')
+        keys.append(tuple(_profile_key(v) for v in point))
+    if keys[-1] == keys[0]:
+        keys.pop()
+    if len(keys) < 3 or len(set(keys)) != len(keys):
+        raise ValueError('Polygon vertices must be distinct except for closure')
+    if all(isinstance(v, float) for pair in keys for v in pair):
+        x0, y0 = keys[0]
+        area2 = sum((x - x0) * (v - y0) - (y - y0) * (u - x0)
+                    for (x, y), (u, v) in zip(keys, keys[1:]))
+        if not math.isfinite(area2) or area2 == 0:
+            raise ValueError('Polygon needs a finite nonzero area')
+    return list(points[:len(keys)]) + [points[0]], move
+
 
 class ModelingPrimitivesMixin:
     """
     CST 基本体建模 Mixin
     提供长方体、圆柱体、球体、圆锥体、圆环体等基本三维实体的创建
     """
+
+    def _make_polygon_solid(self, method, points, name, z, curve, component, material,
+                            thickness=None, target=None):
+        profile, move = _polygon_profile(
+            method, points=points, name=name, z=z, curve=curve, component=component,
+            material=material, thickness=thickness, target=target)
+        self.create_polygon(profile, name, curve)
+        path = f'{curve}:{name}'
+        if method == 'create_polygon_sheet':
+            self.cover_curve(path, name, component, material)
+        else:
+            self.extrude_curve(path, name, thickness, component, material)
+        if move:
+            self.translate(name, [0, 0, z], component=component)
+        if method == 'cut_polygon':
+            self.subtract(target, name, component, component)
+
+    def create_polygon_sheet(self, points, name, *, z=0, curve='curve1',
+                             component='component1', material='PEC'):
+        """Cover an automatically closed XY profile in an existing curve group at z."""
+        self._make_polygon_solid('create_polygon_sheet', points, name, z, curve, component, material)
+
+    def create_polygon_prism(self, points, name, thickness, *, z=0, curve='curve1',
+                             component='component1', material='PEC'):
+        """Extrude an XY profile from z by a signed thickness in the current WCS."""
+        self._make_polygon_solid('create_polygon_prism', points, name, z, curve, component,
+                                 material, thickness)
+
+    def cut_polygon(self, target, points, name, thickness, *, z=0, curve='curve1',
+                    component='component1', material='PEC'):
+        """Extrude and subtract a polygon cutter in the target component."""
+        self._make_polygon_solid('cut_polygon', points, name, z, curve, component,
+                                 material, thickness, target)
 
     def square(self, xmin, xmax, ymin, ymax, zmin, zmax, name,
                component='component1', material='PEC'):

@@ -1,5 +1,7 @@
 # CST 弹窗检测与恢复
 
+本任务可丢弃的 MWS 新草稿优先用[原任务跟踪器](build_recovery.md)。启用 `recover_draft=True` 后仅对身份匹配、唯一且只有 OK 的 History Error 尝试一次定向确认。其他情况按下文诊断。
+
 建模静默约 30 秒时，先读取一次弹窗，不能把进程存活或窗口响应当成任务有进展。将 `$cstPid` 设为所属 CST 的实际进程号。仅作窗口发现时可省略 `--pid`，涉及处置前必须核实归属。旧入口 `scripts/cst_dialog_guard.py` 兼容。
 
 ```powershell

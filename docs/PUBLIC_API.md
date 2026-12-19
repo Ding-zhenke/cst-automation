@@ -1,5 +1,37 @@
 # cst-automation 与领域包的公共接口
 
+## Owned build plans, recovery and circuit handoff
+
+- `setup.create_polygon_sheet(points, name, *, z=0, curve="curve1", component="component1", material="PEC")`,
+  `create_polygon_prism(points, name, thickness, *, ...)` and
+  `cut_polygon(target, points, name, thickness, *, ...)` compose the existing
+  polygon, cover/extrude, translation and subtraction APIs. Use local names
+  and an existing curve group. Cutters use the target component. These
+  methods accept explicit numbers and expressions in the current WCS.
+  Free port ranges quote symbolic expressions by default. Explicit
+  `parameterized_ranges=False` selects legacy VBA.
+- `cst_automation.model_plan.prepare_build` checks ordered stages, declared
+  parameters, reviewed fixed inputs and the preview file offline. The returned
+  digest binds the preview bytes and executable plan. Approval comes from the
+  caller after design review. `tpc_service.sessions.build_runner.run_build`
+  uses the existing owned manager to create a fresh MWS draft, execute each
+  approved batch and check declared native observations before advancing.
+  No solver is started. Recovery uses a corrected plan and a new project ID
+  in the same session after confirmed draft discard.
+- `tpc_service.sessions.build_recovery.wait_build_job(manager, session_id,
+  credential, job_id, *, timeout=600, recover_draft=False)` follows one job.
+  Its returned copy includes `recovery.action` and `recovery.discarded`.
+  Opt in only for a disposable, task-owned new build. A confirmed single-OK
+  History Error may be acknowledged once. The original failure stays recorded.
+- `close_project` optionally takes `release_if_empty=true` with capability
+  `empty-de-release-v1`. Check `environment_closed` and `release_reason`.
+  Ordinary tab close preserves the DE. Full session close checks process exit
+  and skips closed tabs. Empty DE release keeps the session reusable.
+- `cst_automation.cosimulation.review_handoff(route, source, target, *, manifest_path=None)` checks the selected native CST
+  or ADS route against supplied project, run, port and frequency evidence
+  offline. Use `cst` for a same-project handoff or `ads` for a file-backed
+  handoff. It does not configure a task, launch software or certify a solve.
+
 ## Parameterized model inputs
 
 New designs define `fmin` and `fmax` in project frequency units, then use
@@ -15,8 +47,8 @@ It returns findings with zero-based `call_index`, `method`, indexed `field`,
 profiles, extrusions, transforms and coordinate ports. Literal geometric zeros
 are skipped. Constant expressions, unparsed expressions and unquoted symbolic
 free-port ranges merit review. Only explicit inputs on covered methods are checked.
-Session submission logs a summary before queueing, without rewriting calls,
-changing the preview digest or refusing intentional constants. This checks
+Codex uses this check in `prepare_build`. Direct Python and ordinary session
+calls accept fixed values without policy warnings. This checks
 submitted expressions only. Check native rebuild and linkage separately.
 
 ## Owned 3D building and failed drafts
@@ -2452,7 +2484,7 @@ session-routed. This change starts no CST process or solver.
 
 
 ## Coordinate interface corrections
-create_lumped_element now uses documented LumpedElement with SetP1/SetP2 picked=False for explicit coordinates; picked-face behavior belongs to the face APIs. Free wave-port parameterized_ranges=True quotes symbolic string ranges as CST expressions; the default False retains the legacy text. Numeric range text stays unchanged.
+create_lumped_element uses documented LumpedElement with SetP1/SetP2 picked=False for explicit coordinates. Free wave-port ranges quote symbolic strings by default. Explicit False retains legacy text. Numeric range text stays unchanged.
 
 ### CST 2026 native 3D Optimizer
 

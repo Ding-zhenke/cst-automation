@@ -157,7 +157,7 @@ def test_none_orientation_on_free_port_also_warns_and_omits():
         warnings.simplefilter('always')
         vba = _capture('create_waveguide_port_free', 1, zrange=('0', 'h'))
     assert '.Orientation' not in vba
-    assert '.Zrange 0, h' in vba
+    assert '.Zrange 0, "h"' in vba
     assert len(caught) == 1
 
 

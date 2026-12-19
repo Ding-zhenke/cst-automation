@@ -90,6 +90,14 @@ class _ParametersMixin:
 # 基本体建模 (ModelingPrimitivesMixin)
 # ============================================================
 class _ModelingPrimitivesMixin:
+    def create_polygon_sheet(self, points: list, name: str, *, z: Union[float, str] = 0,
+                             curve: str = 'curve1', component: str = 'component1', material: str = 'PEC') -> None: ...
+    def create_polygon_prism(self, points: list, name: str, thickness: Union[float, str], *,
+                             z: Union[float, str] = 0, curve: str = 'curve1',
+                             component: str = 'component1', material: str = 'PEC') -> None: ...
+    def cut_polygon(self, target: str, points: list, name: str, thickness: Union[float, str], *,
+                    z: Union[float, str] = 0, curve: str = 'curve1',
+                    component: str = 'component1', material: str = 'PEC') -> None: ...
     def square(self, xmin: Union[float, str], xmax: Union[float, str],
                ymin: Union[float, str], ymax: Union[float, str],
                zmin: Union[float, str], zmax: Union[float, str],
@@ -427,7 +435,7 @@ class _PortMixin:
                                    polarization_angle: Any = '0.0',
                                    reference_plane_distance: Any = '0',
                                    port_on_bound: bool = True,
-                                   parameterized_ranges: bool = False) -> None: ...
+                                   parameterized_ranges: bool = True) -> None: ...
     # 注：discrete_port / create_discrete_face_port 的旧拼写关键字
     #     invertdrection 仍可通过 **legacy_kwargs 传入，已废弃
     def discrete_port(self, r0: Union[float, str], id_val: Union[int, str],

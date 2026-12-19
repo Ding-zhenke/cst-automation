@@ -21,6 +21,10 @@ description: Configure or run CST Design Studio static SP, network or transient 
 
 ## 配置、运行和读取
 
+依赖既有 EM 数据时先查[场路交接](../../docs/guides/cosimulation_handoff.md)。同工程本征 EM 块用
+`review_handoff("cst", source, target)` 对照当前任务和来源记录，直接复用原工程。
+跨到 ADS 时核对导出清单与网表实际引用的网络。复用已核实的数据，差异定位到对应环节处理。
+
 1. 核对指定任务所用的电路、端口、源、负载、频率或时间范围与 EM 依赖。只配置时保存并读回请求的设置；要求运行时核对适用于该任务和当前绑定的执行入口。
 2. 对受管的参数→EM→HB 链，按[工作流契约](../../docs/guides/workflow_enforcement.md)绑定规格。服务在提交与执行时核对当前成功 EM 回执、已接受的数值报告和原生设置。调用方仍须分析原始数据，检查专业条件。多轮任务先恢复[要求与证据清单](../cst-sessions/references/workflow-checkpoint.md)，核对源/负载、矩阵、扫描轴和模板输入，在依赖阶段提交前运行清单检查。
 3. 对使用 `run_checked` 的任务，提交真实任务名、模式、结果树路径与整数 run_id，常规新运行用 `reuse="never"`。对已绑定的静态 SP，使用与实际拓扑和源条件相符的受管入口；带指定 50 Ω 控制链的零偏流程按[静态 SP 执行契约](../../docs/guides/diode_workflow_integration.md#native-zero-bias-sp-gap)核实适用性。用 `inspect_dependencies` 核对依赖路径及摘要，并按任务日志和 schematic 域的 `CircuitResult` 验证本次运行及实际结果。
