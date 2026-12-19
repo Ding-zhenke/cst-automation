@@ -4,11 +4,19 @@ Use this reference for a mixer or oscillator, and for nonlinear amplifier or swi
 
 ## Common contract
 
-Keep build, solver, and performance verdicts independent. The default `flow` proves a correctly represented nonlinear problem, successful solver/log classification, and finite expected dataset content. Only explicit `release` applies user-defined limits, corner or sweep coverage, robustness comparisons, and performance pass/fail.
+Keep build, solver, and performance verdicts independent. The default `flow` proves a correctly represented nonlinear problem, successful solver/log classification, and finite expected dataset content. Use requested limits for screening and ranking in any flow. Explicit `release` adds formal performance acceptance with the requested coverage and robustness evidence.
 
 Record tone order, powers, impedances, bias, harmonic and mixing orders, oversampling, oscillator-search settings, requested spectral products, phasor convention, and frequency/amplitude tolerances before simulation. Select the intended HB block and signal by identity; a dataset's existence or a converged but physically wrong setup is not acceptance.
 
+## Joint SP and HB testbench
+
+For a combined pump-off SP and bidirectional HB optimization, one possible layout uses three isolated instances of one device cell. Share the geometry, reference planes, model and operating bias. Keep the source and signal nets independent. Turn off only the pump tone for SP. Excite one RF port at a time for HB with the opposite port matched. Use a matching network for each geometry.
+
+Bind each `Goal.SimInstanceName` to its actual analysis controller and check its physical RF axis and units. Verify the active Optim includes exactly the selected goals and tunable variables. Compare the emitted netlist with the requested goals. Only intersect states when the objective requires it, on matching measured points. Use the actual source model and preserve each analysis's bias and termination settings.
+
 ## HB signal generators
+
+Preserve the specified source topology when reproducing a design. The following example uses independent DC injection.
 
 For single-tone RF and pump generators, prefer `ads_sources:P_1Tone`. Give
 each port a unique `Num`. Set `Z` to the generator output impedance (typically
@@ -41,7 +49,7 @@ preserving the requested bias. A 0 dBm tone supplies 1 mW into a match.
 
 ## Ideal bias tee
 
-For ADS HB, default to a separate `ads_sources:V_DC` and the three-pin
+For a separate bias path, use a dedicated `ads_sources:V_DC` and the three-pin
 `Ideal_BiasTee` at each port requiring combined RF and DC. Set the bias on
 the DC source alone, e.g. `bias.parameters["Vdc"].value = "PumpBias"`.
 Keep RF, pump, bias and termination settings on the parent sheet.

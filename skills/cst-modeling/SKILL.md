@@ -1,6 +1,6 @@
 ---
 name: cst-modeling
-description: Plan, preview or edit CST solids, curves, materials, boundaries and ports. Use also for read-only inspection of discrete-port coordinates, impedance and length.
+description: Plan, preview or edit CST solids, curves, materials (including magnetic permeability tensors and gyrotropic ferrites), boundaries and ports. Use also for read-only inspection of discrete-port coordinates, impedance and length.
 ---
 
 遵守[完整阅读规则](../README.md#完整阅读规则)。
@@ -35,6 +35,7 @@ API。不得用自拼原生命令代替已有 API 来完成整台设备。若已
 
 - 建模、改参或提交几何前，必读[参数预览与分阶段构建](references/geometry-review.md)。以同一组真实参数作等比例预览，等待审阅；保留表达式、依赖、单位、工况、几何检查及阶段验收证据。
 - 创建实体或曲线成体、改变材料赋值前，必读[材料前置检查](references/port-material-review.md#材料前置检查)：列出所有将引用的材料名，在当前工程先创建或导入缺失材料并检查该阶段回执与 CST 消息，再提交依赖几何。几何 API 的 `material=` 只引用名称，不会自动定义材料；空工程不能继承其他工程的材料。
+- 设置磁导率或旋磁材料时，先按[磁导率与旋磁材料](references/model-operations.md#磁导率与旋磁材料)选择模型及单位，再核对材料定义和实体赋值。
 - 设置材料或边界时，读[物理表示与边界](references/port-material-review.md#物理表示与端口审阅)及[材料与单位](references/model-operations.md#材料与单位)或[边界与背景](references/model-operations.md#边界与背景)。改变参考或端接阻抗时先区分[阻抗的含义](references/port-material-review.md#阻抗与匹配)。
 
 ## 创建或替换端口

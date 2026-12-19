@@ -22,3 +22,9 @@
   do not treat a stale coverage file as the current completion index, or overwrite
   original failed attempts when rebuilding a summary.
 - This handoff does not authorize modifying CST source projects, restarting ongoing solvers, or changing circuit topology; follow the user's instructions and the applicable CST skills.
+
+## Shared networks and interrupted scans
+
+Use one verified SNP path for circuits sharing the same network. Check the schematic, generating scripts and regenerated netlists against the same readable file. Resolve relative paths again after moving a project. Retain the network identity with the results and preserve existing copies during migration.
+
+For an interrupted scan, check the original session, job and outstanding writes first. Use `cst_automation.workflow_resume.missing_cases` to identify possible gaps. Verify each point's inputs, artifact hashes, solver status and numerical validity. Adapters with reserved requests can use the [project journal](../../../docs/guides/diode_workflow_integration.md) for attempt identity and original receipts.

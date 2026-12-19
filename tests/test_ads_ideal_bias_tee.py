@@ -47,7 +47,7 @@ def test_example_rejects_wrong_bias_path(before, after):
 
 
 def test_hb_skill_routes():
-    for skill in ("keysight-ads-schematic", "keysight-ads-simulation", "diode-isolator-design-workflow"):
+    for skill in ("keysight-ads-schematic", "keysight-ads-simulation"):
         entry = (SKILLS / skill / "SKILL.md").read_text(encoding="utf-8")
         assert "#ideal-bias-tee" in entry and "V_DC" in entry and "Vdc" in entry
     reference = SKILLS / "keysight-ads-simulation/references/nonlinear-rf-workflows.md"

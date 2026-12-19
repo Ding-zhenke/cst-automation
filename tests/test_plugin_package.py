@@ -104,6 +104,15 @@ def test_plugin_is_self_contained_and_preserves_skills(tmp_path):
         assert "cst_automation/templates/prepare.py" not in names
         entries = sorted(n for n in names if n.startswith("skills/") and n.endswith("/SKILL.md"))
         assert set(entries) == {p for p in before if p.endswith("/SKILL.md")}
+        assert not any("isolator" in name.lower() for name in names)
+        assert "skills/keysight-ads-results/references/carrier-bands.md" not in names
+        assert "skills/cst-diode-loading/SKILL.md" in entries
+        assert "skills/cst-single-diode-static-sp/SKILL.md" in entries
+        material = bundle.read("skills/cst-modeling/references/model-operations.md").decode()
+        for api in ("create_material_custom", "create_material_tensor", "create_material_gyrotropic"):
+            assert api in material
+        for name in entries + ["skills/README.md"]:
+            assert b"diode-isolator-design-workflow" not in bundle.read(name)
         assert {"README.md", "skills/keysight-ads-simulation/LICENSE",
                 "skills/keysight-ads-simulation/agents/openai.yaml",
                 "skills/cst-figures/assets/research.mplstyle",

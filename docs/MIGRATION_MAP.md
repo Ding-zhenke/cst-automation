@@ -13,7 +13,7 @@
 | 本仓库建模流程 | `cst_automation/model_plan.py`、`parameterization.py`、`cosimulation.py` | 离线校验计划、表达式与场路交接 |
 | 本仓库会话管理 | `tpc_service/sessions/build_runner.py`、`build_recovery.py`、`environment_close.py` | 分阶段提交、跟踪草稿和核实所属环境退出 |
 | 本仓库轮廓组合 | `cst_solver/modeling/primitives.py` | 多边形薄片、拉伸体和切槽复用已有建模 API |
-| 工程数据后处理 | `cst_automation/isolator_bands.py`、`carrier_field.py` | 通用联合带宽与复矢量场工具，技能发行包附相同源码 |
+| 工程数据后处理 | `cst_automation/isolator_bands.py`、`carrier_field.py` | 前者保留 Python API 兼容性，技能发行包仅附通用复矢量场工具。 |
 | 工程配置与对照 | `cst_automation/sparameter_mirror.py`、`skills/cst-sessions/scripts/compare_candidates.py` | 用当前工程的物理镜像表和证据选择器复核实际设置与输入 |
 | `—` | `cst_solver/window_capture.py` | new read-only OS window snapshot API/CLI; no CST SDK or UI control |
 | `—` | `cst_solver/tests/test_window_capture.py` | offline identity, clipping, image and failure regression checks |

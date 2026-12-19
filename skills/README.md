@@ -58,16 +58,16 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 | 读取已有 ADS `.ds`、提取曲线、生成或打开 `.dds` | [ADS 结果与显示](keysight-ads-results/SKILL.md) | 读数止于已保存的数据；要求原生显示窗口时追加窗口核验。 |
 | ADS LineCalc、物理版图、Momentum/RFPro、DRC、Gerber/Drill | [ADS 版图与制造](keysight-ads-layout/SKILL.md) | 按尺寸、版图、EM 配置或求解、制造文件选择相应章节。 |
 | ADS 启动异常、许可错误、`fopen(NULL)`、Get Started 弹窗或 exit hangs | [ADS 故障诊断](keysight-ads-simulation/references/troubleshooting.md) | 按现象读取对应诊断章节；使用 Agent Bridge 时查[桥接说明](keysight-ads-simulation/references/ads-agent-bridge.md)。 |
+| 设置标量磁导率、复磁导率张量或旋磁铁氧体 | [磁导率与旋磁材料](cst-modeling/references/model-operations.md#磁导率与旋磁材料) | 按材料模型核对频率单位、坐标轴、损耗符号和偏置方向。 |
 | 二极管建模、接口、极性、偏置 | [二极管加载](cst-diode-loading/SKILL.md) | 做性能评估时追加表征。 |
 | 工况、指标、逐管电压或性能结论 | [器件表征](cst-device-characterization/SKILL.md) | 非线性驱动或工作点评估交付实际 VAK(t)；固定 RLC 两态按超表面复评限定结论。 |
 | 几何预览与科研图 | [绘图](cst-figures/SKILL.md) | 使用实际参数和结果；输出图片本身不授权工程变更。 |
 | 单管同工程静态 SP，或将指定工况的已加载两端口矩阵导出为 S2P | [单管静态 SP 与 Touchstone](cst-single-diode-static-sp/SKILL.md) | 按配置、运行、读取已有 SP 或验证自动导出选择章节。 |
-| ADS 隔离器静态与动态联合优化、同图 SP 与双向 HB 或复核共同带宽 | [隔离器联合优化](diode-isolator-design-workflow/SKILL.md#joint-ads-optimization) | 按任务追加 ADS 原理图、仿真或结果技能。 |
-| 隔离器 CST EM、同工程零偏静态 SP 与泵浦 ADS HB 的交接或候选迭代 | [隔离器流程](diode-isolator-design-workflow/SKILL.md) | 进入当前阶段时核对候选身份及上游证据。 |
+| 指定 CST → ADS 交接或联合 SP/HB 测试台 | [场路交接](../docs/guides/cosimulation_handoff.md) 或 [测试台接线](keysight-ads-simulation/references/nonlinear-rf-workflows.md#joint-sp-and-hb-testbench) | 按实际请求选择操作。 |
 | 实际工程中遇到可复用缺陷或获得实机证据 | [现场验证](cst-in-situ-validation/SKILL.md) | 在当前授权内修复、脱敏记录；额外专项求解需另有任务依据。 |
 
 ## 跨阶段提交
 
-同参数对照或“基于上一版修改”使用[候选证据与连接图](cst-sessions/references/candidate-comparison.md)。复筛带宽与插损从[已有 ADS 数据](keysight-ads-results/SKILL.md)开始。T 求解器镜像分组查[物理端口映射及保存后复核](cst-simulation/references/sparameter-mirror.md)。固定载波下多个工况的空间场可用[基场导出与复波合成脚本](cst-circuit/references/fixed-carrier-field.md)。
+同参数对照或“基于上一版修改”使用[候选证据与连接图](cst-sessions/references/candidate-comparison.md)。从 ADS 数据集提取双向载波用[已有 ADS 数据](keysight-ads-results/SKILL.md)。T 求解器镜像分组查[物理端口映射及保存后复核](cst-simulation/references/sparameter-mirror.md)。固定载波下多个工况的空间场可用[基场导出与复波合成脚本](cst-circuit/references/fixed-carrier-field.md)。
 
 跨轮建模、EM→HB、优化或中断恢复，从工程工作目录的 [workflow.json 与检查器](cst-sessions/references/workflow-checkpoint.md)恢复身份、要求、输入及证据；用户纠正后先更新，再由调用方在依赖阶段提交前执行一致性检查。已绑定的参数→EM→HB 工程还执行[服务提交和 worker 执行检查](../docs/guides/workflow_enforcement.md)。只有当前输入的实际证据可放行下一阶段。简单文件读取及已有工程的单次 EM 不强制建立这套跨轮清单。

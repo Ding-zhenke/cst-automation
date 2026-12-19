@@ -1,6 +1,6 @@
 ---
 name: cst-figures
-description: Use when plotting supplied CST or electromagnetic research data, parameter-based geometry previews, field maps, spectra, or device comparison figures with reproducible scientific styles.
+description: Use when plotting CST field maps, spectra, geometry previews or general electromagnetic figures. Use project-specific guidance for specialized device reports.
 ---
 
 读完本入口和当前操作要求的引用章节，按[完整阅读规则](../README.md#完整阅读规则)补读和恢复。
@@ -16,6 +16,6 @@ description: Use when plotting supplied CST or electromagnetic research data, pa
   不以“主要参数已标”替代用户要求的全部范围。
 - 数据图按物理问题组织，器件指标由 [cst-device-characterization](../cst-device-characterization/SKILL.md)确定，读取身份由 [cst-results](../cst-results/SKILL.md)保留。
 - 字体、字号、配色及导出先读[统一样式](references/style.md)。[样式资产](assets/research.mplstyle)提供可覆盖默认值；用局部 style context，不永久更改全局样式。
-- 保存可复现源码、实际输入/来源和 PNG；仅用户明确要求时生成 SVG/PDF。建模示意图默认仅保留最终 PNG，同图原位更新，不生成阶段图集。打开导出图检查遮挡、裁切、缺字、图例、色条与最终字号。画出图不等于物理结论通过。
+- 保存可复现源码与输入来源。按用户或专项报告要求选择格式；普通快速预览默认 PNG。打开导出图检查遮挡、裁切、缺字、图例、色条与最终字号。画出图不等于物理结论通过。
 
 普通绘图直接生成；用户明确需要交互精修且环境可用时再接已有绘图工具，相关第三方插件不随本插件打包或自动安装。
