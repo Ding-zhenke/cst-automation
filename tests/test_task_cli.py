@@ -132,3 +132,23 @@ def test_task_failure_details_and_original_code_survive(cli, capsys):
 def test_cli_entrypoint_registration():
     config = (Path(__file__).resolve().parents[1] / 'pyproject.toml').read_text(encoding='utf-8')
     assert 'cst = "tpc_service.sessions.task_cli:main"' in config.split('[project.scripts]')[1].split('[')[0]
+
+
+def test_follow_source_failure_and_resume(cli, capsys, monkeypatch):
+    monkeypatch.setattr(task_cli.time, 'sleep', lambda _: None)
+    src = cli.tmp_path / 'build.py'
+    cli.tasks.task_status.side_effect = [
+        dict(status='running'), dict(status='needs_repair', repair_context={'failed_job_id': 'job1'}),
+        dict(status='completed')]
+    assert cli.run('build', '--plan', cli.file('initial'), '--reviewed-digest', 'initial',
+                   '--recover-draft', '--source', str(src), '--generator', 'generate', '--follow') == 0
+    options = cli.tasks.start_build.call_args.kwargs
+    assert options['source'] == src and options['generator'] == 'generate' and not options['repairs']
+    assert json.loads(capsys.readouterr().out)['repair_context']['failed_job_id'] == 'job1'
+    assert cli.run('resume', '--repair-plan', cli.file('corrected'), '--repair-for', 'job1',
+                   '--repair-note', 'Changed the construction sequence', '--follow') == 0
+    assert cli.tasks.resume_task.call_args.kwargs == dict(
+        repair={'digest': 'corrected'}, repair_for='job1', repair_note='Changed the construction sequence')
+    assert json.loads(capsys.readouterr().out)['status'] == 'completed'
+    assert cli.run('resume', '--repair-note', 'no plan') == 1
+    assert cli.tasks.resume_task.call_count == 1

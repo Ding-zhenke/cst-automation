@@ -9,6 +9,7 @@ from uuid import uuid4
 
 from cst_automation.process import hidden_console_flags
 from .task_steps import _validate, advance
+from .task_source import capture_source, source_location
 from .formal_paths import check_destination
 from .manager import SessionManager
 from .store import alive, contained, digest, identifier, lock, process_identity, read, write
@@ -46,9 +47,25 @@ def _status(state):
 
 
 def _public(state):
-    result = {k: v for k, v in state.items() if k not in ('plan', 'repairs', 'generation')}
+    result = {k: v for k, v in state.items() if k not in ('plan', 'repairs', 'generation', 'sources')}
     result.update(status=_status(state), repair_count=len(state['repairs']),
                   stage_count=len(state['plan']['stages']))
+    if state.get('sources'):
+        result['source'] = {k: v for k, v in state['sources'][-1].items() if k not in ('methods', 'stages')}
+    if result['status'] == 'needs_repair' and state['attempts']:
+        attempt = state['attempts'][-1]
+        diagnosis = attempt.get('diagnosis', {})
+        index = state['stage_index']
+        plan = (state['repairs'] or [state['plan']])[-1]
+        stage = plan['stages'][index]
+        source = (state.get('sources') or [None])[-1]
+        location = source_location(source, index, diagnosis)
+        result['repair_context'] = dict(
+            failed_job_id=attempt['failed_job_id'], discard_job_id=attempt['discard_job_id'],
+            diagnosis=diagnosis, stage_index=index, stage_kind=stage['kind'],
+            failed_stage=stage, source_location=location, preview=plan['preview'],
+            progress=attempt.get('progress'), failed_plan_digest=attempt['plan_digest'],
+            next_action='Diagnose this failure, edit the generator, regenerate and resume the same task.')
     return result
 
 
@@ -84,7 +101,7 @@ def _launch(manager, credential, directory, state):
 
 
 def start_build(manager, session_id, credential, task_id, plan, *, reviewed_digest,
-                recover_draft=False, repairs=(), working_path=None):
+                recover_draft=False, repairs=(), working_path=None, source=None, generator=None):
     """Start one durable new MWS build. An identical start returns the original task."""
     directory = _directory(manager, session_id, credential, task_id)
     if len(task_id) > 93 or type(recover_draft) is not bool:
@@ -92,6 +109,12 @@ def start_build(manager, session_id, credential, task_id, plan, *, reviewed_dige
     state = dict(task_id=task_id, session_id=session_id, plan=plan, repairs=list(repairs),
                  reviewed_digest=reviewed_digest, recover_draft=recover_draft,
                  working_path=str(working_path) if working_path is not None else None)
+    if len(state['repairs']) > 3:
+        raise ValueError('At most three legacy alternatives at initial submission')
+    if source is not None or generator is not None:
+        if not source or not generator or state['repairs']:
+            raise ValueError('Supply source and generator together with one initial plan')
+        state['sources'] = [capture_source(source, generator, plan)]
     state['input_digest'] = digest(state)
     with lock(directory.parent / 'control.lock'):
         if (directory / 'task.json').exists():
@@ -111,6 +134,12 @@ def start_build(manager, session_id, credential, task_id, plan, *, reviewed_dige
         if working_path is not None:
             params.update(working_path=str(working_path), authorize_working_path=True)
         destination = check_destination(folder, 'create_project', params)
+        if recover_draft and working_path is None:
+            if plan['imports']:
+                raise ValueError('For CAD retries use a new explicit working path beside the imported files')
+            inputs = [plan['preview']] + ([source] if source else [])
+            if any((folder / 'projects').resolve() in Path(p).resolve().parents for p in inputs):
+                raise ValueError('Keep source and preview outside the disposable session projects directory')
         if any(Path(p).resolve().parent != destination.parent for p in plan['imports']):
             raise ValueError('CAD files must be in the registered project directory')
         state.update(created_at=time.time(), attempts=[], solver_started=False)
@@ -137,15 +166,38 @@ def stop_task(manager, session_id, credential, task_id):
         return _public(state)
 
 
-def resume_task(manager, session_id, credential, task_id, *, repair=None):
+def resume_task(manager, session_id, credential, task_id, *, repair=None,
+                repair_for=None, repair_note=None):
     """Recover the existing controller journal, never replaying a completed stage."""
     directory = _directory(manager, session_id, credential, task_id)
     with lock(directory.parent / 'control.lock'):
         state = _read(directory)
         status = _status(state)
+        if repair is None and (repair_note is not None or repair_for is not None):
+            raise ValueError('A repair plan is required with a repair note or failure ID')
         if repair is not None:
-            if status != 'needs_repair':
+            if (status == 'failed' and state.get('reason') == 'Repair limit reached'
+                    and state['attempts'] and state['attempts'][-1].get('discarded')):
+                status = 'needs_repair'
+            if status != 'needs_repair' or not state['attempts'] or not state['attempts'][-1]['discarded']:
                 raise ValueError('A correction requires a confirmed discarded draft')
+            attempt = state['attempts'][-1]
+            if repair_for is not None and repair_for != attempt['failed_job_id']:
+                raise ValueError('Correction targets a different failure')
+            if repair_note is not None and (not isinstance(repair_note, str) or not repair_note.strip()):
+                raise ValueError('Describe the cause and correction')
+            if state.get('sources'):
+                if not repair_for or not repair_note:
+                    raise ValueError('Supply the failed job ID and diagnosis for a source-linked correction')
+                last = state['sources'][-1]
+                updated = capture_source(last['path'], last['generator'], repair)
+                if updated['sha256'] == last['sha256']:
+                    raise ValueError('Edit the linked source before regenerating the plan')
+                state['sources'].append(updated)
+            if repair_note:
+                state.setdefault('repair_notes', {})[repair['digest']] = repair_note.strip()
+            attempt['correction'] = dict(plan_digest=repair['digest'], note=repair_note,
+                                         failed_job_id=attempt['failed_job_id'])
             state['repairs'].append(repair)
         if status == 'needs_repair' and repair is None:
             return _public(state)

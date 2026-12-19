@@ -9,6 +9,7 @@ from .external_retirement import ACTIVE, _check_claims, _check_project_paths, _r
 from .formal_paths import working_path
 from .model_build import DISCARD
 from .store import identifier, lock, read
+from .task_progress import draft_id
 
 
 def _require(ok, reason):
@@ -47,7 +48,7 @@ def _target(folder, session, jobs, state, index, attempt):
     origin = jobs[attempt['jobs'][0]]
     params = origin['params']
     record = session['projects'].get(pid) or session.get('retired_projects', {}).get(pid)
-    _require(pid == (task_id if index == 0 else f'{task_id}-retry{index}')
+    _require(pid == draft_id(task_id, index)
              and origin['request_id'] == f'build:{task_id}:{index}:0:create'
              and origin['operation'] == 'create_project' and origin['status'] == 'succeeded'
              and params['project_id'] == pid and params.get('project_type', 'MWS') == 'MWS'

@@ -65,13 +65,14 @@ print(plan["digest"])
 from tpc_service.sessions.tasks import start_build, task_status
 
 receipt = start_build(manager, session_id, credential, "cube_build", plan,
-                      reviewed_digest=reviewed_digest, recover_draft=True)
+                      reviewed_digest=reviewed_digest, recover_draft=True,
+                      source=generator_path, generator="generate")
 report = task_status(manager, session_id, credential, "cube_build")
 ```
 
 - 各阶段串联原操作 ID，检查保存摘要、重建与指定的原生读回。纯设置按消息队列验收。检查 `status`、`attempts` 的 `unverified` 及停止原因。按原生能力另查设置。计划执行止于建模。
 - 提交前出错直接修生成器。已保存且可原位修正的改参使用 `set_parameters`，随后检查变化。读回差异保留原标签供定位。计划外的专用操作和续改仍按同一阶段规则进行，使用 `review_parameterization` 检查显式输入。
-- 仅为可丢弃草稿启用[无人值守恢复](build_recovery.md)。历史写坏且原任务明确失败，先关旧标签并核实。`repairs` 可传入最多三份已检查的不同修订计划。保持预览、导入、参数、材料及验收要求，执行者核实设计一致。每次重建复用原 worker 与 DE，新 ID 添加 `-retry1` 至 `-retry3`。缺少修订时进入 `needs_repair`，修改生成器后用 `resume_task(..., repair=plan)`。实质变更重新预览。超时或状态未知时，查原任务。
+- 仅为可丢弃草稿启用[无人值守恢复](build_recovery.md)。`generator_path` 为实际 Python 生成器绝对路径。历史写坏且原任务明确失败，先关旧标签并核实。Codex 根据 `needs_repair` 的[实际报错修改源码](task_cli.md#报错后修改源码)，用 `resume_task(..., repair=plan, repair_for=failed_job_id, repair_note=diagnosis)` 逐次接续。动态修订按进展判断，复用原 worker 与 DE。保持预览、导入、参数、材料及验收要求，执行者核实设计一致。实质变更重新预览。超时或状态未知时查原任务。
 - 成功工程留在原会话。收尾按[工程生命周期](../../skills/cst-project-lifecycle/SKILL.md)清理过程文件。退出空 DE 用 `close_project` 加 `release_if_empty=true`。关闭整个会话用 `close`，以原进程退出回执为准。
 
 ## 后续任务
