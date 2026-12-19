@@ -9,7 +9,7 @@ description: Plan, preview or edit CST solids, curves, materials, boundaries and
 
 查看既有端口时，直接从[只读检查离散端口](#只读检查离散端口)开始。实际工程操作使用[所属会话](../cst-sessions/SKILL.md)。先维护可复现的建模 Python，同拓扑改参和明确可修的局部问题优先原位修正。新器件或确需重建时从空工程开始。
 
-**Codex 新建 MWS 必读[建模计划](../../docs/guides/model_flow.md)**。默认用 `prepare_build` 和 `run_build` 绑定预览、阶段与验收值，按依赖提交。已有工程或计划尚未覆盖的操作，使用对应专用 API，仍执行参数引用检查及分阶段读回。用户直接试值时保留数值。
+**Codex 新建 MWS 必读[建模计划](../../docs/guides/model_flow.md)**。默认用 `prepare_build` 绑定预览、阶段与验收值，通过[后台任务](../../docs/guides/task_cli.md) `build` 或 `start_build` 按依赖推进。已有工程或计划尚未覆盖的操作，使用对应专用 API，仍执行参数引用检查及分阶段读回。用户直接试值时保留数值。
 
 用户明确要求续改、恢复或读取指定工程，或存在无法从源码重建的内容时，使用原工程。明确保留原工程的同拓扑参数、材料、网格与扫描更新复用原 project_id、worker 和 DE。求解、读取和扫描准备按各自授权执行，保持输入身份；调用失败先查原任务。
 
@@ -72,7 +72,7 @@ API。不得用自拼原生命令代替已有 API 来完成整台设备。若已
 `app.cst_file.model3d.Plot.DrawBox(True)` 与 `app.reset_view()`。
 
 交付原工程最终 CST、必需配套目录、可复现建模 Python 和所需 PNG；阶段副本、备份、
-额外矢量格式和压缩包按用户需求提供。建模收尾时按下述规则清理过程工程，保留工作 DE。
+额外矢量格式和压缩包按用户需求提供。继续工作时复用原 DE。结束时清理本任务的过程工程，核实空 DE 已退出。
 分别报告配置提交、原生读回、几何重建、实际求解和数值收敛；不以其中一项代替另一项。
 
 ## 建模结束后的过程文件清理

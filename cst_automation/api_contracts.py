@@ -7,10 +7,15 @@ validation. Metadata describes requirements, not proof that they were met.
 from tpc_service.sessions.workflow import STUDY_CAPABILITY
 
 SCENARIOS = (
+    {'id': 'persistent-build', 'title': 'Submit and resume a persistent MWS build',
+     'aliases': ('后台建模', '断点续建', '长任务', 'cst build'),
+     'entrypoints': tuple('tpc_service.sessions.tasks.' + name for name in
+                          ('start_build', 'task_status', 'stop_task', 'resume_task', 'clean_task'))},
     {'id': 'model-build', 'title': 'Review and run a parameterized MWS build',
      'aliases': ('参数化建模', '建模流程', '模型预检'),
      'entrypoints': ('cst_automation.model_plan.prepare_build',
                      'cst_automation.parameterization.review_parameterization',
+                     'tpc_service.sessions.tasks.start_build',
                      'tpc_service.sessions.build_runner.run_build')},
     {'id': 'polygon-profile', 'title': 'Build a polygon sheet, prism or cutout',
      'aliases': ('多边形', '金属片', '开槽'),
@@ -62,6 +67,24 @@ SCENARIOS = (
 )
 
 CONTRACTS = {
+    **{'tpc_service.sessions.tasks.' + name: {
+        'units': {'geometry': 'project units', 'frequency': 'project units'},
+        'minimal_example': f"result = {name}(manager, sid, key, 'board'{arguments})",
+        'preconditions': ['Use the original private session reference and stable task ID.', condition],
+        'output': 'Task snapshot with status, attempts and original job IDs.',
+        'evidence_level': 'Check native_verified, unverified fields and original receipts. No solve.',
+        'action_class': action,
+        'worker_requirement': {'required': worker},
+        'common_errors': ['interrupted', 'needs_review', 'needs_repair'],
+    } for name, arguments, condition, action, worker in (
+        ('start_build', ', plan, reviewed_digest=approved', 'Reviewed new MWS plan and unused ID.',
+         'session_submission', True),
+        ('task_status', '', 'Use the ID submitted to start_build.', 'read_only_session', False),
+        ('stop_task', '', 'Cooperative pause after the current step.', 'pause_request', False),
+        ('resume_task', '', 'Supply repair=plan only after a confirmed discard.', 'session_submission', True),
+        ('clean_task', '', 'Confirm delivery first. Disposable scratch projects will be deleted.',
+         'session_cleanup', True),
+    )},
     'cst_automation.model_plan.prepare_build': {
         'units': {'geometry': 'project units', 'frequency': 'project units'},
         'minimal_example': "plan = prepare_build(stages, preview='board.svg')",

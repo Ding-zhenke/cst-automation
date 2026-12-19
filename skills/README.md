@@ -1,6 +1,6 @@
 # 按任务选择 CST 与 ADS 技能
 
-Codex 新建 MWS 从[建模计划](../docs/guides/model_flow.md)开始。既有工程先原位修正，失败草稿沿用原会话，确认旧标签关闭再重建。CST 同工程或转 ADS 前做[场路交接检查](../docs/guides/cosimulation_handoff.md)。直接 Python 调用和手动试值保留数值输入。
+Codex 新建 MWS 从[建模计划](../docs/guides/model_flow.md)开始，用[后台任务](../docs/guides/task_cli.md)执行和接续。既有工程先原位修正，失败草稿沿用原会话，确认旧标签关闭再重建。CST 同工程或转 ADS 前做[场路交接检查](../docs/guides/cosimulation_handoff.md)。直接 Python 调用和手动试值保留数值输入。
 
 ## 完整阅读规则
 

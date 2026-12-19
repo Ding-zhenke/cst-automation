@@ -12,11 +12,17 @@
 |---|---|
 | 用 Python 直接控制 CST，试一个固定尺寸或公式 | [Python API](docs/PUBLIC_API.md) 和 `python -m cst_automation api create_brick` |
 | 让 Codex 按个人建模规则分阶段建模、读回、纠错 | [建模流程与 CLI 示例](docs/guides/model_flow.md) 和 [建模技能](skills/cst-modeling/SKILL.md) |
-| 跟踪长任务、处理失败草稿、退出空闲 DE | [所属会话](skills/cst-sessions/SKILL.md) 和 [无人值守恢复](docs/guides/build_recovery.md) |
+| 让后台持续建模、暂停或恢复、处理失败草稿、退出空闲 DE | [0.4.0 任务 CLI](docs/guides/task_cli.md) 和 [无人值守恢复](docs/guides/build_recovery.md) |
 | CST 内部场路联合，或把 EM 网络送到 ADS | [场路交接检查](docs/guides/cosimulation_handoff.md) |
 
 Python API 提供操作，Schema 描述数据结构和约束，CLI 是命令行入口。Codex 按技能选流程，用 CLI 或 Python 访问同一会话。
 [旧 MCP 入口迁移表](docs/guides/mcp-migration.md)保留旧工具到现有接口的逐项对应。
+
+### 0.4.0 后台建模
+
+> 按我审阅过的设计，在同一个 CST 会话里分阶段建模。错误草稿可以丢弃，按原设计修正后再试。只建模，完成后核对材料和体积，保留最终工程。
+
+安装后运行 `cst --help`，或在源码目录运行 `python -m tpc_service.sessions.task_cli --help`。[示例](docs/guides/task_cli.md)包含预览、摘要和命令参数。用 `build` 提交整份计划，`status` 查进度，`watch` 跟踪。关闭观察终端后调度进程继续工作。用 `stop` 请求暂停，`resume` 接续。确认过程草稿已用毕才运行 `clean`。开启 `--recover-draft` 的过程工程也会在清理时删除成功草稿，正式工程请使用明确的 `--working-path`。
 [超表面场路联合](skills/cst-metasurface-cosimulation/SKILL.md)覆盖二极管处端口化、原理图加载、
 3D 结构参数逐点更新及完整 S 矩阵导出；场图需另有对应结构的复场基和加载态激励。
 

@@ -15,6 +15,8 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 ## 日常操作
 
+新 MWS 优先把整份已审阅计划提交给[后台建模任务](../../docs/guides/task_cli.md)。保存原引用、task ID 和计划摘要。观察终端关闭后先查 `status`，调度进程意外退出时用 `resume`。暂停用 `stop`。对可丢弃的过程工程按已有授权启用 `--recover-draft`。遇到 `needs_repair`，查失败调用和原生报错，改生成代码并检查修正版，用 `resume --repair-plan` 接续。对同一设计最多追加三份不同修订。出现 `needs_review` 时检查原 job。正式工程和保留项核实后再 `clean`，该操作会清理授权丢弃的成功过程草稿。
+
 - **首次绑定。** 在本仓库固定的 `work/sessions` 根目录登记会话，以 `work/conversations` 中的新 UUID 引用绑定并告知用户恢复引用路径。新对话或分叉默认新绑定，明确接续时沿用旧引用。命令见[首次绑定](references/session-operations.md#首次绑定)。
 - **日常提交或读状态。** 复用对话的引用、worker、DE 和明确的 `project_id`，使用稳定的 `request_id`，分阶段写入时同时使用稳定的 `stage_id`。只查状态时，在所属引用上用 `status` 和必要的 `job --job-id JOB_ID` 读取并报告。仅有请求 ID 时按[状态查询与提交](references/session-operations.md#状态查询与提交)定位原任务。通过同一虚拟环境的 CLI 或 `SessionManager` 访问原 worker。禁止无 PID 附加、按当前活动窗口选工程或用独立脚本接管已绑定工程。
 - **创建、导入或续用工程。** 新 MWS 用[建模计划](../../docs/guides/model_flow.md)，几何写入前按真实参数预览并等候审阅。续改、同拓扑扫描与未知状态恢复复用原工程。先原位修正，历史写坏的可丢弃草稿按[无人值守恢复](../../docs/guides/build_recovery.md)核实关闭，再在同一 DE 重建。按操作读[新工程与初始参数](references/project-lifecycle.md#新器件从空工程开始)、[正式路径](references/project-lifecycle.md#操作前确定一个目标)或[原位角点核验](references/project-lifecycle.md#一次配置原位核验)。参数刷新、既有基线和停止范围见[已有操作](../../docs/guides/reusable_operations.md)。

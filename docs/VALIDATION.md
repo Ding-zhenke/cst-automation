@@ -1,3 +1,31 @@
+## 2026-12-19 — 0.4.0 background modeling and recovery
+
+On CST Studio Suite 2026, one owned worker and one Design Environment
+processed 108 distinct jobs with zero solver submissions. The test used a
+reviewed array of 12 PEC cubes (2 mm sides, 3 mm pitch) and deliberate
+subtraction of missing tools in separate disposable drafts.
+
+- The 13-stage array took 124.88 s including a cooperative pause and a
+  forced stop of the Python task controller during a geometry write.
+  The worker stayed alive. Resume recovered the original job ID. The 27
+  unique requests covered one creation, 13 writes and 13 inspections.
+  Native readback confirmed both parameters and all 12 PEC solids at
+  8 mm³ each.
+- Four runs used prepared corrections after 3, 3, 3 and 1 native missing
+  shape failures. All ten failed tabs closed before replacement. All four
+  corrected runs passed readback. Quiet mode produced no interactive
+  prompt. Single-button dialog handling was tested offline.
+- Across 113 samples there were at most two registered tabs, including
+  the retained array. Cleanup removed all 15 disposable projects and their
+  companion directories. The test DE and worker exited. Two pre-existing
+  DE processes retained their original PIDs and start times.
+
+An isolated checkout of the release changes passed 3,413 offline tests
+with two GUI/live tests deselected and nine orientation warnings. The
+live run covered controller interruption with a surviving worker. The
+final readback-mismatch cleanup guard and discovery aliases were checked
+offline. Wheel, source distribution and plugin archives were built locally.
+
 ## 2026-12-19 — Reviewed MWS stages, draft recovery and circuit handoff
 
 An isolated staged checkout passed 3,342 offline tests. Two GUI/live tests

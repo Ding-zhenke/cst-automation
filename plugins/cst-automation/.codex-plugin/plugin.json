@@ -1,6 +1,6 @@
 {
   "name": "cst-automation",
-  "version": "0.3.136",
+  "version": "0.4.0",
   "description": "CST Studio Suite and Keysight ADS workflows for EM models, circuit schematics, native HB sweeps, Momentum layouts and saved results.",
   "author": {
     "name": "Ding-zhenke"

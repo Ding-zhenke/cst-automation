@@ -8,6 +8,7 @@
 
 | 源相对路径 | 本仓库路径 | 处理 |
 |---|---|---|
+| 本仓库后台建模 | `tpc_service/sessions/tasks.py`、`task_steps.py`、`task_cli.py`、`task_cleanup.py` | 计划持久化、依赖与断点接续、命令行和按任务收尾 |
 | 本仓库建模流程 | `cst_automation/model_plan.py`、`parameterization.py`、`cosimulation.py` | 离线校验计划、表达式与场路交接 |
 | 本仓库会话管理 | `tpc_service/sessions/build_runner.py`、`build_recovery.py`、`environment_close.py` | 分阶段提交、跟踪草稿和核实所属环境退出 |
 | 本仓库轮廓组合 | `cst_solver/modeling/primitives.py` | 多边形薄片、拉伸体和切槽复用已有建模 API |
