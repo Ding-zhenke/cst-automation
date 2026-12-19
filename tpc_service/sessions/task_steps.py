@@ -9,26 +9,28 @@ from .build_recovery import wait_build_job
 from .build_runner import _checked, _design, _verify
 from .formal_paths import working_path
 from .model_api import settings_only
-from .store import alive, digest, identifier
+from .store import alive, digest
+from .task_progress import draft_id, record_failure, validate_strategy
 
 
 def _validate(state):
     plan = _checked(state['plan'], state['reviewed_digest'])
     repairs = state['repairs']
-    if len(repairs) > 3 or (repairs and not state['recover_draft']):
-        raise ValueError('Up to three distinct corrections for disposable drafts only')
+    if repairs and not state['recover_draft']:
+        raise ValueError('Use corrections for disposable drafts only')
     seen = [plan['stages']]
     for candidate in repairs:
         correction = _checked(candidate, candidate['digest'])
         if correction['stages'] in seen or _design(correction) != _design(plan):
             raise ValueError('Use a distinct correction within the reviewed design')
         seen.append(correction['stages'])
+    validate_strategy(state)
 
 
 def _begin(state, plan):
     index = len(state['attempts'])
-    pid = state['task_id'] + (f'-retry{index}' if index else '')
-    state.update(project_id=identifier(pid), step='create', stage_index=0,
+    pid = draft_id(state['task_id'], index)
+    state.update(project_id=pid, step='create', stage_index=0,
                  request_id=None, job_id=None, previous=None, saved_digest=None, path=None)
     state['attempts'].append(dict(project_id=pid, plan_digest=plan['digest'], jobs=[],
                                   discarded=False, unverified=[]))
@@ -37,17 +39,31 @@ def _begin(state, plan):
 def _diagnosis(job):
     """Expose the failed generator call even after retirement. Never infer consent to edit."""
     error = job.get('error') or {}
-    diagnostic = error.get('details', {}).get('diagnostics') or {}
-    message = str(diagnostic.get('message') or error.get('message') or '')[:1500]
-    stage = str(diagnostic.get('stage') or '')
+    details = error.get('details') or {}
+    diagnostic = details.get('diagnostics') or {}
+    validation = details.get('validation') or {}
+    messages = validation.get('messages') or []
+    message = str(diagnostic.get('message') or error.get('message') or '')
+    stage = str(diagnostic.get('stage') or details.get('stage') or ('model.validate' if validation else ''))
+    # The service's generic validation error alone omits the native cause.
+    for item in messages:
+        if isinstance(item, dict):
+            if str(item.get('type')).casefold() == 'info':
+                continue
+            item = item.get('text') or item.get('message') or item
+        message += '\n' + str(item)
+        if len(message) >= 1500:
+            break
+    message = message[:1500]
+    normalized = ' '.join(message.casefold().split())
     kind, hint = 'model', 'Review the original failing call, parameters and CST messages.'
-    if 'shape does not exist' in message.lower():
+    if 'shape does not exist' in normalized:
         kind = 'missing_shape'
         hint = 'Check component and local shape names, creation order and consumed boolean tools.'
-    elif 'material' in message.lower():
+    elif 'material' in normalized:
         kind = 'material'
         hint = 'Check material spelling and definition before the dependent solid.'
-    elif 'parameter' in message.lower():
+    elif 'parameter' in normalized:
         kind = 'parameter'
         hint = 'Check declared parameter names, expressions and dependency order.'
     elif stage.endswith(('.subtract', '.add', '.intersect', '.insert')):
@@ -198,21 +214,20 @@ def advance(manager, session_id, credential, state, save, stopping):
     folder = manager._folder(session_id)
     try:
         _validate(state)
-        plans = [state['plan']] + state['repairs']
         if not state['attempts']:
-            _begin(state, plans[0])
+            _begin(state, state['plan'])
         while True:
             attempt = state['attempts'][-1]
             index = len(state['attempts']) - 1
-            plan = plans[index]
+            plan = state['repairs'][index - 1] if index else state['plan']
             if attempt['plan_digest'] != plan['digest'] or attempt['project_id'] != state['project_id']:
                 raise ValueError('Build cursor does not match its original plan')
             if attempt['discarded']:
-                if index == 3:
-                    return finish('failed', 'Repair limit reached')
-                if len(plans) == index + 1:
+                if len(state['repairs']) == index:
+                    if attempt.get('progress', {}).get('stalled'):
+                        return finish('needs_repair', 'No progress. Reassess the failure and explain a new strategy')
                     return finish('needs_repair', 'Provide a corrected plan after confirmed draft retirement')
-                _begin(state, plans[index + 1])
+                _begin(state, state['repairs'][index])
                 save()
                 continue
             if state['stage_index'] == len(plan['stages']):
@@ -234,7 +249,19 @@ def advance(manager, session_id, credential, state, save, stopping):
                 _check_owner(manager._state(folder, credential), state, native)
                 state.update(request_id=request, job_id=None)
                 save()
-                job = manager.submit(session_id, credential, request, operation, params)
+                try:
+                    job = manager.submit(session_id, credential, request, operation, params)
+                except ServiceError as exc:
+                    details = exc.details
+                    if (details.get('submission_state') != 'not_submitted' or details.get('job_id')
+                            or details.get('request_id', request) != request
+                            or details.get('operation', operation) != operation):
+                        raise
+                    attempt['submission_error'] = dict(
+                        code=exc.code, stage=details.get('stage'), message=str(exc), request_id=request,
+                        submission_state='not_submitted', stage_index=state['stage_index'], operation=operation)
+                    state['request_id'] = None
+                    return finish('paused', str(exc))
             if (job['request_id'] != request or job['session_id'] != session_id
                     or job['operation'] != operation or job['params'] != params
                     or (state['job_id'] and state['job_id'] != job['job_id'])):
@@ -258,9 +285,12 @@ def advance(manager, session_id, credential, state, save, stopping):
                     attempt['diagnosis'] = _diagnosis(result)
                 if not (result['status'] == 'failed' and operation == 'model_api'
                         and state['recover_draft'] and recovery['discarded']):
+                    attempt['recovery'] = {k: recovery[k] for k in (
+                        'action', 'error', 'discard_error', 'discard_job_id', 'discard_request_id') if k in recovery}
                     return finish('needs_review', recovery['action'])
                 attempt.update(failed_job_id=result['job_id'], discarded=True,
                                discard_job_id=recovery['discard_job_id'])
+                record_failure(state)
             else:
                 try:
                     _observe(state, stage, result, native)

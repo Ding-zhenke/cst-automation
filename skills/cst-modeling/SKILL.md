@@ -58,7 +58,7 @@ API。不得用自拼原生命令代替已有 API 来完成整台设备。若已
 超时查原任务与现场，不复制/重放未知阶段。探测输出在 Python
 写报告，不污染模型回放历史；弹窗按实际标题、正文、按钮和进程归属诊断。
 
-**建模报错。** 从原 job 的异常、`model_api.calls[序号].方法`、CST 消息定位生成代码。
+**Codex 主动纠错。** 用 `build --source 绝对路径 --generator 函数名 --follow` 提交单份计划。对已授权的可丢弃草稿加 `--recover-draft`。持续跟踪至验收或具体阻塞。遇到 `needs_repair`，按[报错后修改源码](../../docs/guides/task_cli.md#报错后修改源码)当轮处理，沿用原设计授权。核对 `repair_context`、原 job 异常、`model_api.calls[序号].方法`、CST 消息与实际源码。定位原因后编辑原 Python，重新生成计划并核对设计与验收项，记录原因和改动，接续后继续观察。重复报错时查上游对象、命名、单位和依赖，改变修正方法。保持原验收强度。仅改 JSON 会丢失可复现性。
 遇到 History Error，按[定向 API 流程](../../docs/guides/cst_dialogs.md#历史错误优先代码诊断)
 核对所属窗口并确认单一 OK，跟踪原调用返回。直接使用现有建模授权，无需申请桌面控制。
 提交前报错就地改代码，已保存且可安全修正的工程用原位更新。对已授权丢弃且历史写坏的新草稿，用[无人值守恢复](../../docs/guides/build_recovery.md)核实[关闭回执](../cst-sessions/references/project-lifecycle.md#放弃失败草稿)，改代码后复用同一 DE 重建。避免新增会话、重复提交或跳过失败步骤。

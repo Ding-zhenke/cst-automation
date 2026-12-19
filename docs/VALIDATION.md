@@ -1,3 +1,30 @@
+## 2026-12-19 — 0.4.1 source-linked correction after a native failure
+
+On CST Studio Suite 2026, Codex submitted one Python-generated plan for
+the reviewed array of 12 PEC cubes with zero fallback plans. The test
+deliberately used inconsistent numbering between creation and renaming.
+The first follow receipt reported `needs_repair`, zero corrections and
+`Shape does not exist: component1:cell06` on `model_api.calls[11].rename_solid`.
+The source index identified the generator and one candidate line.
+
+After the error and confirmed tab retirement, Codex compared the actual
+creation and rename calls, edited the Python generator to reuse the created
+names, regenerated the plan and checked both batches. Resume referenced the
+original failure and task. It used the same worker and DE. The source hashes
+and file timestamps were checked against both receipts. The controller
+waited for an active Codex agent to supply this change.
+
+Native readback confirmed the 2 mm side, 3 mm pitch and all 12 PEC solids
+at 8 mm³ each. Cleanup removed both drafts and their companion directories.
+The owned DE and worker exited. Both pre-existing DE identities were unchanged.
+The 15 unique job receipts comprised two creations, five modeling batches,
+four inspections, one discard, two project closures including retirement
+and one session close. There were zero solves.
+
+Offline tests also cover ten successive dynamic revisions, interrupted
+controllers, stale failure IDs, repeated errors, stage regression and
+explicitly rejected submissions. The live run exercised one dynamic repair.
+
 ## 2026-12-19 — 0.4.0 background modeling and recovery
 
 On CST Studio Suite 2026, one owned worker and one Design Environment

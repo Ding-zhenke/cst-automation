@@ -122,3 +122,43 @@ def test_durable_task_discovery():
     assert all(item['metadata_status'] == 'curated' for item in entries)
     assert any(item['import_path'].endswith('.start_build')
                for item in describe_api('参数化建模')['matches'])
+
+
+def test_source_linked_repair_uses_actual_failure_and_new_revision(case, tmp_path, monkeypatch):
+    owner, plan = case
+    directory = tasks._directory(*owner)
+    source = tmp_path / 'array.py'
+    source.write_text("def generate():\n    return dict(method='create_brick')\n")
+    def launch(manager, key, directory, state):
+        state.update(status='queued', controller=None)
+        tasks._save(directory, state)
+        return tasks._public(state)
+    monkeypatch.setattr(tasks, '_launch', launch)
+    with pytest.raises(ValueError, match='one initial plan'):
+        tasks.start_build(*owner, plan, reviewed_digest=plan['digest'], recover_draft=True,
+                          source=source, generator='generate', repairs=[plan])
+    start = tasks.start_build(*owner, plan, reviewed_digest=plan['digest'], recover_draft=True,
+                              source=source, generator='generate')
+    assert start['repair_count'] == 0 and 'stages' not in start['source']
+    state = tasks._read(directory)
+    state.update(status='needs_repair', stage_index=1)
+    state['attempts'].append(dict(discarded=True, failed_job_id='bad', discard_job_id='closed',
+        plan_digest=plan['digest'], diagnosis={'stage':'model_api.calls[0].create_brick'}))
+    tasks._save(directory, state)
+    report = tasks.resume_task(*owner)
+    assert report['repair_context']['source_location']['candidate_lines'] == [2]
+    assert report['repair_context']['failed_stage'] == plan['stages'][1]
+    plan['stages'][1]['calls'][0]['args'][1] = '2*edge_mm/2'
+    fix = prepare_build(plan['stages'], preview=plan['preview'])
+    with pytest.raises(ValueError, match='different failure'):
+        tasks.resume_task(*owner, repair=fix, repair_for='another', repair_note='new formula')
+    with pytest.raises(ValueError, match='linked source'):
+        tasks.resume_task(*owner, repair=fix, repair_for='bad', repair_note='new formula')
+    source.write_text("def generate():\n    return dict(method='create_brick', xmax='2*edge_mm/2')\n")
+    with pytest.raises(ValueError, match='diagnosis'):
+        tasks.resume_task(*owner, repair=fix, repair_for='bad')
+    assert tasks.task_status(*owner)['repair_count'] == 0
+    result = tasks.resume_task(*owner, repair=fix, repair_for='bad', repair_note='new formula')
+    assert result['repair_count'] == 1
+    assert result['source']['sha256'] != start['source']['sha256']
+    assert result['attempts'][0]['correction']['plan_digest'] == fix['digest']

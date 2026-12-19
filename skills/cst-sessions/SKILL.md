@@ -15,7 +15,9 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 ## 日常操作
 
-新 MWS 优先把整份已审阅计划提交给[后台建模任务](../../docs/guides/task_cli.md)。保存原引用、task ID 和计划摘要。观察终端关闭后先查 `status`，调度进程意外退出时用 `resume`。暂停用 `stop`。对可丢弃的过程工程按已有授权启用 `--recover-draft`。遇到 `needs_repair`，查失败调用和原生报错，改生成代码并检查修正版，用 `resume --repair-plan` 接续。对同一设计最多追加三份不同修订。出现 `needs_review` 时检查原 job。正式工程和保留项核实后再 `clean`，该操作会清理授权丢弃的成功过程草稿。
+新 MWS 用[后台建模任务](../../docs/guides/task_cli.md)绑定原 Python 和生成函数，提交单份计划，按已有授权对可丢弃草稿启用 `--recover-draft`。保存原引用、task ID 和计划摘要。用 `--follow` 保持跟踪，读取 JSON 状态。观察终端关闭后先查 `status`，运行中用 `watch`，调度进程意外退出时用 `resume --follow`。暂停用 `stop`。
+
+遇到 `needs_repair`，Codex 主动按[报错后修改源码](../../docs/guides/task_cli.md#报错后修改源码)循环处理。取最新失败 job、诊断、调用、源码版本、候选行和关闭回执，改生成器并检查新计划，再用 `resume --repair-plan … --repair-for … --repair-note … --follow` 接续。若 `progress.stalled` 为真，查过往错误及修订，重新分析并换方法。中断后从原任务取回同一上下文。遇到 `needs_review` 核查原 job 与现场。正式工程和保留项核实后再 `clean`，该操作会清理授权丢弃的成功过程草稿。
 
 - **首次绑定。** 在本仓库固定的 `work/sessions` 根目录登记会话，以 `work/conversations` 中的新 UUID 引用绑定并告知用户恢复引用路径。新对话或分叉默认新绑定，明确接续时沿用旧引用。命令见[首次绑定](references/session-operations.md#首次绑定)。
 - **日常提交或读状态。** 复用对话的引用、worker、DE 和明确的 `project_id`，使用稳定的 `request_id`，分阶段写入时同时使用稳定的 `stage_id`。只查状态时，在所属引用上用 `status` 和必要的 `job --job-id JOB_ID` 读取并报告。仅有请求 ID 时按[状态查询与提交](references/session-operations.md#状态查询与提交)定位原任务。通过同一虚拟环境的 CLI 或 `SessionManager` 访问原 worker。禁止无 PID 附加、按当前活动窗口选工程或用独立脚本接管已绑定工程。

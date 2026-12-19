@@ -32,6 +32,8 @@ def _parse(argv):
     build.add_argument('--plan', required=True, type=Path, help='JSON output of prepare-build')
     build.add_argument('--reviewed-digest', required=True, help='Digest retained at design review')
     build.add_argument('--working-path', help='Authorized absolute path for the new CST draft')
+    build.add_argument('--source', type=Path, help='Absolute path of the modeling Python file')
+    build.add_argument('--generator', help='Function producing the modeling stages')
     build.add_argument('--recover-draft', action='store_true',
                        help='Allow automated discard. Later clean also deletes successful scratch drafts.')
     build.add_argument('--repair-plan', action='extend', nargs='+', type=Path, default=[],
@@ -42,6 +44,11 @@ def _parse(argv):
     watch.add_argument('--timeout', type=float, help='Observation budget in seconds (default unlimited)')
     command('stop', 'Request a pause at the next stage boundary')
     resume = command('resume', 'Continue the same task on its original session')
+    for action in (build, resume):
+        action.add_argument('--follow', action='store_true',
+                            help='Wait for completion or an action such as needs_repair')
+    resume.add_argument('--repair-for', help='Job ID from the latest repair_context')
+    resume.add_argument('--repair-note', help='Diagnosis and change made in the modeling source')
     resume.add_argument('--repair-plan', type=Path, action='append',
                         help='One prepared correction for a failed draft')
     command('clean', 'Close task projects. For --recover-draft, delete scratch model.cst and '
@@ -77,13 +84,23 @@ def _options(args):
     if args.command == 'build':
         if args.repair_plan and not args.recover_draft:
             raise ValueError('Repair plans require explicit --recover-draft')
-        return dict(plan=_object(args.plan), reviewed_digest=args.reviewed_digest,
+        extra = {}
+        if args.source is not None or args.generator is not None:
+            extra.update(source=args.source, generator=args.generator)
+        return dict(plan=_object(args.plan), reviewed_digest=args.reviewed_digest, **extra,
                     recover_draft=args.recover_draft, working_path=args.working_path,
                     repairs=[_object(p) for p in args.repair_plan])
-    if args.command == 'resume' and args.repair_plan:
+    if args.command == 'resume':
+        if not args.repair_plan:
+            if args.repair_note is not None or args.repair_for is not None:
+                raise ValueError('Supply --repair-plan together with the diagnosis')
+            return {}
         if len(args.repair_plan) != 1:
             raise ValueError('Resume accepts a single prepared correction')
-        return dict(repair=_object(args.repair_plan[0]))
+        options = dict(repair=_object(args.repair_plan[0]))
+        if args.repair_note is not None or args.repair_for is not None:
+            options.update(repair_note=args.repair_note, repair_for=args.repair_for)
+        return options
     if args.command == 'watch':
         if not math.isfinite(args.interval) or args.interval <= 0:
             raise ValueError('Use a finite positive polling interval')
@@ -126,6 +143,10 @@ def main(argv=None):
         if stage != 'status':
             submission = 'unknown'
         result = control[stage](*owner, **options)
+        if getattr(args, 'follow', False):
+            while result['status'] in ('queued', 'running', 'stopping'):
+                time.sleep(1)
+                result = tasks.task_status(*owner)
         print(json.dumps(result, ensure_ascii=False))
         return 0
     except KeyboardInterrupt:

@@ -1,5 +1,20 @@
 # cst-automation 与领域包的公共接口
 
+## 0.4.1 — Diagnose and revise after a failure
+
+`start_build` adds optional keyword arguments `source` (absolute Python file)
+and `generator` (function name). Supply both for a source-linked build.
+Start with one plan. `task_status` exposes `repair_context` after a confirmed
+discard, including the failed job, call, diagnostics and static source hints.
+`resume_task(..., repair=plan, repair_for=job_id, repair_note=explanation)`
+binds the new plan to that failure. For linked tasks, edit the same source
+first and supply both fields. Source is indexed without execution. The agent
+edits and regenerates the plan outside the worker. Dynamic revisions have no
+fixed count. An unchanged plan or a stalled retry without fresh analysis is
+rejected. Legacy unlinked builds still accept up to three initial alternatives.
+CLI equivalents are `--source`, `--generator`, `--repair-for`, `--repair-note`
+and `--follow` on build/resume to wait for the next decision.
+
 ## 0.4.0 — Durable modeling tasks
 
 `tpc_service.sessions.tasks` exposes `start_build(manager, session_id, credential, task_id, plan, *, reviewed_digest, recover_draft=False, repairs=(), working_path=None)`,
