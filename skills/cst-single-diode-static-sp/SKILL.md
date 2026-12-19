@@ -15,4 +15,4 @@ Start with the supplied artifact and requested output. For a circuit setup or ru
 | Export a saved static SP run | Start at [export the loaded two-port](references/static-sp.md#export-the-loaded-two-port). Deliver the checked S2P and its case identity from the saved schematic curves. |
 | Configure or validate automatic export | For a CST-hosted trigger read [native postprocessing](references/static-sp.md#cst-native-postprocessing-trigger). Configuration ends with saved binding and sequence readback. To demonstrate parameter-triggered export, follow [parameter-change verification](references/static-sp.md#parameter-change-verification) on the requested runs. |
 
-For per-Run-ID files from a bare EM sweep use [saved EM results](../cst-results/SKILL.md). For a pumped isolator iteration continue through the [isolator workflow](../diode-isolator-design-workflow/SKILL.md).
+For per-Run-ID files from a bare EM sweep use [saved EM results](../cst-results/SKILL.md).

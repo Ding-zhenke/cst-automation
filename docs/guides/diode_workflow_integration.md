@@ -1,5 +1,7 @@
 # Diode workflow integration: current offline contract
 
+For a port-substituted diode and loaded two-port export, use [single-diode static SP](../../skills/cst-single-diode-static-sp/SKILL.md).
+
 This initial contract is project-owned bookkeeping, not an execution service or
 an extra CST qualification gate. Keep the SQLite file in the project audit root.
 Do not place it in the `.cst` companion or edit an active engineering session.
@@ -40,6 +42,8 @@ resume ADS processes, verify artifacts or synchronize CST results. The project o
 these operations and should expose missing functionality as pending.
 
 ## Native zero-bias SP gap
+
+Check the actual measurement ports, terminations and source connections. A source set to zero amplitude may still load the net. Review parallel impedances and floating nodes after topology changes. Select the normal static preparation or partial-recovery operation from the task's recorded state.
 
 ### Native-host v3 operations (offline validation; native acceptance pending)
 
