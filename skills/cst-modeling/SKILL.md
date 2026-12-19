@@ -13,6 +13,13 @@ description: Plan, preview or edit CST solids, curves, materials, boundaries and
 
 ## 操作与审阅
 
+**默认参数化建模。** 新建和重建时先在 CST 参数表定义独立设计量与模型频带上下限
+`fmin`、`fmax`（含下限为零的工况），原工程沿用已有等效参数名。频带调用
+`set_frequency_range("fmin", "fmax")`。实体范围、轮廓顶点、层厚、孔位、阵列间距、
+装配位移和端口坐标用参数名或联动公式。预览用数值，提交保留公式。
+生成预览摘要前执行[参数引用检查](references/geometry-review.md#提交前检查参数引用)，
+修正意外固定的设计量。用户指定固定、坐标基准和导入外形等例外按实际含义处理。
+
 提交建模写入前读 [API 操作与参数语义](references/api-selection.md)，并检查当前运行库的
 模块路径、真实签名和会话白名单。列出本次对象、采用的 API、输入参数与依赖阶段。
 API 生成 VBA 是正常实现；调用方重新拼接已有 Brick/Cylinder/Transform 等命令是绕过

@@ -1,3 +1,17 @@
+## 2026-12-19 — Parameterized model inputs
+
+The isolated staged source passed 3,242 offline tests with two GUI/live
+tests deselected. The run used the host for Windows junction fixtures and
+setuptools 84 from an isolated build directory. Wheel and sdist contents
+matched the tested modeling and validation modules. Both 0.3.135 plugin
+archives contained identical plugin files.
+
+Offline fixtures check fixed and mixed frequency bounds, constant arithmetic,
+indexed polygon coordinates, free port quoting, optional project name checks,
+unchanged input digests and the grouping of compound triangular prism sides.
+The History sink captures quoted expressions. No CST project was modified or
+solved and native parameter response was not measured in this check.
+
 ## 2026-12-17 — 3D build, draft discard and delivery view
 
 Offline runs exercise quiet mode restoration, failed-call indexing, a latched

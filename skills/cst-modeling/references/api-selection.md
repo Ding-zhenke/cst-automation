@@ -8,6 +8,7 @@ runtime version. Never instantiate setup just to discover its signatures.
 
 | Operation | Existing Python methods |
 |---|---|
+| Design parameters and EM model band | `para` for each independent or derived quantity, then `set_frequency_range("fmin", "fmax")` |
 | Brick, solid/hollow cylinder | `create_brick` / `square`, `create_cylinder` / `cylinder` |
 | Sphere, cone/frustum, torus, elliptical cylinder | `create_sphere`, `create_cone`, `create_torus`, `create_elliptical_cylinder` |
 | Triangular/hexagonal prism, wire | `create_triangular_prism`, `create_hexagonal_prism`, `create_wire` |

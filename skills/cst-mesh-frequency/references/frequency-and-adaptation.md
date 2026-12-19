@@ -17,7 +17,8 @@
 
 ## 模型频带与采样行
 
-For a parameter-linked EM model band, define the project parameters first and
+Default to a parameter-linked EM model band, including a zero lower bound.
+Define both project parameters first with descriptions and frequency units, then
 call `app.set_frequency_range("fmin", "fmax")` with expression strings. Numeric
 Python variables passed as `set_frequency_range(fmin, fmax)` produce fixed
 bounds. The existing session `model_api` call is

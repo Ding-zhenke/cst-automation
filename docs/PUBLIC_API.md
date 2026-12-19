@@ -1,5 +1,24 @@
 # cst-automation 与领域包的公共接口
 
+## Parameterized model inputs
+
+New designs define `fmin` and `fmax` in project frequency units, then use
+`set_frequency_range("fmin", "fmax")`. Define independent dimensions with
+`para` and pass names or derived expressions to geometry and port methods.
+Explicit numeric arguments retain their fixed meaning.
+
+`cst_automation.parameterization.review_parameterization(calls, parameters=None)`
+reviews a list of model API calls offline. Supply the names of parameters already
+defined to also check references. Earlier `para` calls extend that list.
+It returns findings with zero-based `call_index`, `method`, indexed `field`,
+`value` and `reason`. It checks both model band endpoints, common primitives,
+profiles, extrusions, transforms and coordinate ports. Literal geometric zeros
+are skipped. Constant expressions, unparsed expressions and unquoted symbolic
+free-port ranges merit review. Only explicit inputs on covered methods are checked.
+Session submission logs a summary before queueing, without rewriting calls,
+changing the preview digest or refusing intentional constants. This checks
+submitted expressions only. Check native rebuild and linkage separately.
+
 ## Owned 3D building and failed drafts
 
 Workers advertising `model-build-v1` scope the DE's `quiet_mode_enabled()` to
