@@ -230,6 +230,18 @@ def validate(operation, params):
         require(params.get('preview_digest') == hashlib.sha256(
             json.dumps(calls,sort_keys=True,ensure_ascii=False).encode()).hexdigest(),
             'Reviewed API call digest required')
+        from cst_automation.parameterization import review_parameterization
+        findings = review_parameterization(calls)
+        if findings:
+            import logging
+            from collections import Counter
+            first = findings[0]
+            logging.getLogger(__name__).warning(
+                "Review CST parameterization before modeling: %s. First: calls[%d].%s.%s. "
+                "Use project expressions for dimensions and set_frequency_range('fmin', 'fmax'). "
+                "See cst_automation.parameterization.review_parameterization(calls).",
+                dict(Counter(item['reason'] for item in findings)),
+                first['call_index'], first['method'], first['field'])
     if operation == 'set_parameters':
         values = params.get('values')
         require(isinstance(values, dict) and bool(values), 'Nonempty values required')

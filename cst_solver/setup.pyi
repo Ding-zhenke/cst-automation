@@ -829,8 +829,12 @@ class setup(
 
     用法:
         >>> app = setup("example.cst")
-        >>> app.create_brick(0, 10, 0, 10, 0, 2, "substrate")
-        >>> app.set_frequency_range(1, 10)
+        >>> app.para("side", 10, expression="板边长 (mm)")
+        >>> app.para("thick", 2, expression="板厚 (mm)")
+        >>> app.para("fmin", 1, expression="模型频率下限 (GHz)")
+        >>> app.para("fmax", 10, expression="模型频率上限 (GHz)")
+        >>> app.create_brick(0, "side", 0, "side", 0, "thick", "substrate")
+        >>> app.set_frequency_range("fmin", "fmax")
         >>> app.create_waveguide_port(1)
         >>> app.run()
         >>> app.close()

@@ -279,11 +279,14 @@ class ModelingPrimitivesMixin:
         :param curve: str, 绘制三角形的曲线名称
         :param material: str, 材料名称
         """
+        # Keep a compound side length such as "pitch-gap" together under
+        # negation and division in the CST expression.
+        side = f"({a})"
         data = [
-            ["0", f"{a}/sqr(3)"],
-            [f"-{a}/(2)", f"-{a}/2/sqr(3)"],
-            [f"{a}/(2)", f"-{a}/2/sqr(3)"],
-            ["0", f"{a}/sqr(3)"]
+            ["0", f"{side}/sqr(3)"],
+            [f"-{side}/(2)", f"-{side}/2/sqr(3)"],
+            [f"{side}/(2)", f"-{side}/2/sqr(3)"],
+            ["0", f"{side}/sqr(3)"]
         ]
         f1 = self.polyline(data, name, curve, log_flag=0)
         f2 = self.extrude(f'{curve}:{name}', f'{name}', f'{h}',

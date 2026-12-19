@@ -29,6 +29,37 @@
 4. 扫描前离线检查参数极值与约束：正尺寸、内外半径、净间隙、接触/重叠、薄层位置、
    端口离结构的关系。变拓扑与同拓扑扫参区别处理；不直接删除仍被公式/历史引用的参数。
 
+## 提交前检查参数引用
+
+同一设计源分别生成预览数值和 CST 调用。在工程单位为 mm、GHz 的示例中，参数阶段
+与后续阶段分别使用下列调用。每批按实际依赖单独审阅提交。
+
+```python
+from cst_automation.parameterization import review_parameterization
+
+values = {"fmin": (0, "频率下限 (GHz)"), "fmax": (204, "频率上限 (GHz)"),
+          "board_l": (10, "板长 (mm)"), "board_w": (6, "板宽 (mm)"),
+          "sub_h": (0.5, "基板厚度 (mm)")}
+definitions = [{"method": "para", "args": [name, value], "kwargs": {"expression": note}}
+               for name, (value, note) in values.items()]
+geometry = [{"method": "create_brick",
+             "args": [0, "board_l", "-board_w/2", "board_w/2", 0, "sub_h", "board"],
+             "kwargs": {"material": "Substrate"}}]  # 先在材料阶段创建并核对
+band = [{"method": "set_frequency_range", "args": ["fmin", "fmax"]}]
+for calls in (geometry, band):
+    for item in review_parameterization(calls, parameters=values):
+        print(item)
+```
+
+传入当前可用的全部参数名，可查拼写和漏定义。按 `call_index`、`field` 查回生成器。
+包括 `"204"`、`"(800)-250"` 在内的常量仍是固定值。自由波导端口的公式范围显式设
+`parameterized_ranges=True`。修正后重做预览及摘要。旧运行库缺少检查函数时按同一规则逐项检查。
+
+按设计意图决定哪些尺寸独立、哪些联动。同值尺寸各自保留独立名称，确有对称或共用约束时
+共用参数。坐标原点、方向、计数和数学系数可固定。导入 CAD 外形记录来源，安装位置与阵列
+仍用参数控制。检查器只覆盖常用方法的显式输入，另核对混合公式中的设计常数、零值偏移、
+派生参数关系和未覆盖字段。按已授权范围核对改参前后的实际几何或频带。
+
 ## 按依赖阶段构建
 
 - 先单位与材料属性所依赖的参数，再组件、曲线组和材料准备阶段；按[材料前置检查](port-material-review.md#材料前置检查)

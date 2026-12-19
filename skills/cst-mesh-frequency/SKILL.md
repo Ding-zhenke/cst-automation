@@ -9,6 +9,10 @@ description: Choose or change CST electromagnetic mesh and frequency sampling se
 
 ## 选择或修改设置
 
+新建 EM 模型默认先定义工程频率参数 `fmin`、`fmax`，含零下限，调用
+`set_frequency_range("fmin", "fmax")`。已有工程优先沿用原参数及派生关系。
+模型频带与 F 求解器采样表分别核查。
+
 核对实际几何、材料、单位、频带和已有设置。选择密度、自适应点或计算预算时，按[通用电尺寸与成本估算](references/electrical-size.md#通用电尺寸与成本估算)估算材料或模式波长、局部特征和资源需求。时域 FIT 只需该通用段，按六面体密度、局部尺寸及实际单元数核对网格，稳定性检查看网格加密与时域终止条件。频域任务选择自适应频点时，再读[Automatic 与 Single 自适应](references/electrical-size.md#频域-automatic-与-single-自适应)。评估非线性负载所需频段或将子部件设置用于整机时，再核对[整机成本](references/electrical-size.md#非线性负载与整机成本)。
 
 | 要修改的设置 | 必读章节 |

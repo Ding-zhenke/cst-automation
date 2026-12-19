@@ -11,8 +11,13 @@ CST Studio Suite 自动化 Python 接口包
 快速开始:
     >>> from cst_solver import setup, result
     >>> app = setup("project.cst")
-    >>> app.create_brick(0, 10, 0, 10, 0, 2, "substrate", material="Quartz (lossy)")
-    >>> app.set_frequency_range(1, 10)
+    >>> app.para("board_l", 10, expression="板长 (mm)")
+    >>> app.para("board_w", 10, expression="板宽 (mm)")
+    >>> app.para("sub_h", 2, expression="基板厚度 (mm)")
+    >>> app.para("fmin", 1, expression="模型频率下限 (GHz)")
+    >>> app.para("fmax", 10, expression="模型频率上限 (GHz)")
+    >>> app.create_brick(0, "board_l", "-board_w/2", "board_w/2", 0, "sub_h", "substrate", material="Quartz (lossy)")
+    >>> app.set_frequency_range("fmin", "fmax")
     >>> app.run()
     >>> res = result("project.cst")
     >>> s11 = res.read_s_parameter("S1,1")
@@ -284,14 +289,18 @@ class setup(
 
     用法:
         >>> app = setup("example.cst")
-        >>> app.create_brick(0, 10, 0, 10, 0, 2, "substrate")
-        >>> app.set_frequency_range(1, 10)
+        >>> app.para("side", 10, expression="板边长 (mm)")
+        >>> app.para("thick", 2, expression="板厚 (mm)")
+        >>> app.para("fmin", 1, expression="模型频率下限 (GHz)")
+        >>> app.para("fmax", 10, expression="模型频率上限 (GHz)")
+        >>> app.create_brick(0, "side", 0, "side", 0, "thick", "substrate")
+        >>> app.set_frequency_range("fmin", "fmax")
         >>> app.create_waveguide_port(1)
         >>> app.run()
         >>> app.close()
 
     也支持使用旧版函数名:
-        >>> app.square(0, 10, 0, 10, 0, 2, "substrate")  # 同 create_brick
+        >>> app.square(0, "side", 0, "side", 0, "thick", "substrate")  # 同 create_brick
     """
 
     def __init__(self, filename=None):
