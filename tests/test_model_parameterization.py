@@ -35,8 +35,8 @@ def test_fixed_values_and_numeric_expressions_include_zero_band_but_skip_origin(
     checksum = hashlib.sha256(json.dumps(calls, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
     validate("model_api", dict(project_id="project", stage_id="settings",
                                calls=calls, preview_digest=checksum))
-    assert "calls[0].set_frequency_range.fmin" in caplog.text
-    assert "fixed_geometry" in caplog.text
+    assert "fixed_geometry" not in caplog.text
+    assert "fixed_band" not in caplog.text
     assert calls == original
 
 
@@ -48,6 +48,8 @@ def test_parameter_names_and_free_port_range_opt_in():
          "kwargs": {"xrange": [0, 0], "yrange": ["-W/2", "W/2"],
                     "zrange": [0, "h"], "orientation": "xmin"}},
     ]
+    assert review_parameterization(calls) == []
+    calls[2]["kwargs"]["parameterized_ranges"] = False
     assert [r["reason"] for r in review_parameterization(calls)] == ["use_parameterized_ranges"] * 3
     calls[2]["kwargs"]["parameterized_ranges"] = True
     assert review_parameterization(calls, ["f0", "bw", "w", "h"]) == []

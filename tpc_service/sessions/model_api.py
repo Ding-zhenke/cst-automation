@@ -120,7 +120,8 @@ METHODS = frozenset(('configure_time_solver','configure_td_controls','configure_
     'create_field_monitor','delete_field_monitor','add_parameter_sweep_sequence','add_sweep_parameter_samples',
     'set_wcs_basis','activate_global_wcs',
     'triangle','create_triangular_prism','hexagon','create_hexagonal_prism','create_wire',
-    'create_polygon','arc','create_arc','ellipse','create_ellipse','create_circle',
+    'create_polygon','create_polygon_sheet','create_polygon_prism','cut_polygon',
+    'arc','create_arc','ellipse','create_ellipse','create_circle',
     'create_line','create_spline','create_rectangle_curve','create_polygon_3d',
     'extrude_curve','loft_curves','sweep_curve','cover_curve',
     'insert','intersect','boolean_add','boolean_subtract','boolean_insert','boolean_intersect',
@@ -141,7 +142,10 @@ def _preflight_settings(method, bound):
     """Validate focused configuration payloads before earlier batch mutations."""
     values = dict(bound.arguments)
     values.pop('self', None)
-    if method == 'create_floquet_port':
+    if method in ('create_polygon_sheet', 'create_polygon_prism', 'cut_polygon'):
+        from cst_solver.modeling.primitives import _polygon_profile
+        _polygon_profile(method, **values)
+    elif method == 'create_floquet_port':
         from cst_solver.simulation.ports import floquet_port_command
         floquet_port_command(**values)
     elif method == 'create_point_lumped_element':

@@ -52,6 +52,11 @@ def main(argv=None):
     submit.add_argument('--operation-id')
     job = sub.add_parser('job')
     job.add_argument('--job-id', required=True)
+    wait_build = sub.add_parser('wait-build', help='Follow a single owned modeling job')
+    wait_build.add_argument('--job-id', required=True)
+    wait_build.add_argument('--timeout', type=float, default=600, help='Polling budget in seconds')
+    wait_build.add_argument('--recover-draft', action='store_true',
+                            help='Allow recovery and discard of this disposable failed build')
     request = sub.add_parser('request', help='Read original request receipt without resubmission')
     request.add_argument('--request-id', required=True)
     close = sub.add_parser('close')
@@ -119,6 +124,10 @@ def main(argv=None):
                                                expected_revision=args.expected_revision)
             elif args.command == 'job':
                 result = manager.job(sid, credential, args.job_id)
+            elif args.command == 'wait-build':
+                from .build_recovery import wait_build_job
+                result = wait_build_job(manager, sid, credential, args.job_id,
+                                        timeout=args.timeout, recover_draft=args.recover_draft)
             elif args.command == 'request':
                 result = manager.request_status(sid, credential, args.request_id)
             elif args.command == 'close':

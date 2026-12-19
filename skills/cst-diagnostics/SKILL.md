@@ -7,6 +7,12 @@ description: Diagnose CST installation and SDK failures, or determine what happe
 
 Follow the [complete reading rule](../README.md#完整阅读规则) for the observed symptom.
 
+For an authorized disposable MWS draft, use [unattended build recovery](../../docs/guides/build_recovery.md)
+on the original job. It can acknowledge one verified History Error, wait for
+the failed call to return and retire only that draft. After a confirmed discard,
+correct the generator and rebuild in the same session and DE. Other workflows
+use the diagnostic paths below.
+
 For a stall, timeout or failure, identify the original job, owning session, project and CST PID. Read the job state, original exception, messages and logs. If the native outcome or a write is still unknown, retain the original failure and leave the operation pending review. To continue that job or recover its project, use the [owning session](../cst-sessions/SKILL.md).
 
 For a visual check of an already displayed CST window, use a [read-only window screenshot](../../docs/guides/window-snapshots.md) and inspect the returned PNG once. This covers the current schematic layout, result display or visible dialog without Computer Use, control-tree enumeration or changing quiet mode. Prefer API/log data for questions they already answer. Use Computer Use only when actual navigation or a control action is needed and the API cannot perform it.

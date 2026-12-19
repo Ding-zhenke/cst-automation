@@ -7,7 +7,9 @@ description: Plan, preview or edit CST solids, curves, materials, boundaries and
 
 # CST 建模
 
-查看既有端口坐标、阻抗或长度时，直接从[只读检查离散端口](#只读检查离散端口)开始。实际工程操作使用[所属会话](../cst-sessions/SKILL.md)。有可复现的建模 Python 时，默认以它为源，先按当前 API 和 CST 版本修改几何、拓扑、参数、材料、边界或端口，再在所属会话用 `create_project` 从空工程分阶段构建。无代码的新设计也从空工程开始并保留建模 Python。改变结构构造步骤时保留旧工程/结果作参考，在生成器内修改对应轮廓或实体，让新历史记录最终设计。
+查看既有端口时，直接从[只读检查离散端口](#只读检查离散端口)开始。实际工程操作使用[所属会话](../cst-sessions/SKILL.md)。先维护可复现的建模 Python，同拓扑改参和明确可修的局部问题优先原位修正。新器件或确需重建时从空工程开始。
+
+**Codex 新建 MWS 必读[建模计划](../../docs/guides/model_flow.md)**。默认用 `prepare_build` 和 `run_build` 绑定预览、阶段与验收值，按依赖提交。已有工程或计划尚未覆盖的操作，使用对应专用 API，仍执行参数引用检查及分阶段读回。用户直接试值时保留数值。
 
 用户明确要求续改、恢复或读取指定工程，或存在无法从源码重建的内容时，使用原工程。明确保留原工程的同拓扑参数、材料、网格与扫描更新复用原 project_id、worker 和 DE。求解、读取和扫描准备按各自授权执行，保持输入身份；调用失败先查原任务。
 
@@ -24,7 +26,7 @@ description: Plan, preview or edit CST solids, curves, materials, boundaries and
 模块路径、真实签名和会话白名单。列出本次对象、采用的 API、输入参数与依赖阶段。
 API 生成 VBA 是正常实现；调用方重新拼接已有 Brick/Cylinder/Transform 等命令是绕过
 API。不得用自拼原生命令代替已有 API 来完成整台设备。若已有可复现建模 Python，整机
-修改仍以修改该源代码并从空工程重建为首选。会话未路由已有方法时补显式路由；确实
+修改同步更新该源代码。会话未路由已有方法时补显式路由；确实
 没有封装的可复用操作才补 API。最小原生命令只用于有依据的真实缺口，需说明缺少什么。
 
 设计或修改领域器件的晶格、相位、拓扑或器件结构时，同时加载可用的领域 skill。TPC 加载 `topological-modeling`
@@ -59,8 +61,7 @@ API。不得用自拼原生命令代替已有 API 来完成整台设备。若已
 **建模报错。** 从原 job 的异常、`model_api.calls[序号].方法`、CST 消息定位生成代码。
 遇到 History Error，按[定向 API 流程](../../docs/guides/cst_dialogs.md#历史错误优先代码诊断)
 核对所属窗口并确认单一 OK，跟踪原调用返回。直接使用现有建模授权，无需申请桌面控制。
-本次从代码新建的草稿失败时，按[放弃失败草稿](../cst-sessions/references/project-lifecycle.md#放弃失败草稿)
-关闭该标签、修改建模 Python、从空工程重建。删除元件、禁用历史或跳过失败步骤均不用于纠错。
+提交前报错就地改代码，已保存且可安全修正的工程用原位更新。对已授权丢弃且历史写坏的新草稿，用[无人值守恢复](../../docs/guides/build_recovery.md)核实[关闭回执](../cst-sessions/references/project-lifecycle.md#放弃失败草稿)，改代码后复用同一 DE 重建。避免新增会话、重复提交或跳过失败步骤。
 
 **交付视图。** 材料按名称分色，沿用指定颜色，核对[材料颜色表](references/port-material-review.md#材料前置检查)。
 保持 Axes 和 Bounding Box 开启。支持 `model-build-v1` 的 worker 在几何阶段保存前

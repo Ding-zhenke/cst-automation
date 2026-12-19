@@ -176,22 +176,16 @@ def _execute_operation(runtime, job):
         if runtime.state().get('uncertain_jobs') or runtime.state()['launch_intent'] or runtime.state()['status'] == 'needs_reconcile':
             raise ServiceError('session_needs_reconcile', 'Resolve unknown work before closing its environment')
         state = runtime.state()
+        if runtime.backend == 'cst':
+            from .environment_close import close_owned_environment
+            return close_owned_environment(runtime, state)
         if state['environment'] is not None:
-            if runtime.backend == 'cst':
-                from .store import alive
-                if not alive(state['environment']):
-                    return {'closed': True, 'saved': False, 'already_exited': True, 'backend': 'cst'}
             app = runtime.environment()
             for project_id, record in state['projects'].items():
                 if record.get('tab_closed'):
                     continue
                 app, _ = runtime.project(project_id)
                 runtime.save(app, project_id)
-            # Session layer owns this recorded DE even after exact attach; low-level attach.close is borrowed.
-            if runtime.backend == 'cst':
-                from .store import alive
-                if not alive(runtime.state()['environment']):
-                    raise ServiceError('session_environment_mismatch', 'Cannot close unverified DE')
             app.project.close()
         return {'closed': True, 'saved': True, 'backend': runtime.backend}
     if operation == 'inspect':
@@ -227,11 +221,16 @@ def _execute_operation(runtime, job):
         record = state['projects'].get(project_id) or state.get('retired_projects', {}).get(project_id)
         if not record:
             raise ServiceError('project_not_registered', 'Cannot close an unregistered project')
+        from .environment_close import open_tab_for_close, release_if_empty
         if record.get('tab_closed'):
-            return dict(project_id=project_id, tab_closed=True, already_closed=True,
-                        retired=project_id in state.get('retired_projects', {}),
-                        saved=record.get('saved', False), environment_closed=False, backend=runtime.backend)
-        app, record = runtime.project(project_id)
+            receipt = dict(project_id=project_id, tab_closed=True, already_closed=True,
+                           retired=project_id in state.get('retired_projects', {}),
+                           saved=record.get('saved', False), environment_closed=False, backend=runtime.backend)
+            return release_if_empty(runtime, job, receipt)
+        if state['backend'] == 'cst':
+            app = open_tab_for_close(runtime, record)
+        else:
+            app, record = runtime.project(project_id)
         record = runtime.save(app, project_id)
         if runtime.backend == 'cst':
             app.cst_file.close()
@@ -245,8 +244,9 @@ def _execute_operation(runtime, job):
         if retired:
             state.setdefault('retired_projects', {})[project_id] = state['projects'].pop(project_id)
         runtime.update(projects=state['projects'], retired_projects=state.get('retired_projects', {}))
-        return dict(project_id=project_id, tab_closed=True, saved=True,
-                    retired=retired, environment_closed=False, backend=runtime.backend)
+        receipt = dict(project_id=project_id, tab_closed=True, saved=True,
+                       retired=retired, environment_closed=False, backend=runtime.backend)
+        return release_if_empty(runtime, job, receipt)
     if operation == 'start':
         runtime.environment()
         return {'environment': runtime.state()['environment'], 'backend': runtime.backend}

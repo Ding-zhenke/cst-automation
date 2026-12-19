@@ -6,6 +6,11 @@ imports and `inspect.signature` do not connect to CST. Record module location
 and the methods actually used; a plugin version does not establish the Python
 runtime version. Never instantiate setup just to discover its signatures.
 
+For closed XY profiles, use `create_polygon_sheet`, `create_polygon_prism` or
+`cut_polygon` with local names and an existing curve group. Use the current
+WCS, parameterized XY points, z offset and signed thickness. Check material
+and target component before cutting. Verify the resulting solid and void.
+
 | Operation | Existing Python methods |
 |---|---|
 | Design parameters and EM model band | `para` for each independent or derived quantity, then `set_frequency_range("fmin", "fmax")` |

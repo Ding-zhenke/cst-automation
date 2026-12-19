@@ -1,6 +1,7 @@
-"""Thin offline CLI: installed API discovery and CSV analysis/report recipes."""
+"""Offline API discovery, build plans, circuit handoffs and CSV analysis."""
 import argparse
 import json
+from pathlib import Path
 
 from cst_solver.failures import structured_error
 
@@ -17,6 +18,11 @@ def main(argv=None):
     api = commands.add_parser('api', help='Find installed APIs or scenario contracts without SDK access')
     api.add_argument('query')
     api.add_argument('--limit', type=int, default=10)
+    build = commands.add_parser('prepare-build', help='Check a model plan and bind its preview offline')
+    build.add_argument('--stages', required=True, type=Path, help='UTF-8 JSON array of ordered build stages')
+    build.add_argument('--preview', required=True, type=Path, help='Preview file for this design')
+    handoff = commands.add_parser('review-handoff', help='Check a CST or ADS circuit handoff offline')
+    handoff.add_argument('--input', required=True, type=Path, help='UTF-8 JSON arguments for review_handoff')
     analyze = commands.add_parser('analyze', help='Analyze existing CSV data and save reports')
     analyze.add_argument('csv_path')
     analyze.add_argument('--output-dir', required=True)
@@ -33,6 +39,19 @@ def main(argv=None):
         if args.command == 'api':
             from .discovery import describe_api
             result = describe_api(args.query, limit=args.limit)
+        elif args.command == 'prepare-build':
+            from .model_plan import prepare_build
+            stages = json.loads(args.stages.read_text(encoding='utf-8-sig'))
+            result = prepare_build(stages, preview=args.preview)
+        elif args.command == 'review-handoff':
+            from .cosimulation import review_handoff
+            request = json.loads(args.input.read_text(encoding='utf-8-sig'))
+            if not isinstance(request, dict):
+                raise ValueError('Handoff input must be a JSON object')
+            try:
+                result = review_handoff(**request)
+            except TypeError as exc:
+                raise ValueError(str(exc)) from exc
         else:
             from .recipes import analyze_s_parameter_file
             result = analyze_s_parameter_file(

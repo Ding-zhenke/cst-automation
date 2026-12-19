@@ -9,6 +9,11 @@ Run simulations and sweeps headlessly. Never launch a Main per candidate, freque
 
 Identify the testbench, requested analysis, excitation, sweep axes and intended deliverable. For setup only, save and verify the controller, sources and emitted netlist, then finish. For an authorized run, deliver the exact netlist, log, current dataset and requested measurements.
 
+For CST EM sweep exports, run the [offline handoff check](../../docs/guides/cosimulation_handoff.md)
+with `review_handoff("ads", source, target, manifest_path=...)` before relying on the network.
+Resolve the actual file in the emitted netlist against the simulator working directory.
+Reuse the verified Run ID and network across circuit-only changes while checking each new frequency requirement.
+
 When comparing geometry with a fixed pump, reuse the requested drive conditions. When asked to optimize the pump at each pitch, group trials and select a drive independently for each geometry. Keep the requested harmonic order, input power and target band with each result.
 
 Before the first ADS import or launch, follow the [native preflight](references/environment-and-compatibility.md#mandatory-preflight) on the licensed host with `sandbox_permissions="require_escalated"`. Use the linked hidden ADS Python launcher for unattended Windows work. Before writing, inspect the destination and apply [workspace safety](references/environment-and-compatibility.md#workspace-safety).

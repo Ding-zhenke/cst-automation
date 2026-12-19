@@ -246,7 +246,7 @@ class PortMixin:
                                    adjust_polarization='False',
                                    polarization_angle='0.0',
                                    reference_plane_distance='0',
-                                   port_on_bound=True, parameterized_ranges=False):
+                                   port_on_bound=True, parameterized_ranges=True):
         """
         用**坐标范围**创建波导端口（``Coordinates "Free"``），无需任何面拾取。
 
@@ -280,6 +280,7 @@ class PortMixin:
         :param xrange: tuple, (min, max)，x 方向范围，元素可为 CST 表达式
         :param yrange: tuple, (min, max)，y 方向范围，元素可为 CST 表达式
         :param zrange: tuple, (min, max)，z 方向范围，元素可为 CST 表达式
+        :param parameterized_ranges: 默认 True，符号范围加引号以保留 CST 公式。显式 False 沿用旧 VBA。数值写法保持原样。
         :param orientation: str 可选, 端口激励方向，取 ``PORT_ORIENTATIONS`` 里的位置枚举
             （`xmin/xmax/ymin/ymax/zmin/zmax`）；不传 = 不下发 ``.Orientation`` 行
             （CST 默认值，实测等价于 `zmin`）+ 告警；`'positive'/'negative'` 抛 ``ValueError``

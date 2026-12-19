@@ -13,9 +13,11 @@
 
 创建/导入先取得所属环境，再登记新工程意图；首次复制输入不按丢失的旧工程处理。已复制或登记后失败时，按[初始意图恢复](../../../docs/guides/initial_project_intent_recovery.md)核对磁盘和原生空闲状态，用现有 API 记录定向处理后在原 project_id 接续；禁止手写 human_reviewed 或重放未知写入。
 
-对已保存且未绑定工作流的空工程，初始参数使用所属会话 `initialize_parameters`。绑定已审阅的保存摘要、完整映射摘要与依赖顺序，使用已有且兼容的空闲 worker；核对原生读回和保存回执。部分写入保留原失败，禁止整批静默重试或临时拼写 StoreParameter history。
+新 MWS 按[建模计划](../../../docs/guides/model_flow.md)在参数阶段用 `set_units` 与带说明的 `para`。单独初始化已保存且未绑定工作流的空工程时可使用 `initialize_parameters`，绑定已审阅的保存摘要、完整映射摘要与依赖顺序，使用已有且兼容的空闲 worker。核对原生读回和保存回执。部分写入保留原失败，禁止整批静默重试或临时拼写 StoreParameter history。
 
 ## 放弃失败草稿
+
+优先[自动跟踪原任务](../../../docs/guides/build_recovery.md)，已成功处置时直接查回执，避免重复操作。修正期间沿用原 DE，确认废弃且无后续任务时按[工程生命周期](../../cst-project-lifecycle/SKILL.md)释放空 DE。
 
 1. 对本次 `create_project` 新建、可从 Python 重建的 MWS 草稿，核对 worker 能力
    `model-build-v1` 和原失败 job 的 `build_attempt`。出现 [History Error](../../../docs/guides/cst_dialogs.md#历史错误优先代码诊断)
