@@ -19,7 +19,7 @@ python -m cst_automation review-handoff --input handoff.json
 python -m cst_solver doctor --json
 ```
 
-`ROOT` 与 `REF` 换成会话根及本对话私有引用文件的绝对路径。区分离线计划检查、宿主环境诊断与原生执行。调用脚本退出后，已提交的任务由 worker 继续处理。用原引用查询实际进度，脚本中尚未提交的步骤仍需按原计划接续。
+`ROOT` 与 `REF` 换成会话根及本对话私有引用文件的绝对路径。完整计划用[后台建模 CLI](task_cli.md)。调度器负责接续后续阶段，所属 worker 执行单个请求。旧版同步 `run_build` 仍由调用方进程推进。
 
 ## 为何要单独检查计划
 
@@ -62,15 +62,16 @@ print(plan["digest"])
 在[原会话](../../skills/cst-sessions/SKILL.md)中使用已有的 manager、会话 ID 与凭据。下例适用于可丢弃的过程草稿。`reviewed_digest` 取自审阅时保存的摘要。先检查原任务，避免重复启动。
 
 ```python
-from tpc_service.sessions.build_runner import run_build
+from tpc_service.sessions.tasks import start_build, task_status
 
-report = run_build(manager, session_id, credential, "cube_build", plan,
-                   reviewed_digest=reviewed_digest, recover_draft=True)
+receipt = start_build(manager, session_id, credential, "cube_build", plan,
+                      reviewed_digest=reviewed_digest, recover_draft=True)
+report = task_status(manager, session_id, credential, "cube_build")
 ```
 
-- 各阶段串联原操作 ID，检查保存摘要、重建与指定的原生读回。纯设置按消息队列验收。检查 `completed`、`attempts`、`unverified` 及停止原因。按原生能力另查设置。计划执行止于建模。
+- 各阶段串联原操作 ID，检查保存摘要、重建与指定的原生读回。纯设置按消息队列验收。检查 `status`、`attempts` 的 `unverified` 及停止原因。按原生能力另查设置。计划执行止于建模。
 - 提交前出错直接修生成器。已保存且可原位修正的改参使用 `set_parameters`，随后检查变化。读回差异保留原标签供定位。计划外的专用操作和续改仍按同一阶段规则进行，使用 `review_parameterization` 检查显式输入。
-- 仅为可丢弃草稿启用[无人值守恢复](build_recovery.md)。历史写坏且原任务明确失败，先关旧标签并核实。可传入 `repair(failed_job)` 返回纠正后的 `(plan, digest)`，在原 worker 与 DE 追加一次重建。保持预览、导入、参数、材料及验收要求，回调负责确认几何设计一致。新 ID 添加 `-retry`。无修复方案或再次明确失败并退休后，尝试释放空 DE。实质变更重新预览。超时或状态未知时，查原任务，避免多开 DE。
+- 仅为可丢弃草稿启用[无人值守恢复](build_recovery.md)。历史写坏且原任务明确失败，先关旧标签并核实。`repairs` 可传入最多三份已检查的不同修订计划。保持预览、导入、参数、材料及验收要求，执行者核实设计一致。每次重建复用原 worker 与 DE，新 ID 添加 `-retry1` 至 `-retry3`。缺少修订时进入 `needs_repair`，修改生成器后用 `resume_task(..., repair=plan)`。实质变更重新预览。超时或状态未知时，查原任务。
 - 成功工程留在原会话。收尾按[工程生命周期](../../skills/cst-project-lifecycle/SKILL.md)清理过程文件。退出空 DE 用 `close_project` 加 `release_if_empty=true`。关闭整个会话用 `close`，以原进程退出回执为准。
 
 ## 后续任务

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cst-automation"
-version = "0.3.0.dev0"
+version = "0.4.0"
 description = "Reusable CST Studio Suite Python APIs, owned task services, and skills"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -17,6 +17,9 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Physics",
 ]
 dependencies = ["numpy>=1.21"]
+
+[project.scripts]
+cst = "tpc_service.sessions.task_cli:main"
 
 [project.optional-dependencies]
 plot = ["matplotlib>=3.5"]

@@ -1,5 +1,16 @@
 # cst-automation 与领域包的公共接口
 
+## 0.4.0 — Durable modeling tasks
+
+`tpc_service.sessions.tasks` exposes `start_build(manager, session_id, credential, task_id, plan, *, reviewed_digest, recover_draft=False, repairs=(), working_path=None)`,
+`task_status`, `resume_task`, `stop_task`, and `clean_task`. Each control takes
+`(manager, session_id, credential, task_id)`. The task ID is also the initial
+draft ID. The `cst` command exposes build, status, watch, resume, stop and clean.
+Use a private session reference and a prepared JSON plan. Stop is cooperative
+at stage boundaries. Follow already submitted jobs by their stable request IDs.
+Only reviewed corrected plans may replace a confirmed failed disposable draft.
+Cleanup is scoped to owned task projects. No solve is part of this build route.
+
 ## Owned build plans, recovery and circuit handoff
 
 - `setup.create_polygon_sheet(points, name, *, z=0, curve="curve1", component="component1", material="PEC")`,
