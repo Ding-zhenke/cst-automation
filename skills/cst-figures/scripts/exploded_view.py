@@ -1,6 +1,9 @@
 """Draw a bottom-up stack in orthographic projection, without a CST connection."""
 import argparse
 import json
+import shutil
+import tempfile
+from decimal import Decimal
 from math import cos, isfinite, pi, sin
 from pathlib import Path
 
@@ -232,14 +235,89 @@ def render(data, output, gap=None):
         fig.savefig(output, dpi=300, bbox_inches="tight", pad_inches=.18)
 
 
+def init_project(kind, root):
+    """Create a movable project, never replacing an existing directory."""
+    template = example(kind)
+    template.update(origin_z=0, display_gap=None, source=f"Synthetic {kind} example")
+    for layer in template["layers"]:
+        lo, hi = layer.pop("z")
+        layer.update(thickness=round(hi-lo, 8), clearance=0)
+
+    script = Path(__file__).resolve()
+    launcher = script.with_name("invoke_hidden.ps1")
+    if not launcher.is_file():
+        launcher = script.parents[2] / "keysight-ads-simulation/scripts/invoke_hidden.ps1"
+    root.mkdir(parents=True, exist_ok=False)
+    (root / "scripts").mkdir()
+    (root / "assets").mkdir()
+    shutil.copyfile(script, root / "scripts" / script.name)
+    shutil.copyfile(launcher, root / "scripts" / launcher.name)
+    shutil.copyfile(script.parents[1] / "assets/research.mplstyle", root / "assets/research.mplstyle")
+    (root / "stackup.json").write_text(json.dumps(template, indent=2), encoding="utf-8")
+    (root / "README.md").write_text(
+        "# PCB / package exploded view\n\n"
+        "Edit stackup.json from bottom to top. Replace the example title, source and geometry. "
+        "Use one length unit. Each clearance is real space below that layer. "
+        "display_gap is visual only (null for automatic).\n\n"
+        "Run from this folder with Python 3.9+, NumPy and Matplotlib. "
+        "On Windows set $py to the virtual environment's Python executable.\n\n"
+        "```powershell\n"
+        "& .\\scripts\\invoke_hidden.ps1 -Executable $py "
+        "-ArgumentList @('scripts/exploded_view.py','--build','.')\n"
+        "```\n\n"
+        "On other platforms run `python scripts/exploded_view.py --build .`. "
+        "Rebuilds replace output/layers.json, exploded.png and exploded.svg. "
+        "Edit assets/research.mplstyle for local style changes.\n", encoding="utf-8")
+
+
+def build_project(root):
+    """Resolve physical heights once, then render both formats from that snapshot."""
+    data = json.loads((root / "stackup.json").read_text(encoding="utf-8-sig"))
+    origin = data.pop("origin_z", 0)
+    gap = data.pop("display_gap", None)
+    _numbers([origin], 1)
+    z = Decimal(str(origin))
+    for layer in data["layers"]:
+        thickness = layer.pop("thickness", None)
+        clearance = layer.pop("clearance", 0)
+        _numbers([thickness, clearance], 2)
+        if "z" in layer or min(thickness, clearance) < 0:
+            raise ValueError("Use nonnegative thickness and clearance instead of explicit z")
+        lo = z + Decimal(str(clearance))
+        z = lo + Decimal(str(thickness))
+        layer["z"] = [float(lo), float(z)]
+
+    # Keep the last good files if either renderer rejects this revision.
+    with tempfile.TemporaryDirectory(dir=root) as folder:
+        stage = Path(folder)
+        for suffix in ("png", "svg"):
+            render(data, stage / f"exploded.{suffix}", gap)
+        (stage / "layers.json").write_text(
+            json.dumps(data, indent=2, ensure_ascii=False, allow_nan=False), encoding="utf-8")
+        output = root / "output"
+        output.mkdir(exist_ok=True)
+        for path in stage.iterdir():
+            path.replace(output / path.name)
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--example", choices=["pcb", "package"], help="write example JSON")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--init", choices=["pcb", "package"], help="create a new project directory")
+    modes.add_argument("--build", action="store_true", help="rebuild a project directory")
+    modes.add_argument("--example", choices=["pcb", "package"], help="write example JSON")
     parser.add_argument("source", nargs="?", type=Path, help="input JSON")
-    parser.add_argument("output", type=Path, help="output SVG or PNG, or JSON with --example")
+    parser.add_argument("output", type=Path, help="SVG/PNG, example JSON, or project directory")
     parser.add_argument("--gap", type=float, help="extra spacing, in input units")
     args = parser.parse_args(argv)
-    if args.example:
+    if args.init or args.build:
+        if args.source or args.gap is not None:
+            parser.error("use --init pcb|package DIR or --build DIR, set display_gap in stackup.json")
+        if args.init:
+            init_project(args.init, args.output)
+        else:
+            build_project(args.output)
+    elif args.example:
         if args.source or args.output.suffix.lower() != ".json" or args.gap is not None:
             parser.error("use --example pcb|package new-file.json")
         with args.output.open("x", encoding="utf-8") as stream:

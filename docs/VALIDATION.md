@@ -1,3 +1,12 @@
+## 2026-12-22 — Portable exploded-view projects (plugin 0.4.5)
+
+The offline suite passed 3,454 tests with 2 GUI or live tests deselected.
+Initialized both templates from the unpacked marketplace and rebuilt from
+each project directory using its bundled launcher, renderer and style.
+Resolved layers and PNG pixels matched the original examples. Regression
+tests also move a project, edit layer thickness and physical clearance,
+and check that invalid inputs preserve previous output. No CST access.
+
 ## 2026-12-22 — PCB and package exploded views (plugin 0.4.4)
 
 The offline suite passed 3,449 tests with 2 GUI or live tests deselected.

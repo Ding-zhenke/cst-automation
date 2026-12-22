@@ -31,6 +31,39 @@
 另用剖面说明孔壁连接。重叠高度的包封体、键合线等复杂三维结构需要专门投影或剖面。
 不要把显示间距当空气层写回工程。建模时另按[同层实体合并](../../cst-modeling/references/geometry-review.md#同层实体合并)处理。
 
+## 初始化可复用项目
+
+需要反复改层厚、交接可编辑模板或从零搭建绘图项目时，用 `--init pcb` 或
+`--init package`（BGA）。已有全局 Z 坐标的最终轮廓直接按下节出图。
+选择新的项目目录，初始化不会覆盖已有目录。仓库根目录示例用项目的 `plot` 依赖。
+
+```powershell
+$py = (Resolve-Path '.\.venv\Scripts\python.exe').Path
+$run = '.\skills\keysight-ads-simulation\scripts\invoke_hidden.ps1'
+$tool = '.\skills\cst-figures\scripts\exploded_view.py'
+$project = '.\work\my-board'
+& $run -Executable $py -ArgumentList @($tool, '--init', 'pcb', $project)
+if ($LASTEXITCODE) { throw 'Initialization failed' }
+# 用当前设计数据替换 stackup.json 中的示例，再按需重复这一步
+& $run -Executable $py -ArgumentList @($tool, '--build', $project)
+exit $LASTEXITCODE
+```
+
+编辑 `stackup.json` 的 `title`、`source`（来源和工况）、`unit` 与各层最终轮廓。
+保留从下到上的顺序。项目层表用以下字段代替显式 `z`，全部使用同一长度单位。
+
+| 字段 | 作用 |
+|---|---|
+| 顶层配置 `origin_z` | 第一层下方的基准高度，可为负 |
+| 每层 `clearance` | 该层下方真实间隙，默认 0 |
+| 每层 `thickness` | 实际厚度，薄片可填 0。改动后上层高度联动 |
+| 顶层配置 `display_gap` | 额外显示距离，`null` 自动，0 为装配投影 |
+
+`--build` 更新 `output/layers.json`（真实 Z 坐标）、`output/exploded.png` 和
+`output/exploded.svg`，保留输入。绘图校验失败时旧图仍在，先检查退出码再使用。
+交接整个项目目录，内含重绘脚本、后台启动器、局部样式和 README。移到其他机器后按
+README 指定装有 NumPy 和 Matplotlib 的 Python。项目内脚本是初始化时的版本快照。
+
 ## 运行与检查
 
 使用 NumPy 和 Matplotlib（项目 `plot` 可选依赖）。以下从仓库根目录运行，

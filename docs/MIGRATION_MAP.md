@@ -8,7 +8,7 @@
 
 | 源相对路径 | 本仓库路径 | 处理 |
 |---|---|---|
-| PCB 与封装爆炸图 | `skills/cst-figures/scripts/exploded_view.py` | 离线层叠投影与示例输入，随绘图技能分发 |
+| PCB 与封装爆炸图 | `skills/cst-figures/scripts/exploded_view.py` | 离线层叠投影、可移植绘图项目初始化与重绘，随绘图技能分发 |
 | 本仓库后台建模 | `tpc_service/sessions/tasks.py`、`task_steps.py`、`task_cli.py`、`task_cleanup.py` | 计划持久化、依赖与断点接续、命令行和按任务收尾 |
 | 建模纠错 | `tpc_service/sessions/task_source.py`、`task_progress.py` | 生成器源码定位、失败进展判断与修订检查 |
 | 本仓库建模流程 | `cst_automation/model_plan.py`、`parameterization.py`、`cosimulation.py` | 离线校验计划、表达式与场路交接 |

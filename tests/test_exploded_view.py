@@ -102,3 +102,54 @@ def test_reject_nested_duplicate_and_outside_holes(view, tmp_path, hole):
     data["layers"][0]["parts"][0]["holes"].append({"circle": hole})
     with pytest.raises(ValueError, match="hole"):
         view.render(data, tmp_path / "invalid.svg")
+
+
+@pytest.mark.parametrize("kind", ["pcb", "package"])
+def test_portable_project_rebuild_after_edit(view, kind, tmp_path):
+    pytest.importorskip("matplotlib")
+    root = tmp_path / "层叠 example"
+    view.main(["--init", kind, str(root)])
+    source = root / "stackup.json"
+    stack = json.loads(source.read_text(encoding="utf-8"))
+    assert "Example" in stack["title"]
+    stack["origin_z"] = -1
+    stack["layers"][0]["thickness"] = .75
+    stack["layers"][1]["clearance"] = .125
+    stack["display_gap"] = 7
+    source.write_text(json.dumps(stack), encoding="utf-8")
+    with pytest.raises(FileExistsError):
+        view.main(["--init", "pcb", str(root)])
+    moved = root.rename(tmp_path / "moved")
+    spec = importlib.util.spec_from_file_location("portable", moved / "scripts/exploded_view.py")
+    portable = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(portable)
+    portable.main(["--build", str(moved)])
+    generated = moved / "output"
+    data = json.loads((generated / "layers.json").read_text(encoding="utf-8"))
+    assert data["layers"][0]["z"] == [-1, -.25]
+    assert data["layers"][1]["z"][0] == -.125
+    assert data["layers"][1]["parts"] == stack["layers"][1]["parts"]
+    assert "7 mm" in " ".join(ET.parse(generated / "exploded.svg").getroot().itertext())
+    assert (generated / "exploded.png").read_bytes().startswith(b"\x89PNG")
+    assert json.loads((moved / "stackup.json").read_text(encoding="utf-8")) == stack
+    stack["layers"][0]["thickness"] = .5
+    (moved / "stackup.json").write_text(json.dumps(stack), encoding="utf-8")
+    portable.main(["--build", str(moved)])
+    assert json.loads((generated / "layers.json").read_text())["layers"][1]["z"][0] == -.375
+
+
+@pytest.mark.parametrize("bad", [{"thickness": -1}, {"clearance": -1}, {"z": [0, 1]}])
+def test_invalid_stack_does_not_replace_outputs(view, tmp_path, bad):
+    root = tmp_path / "project"
+    view.main(["--init", "pcb", str(root)])
+    source = root / "stackup.json"
+    stack = json.loads(source.read_text(encoding="utf-8"))
+    stack["layers"][1].update(bad)
+    source.write_text(json.dumps(stack), encoding="utf-8")
+    (root / "output").mkdir()
+    previous = root / "output/exploded.png"
+    previous.write_bytes(b"existing")
+    with pytest.raises(ValueError):
+        view.main(["--build", str(root)])
+    assert previous.read_bytes() == b"existing"
+    assert not (root / "output/layers.json").exists()
