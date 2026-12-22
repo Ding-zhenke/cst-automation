@@ -1,3 +1,13 @@
+## 2026-12-22 — PCB and package exploded views (plugin 0.4.4)
+
+The offline suite passed 3,449 tests with 2 GUI or live tests deselected.
+The Windows run used an extended-length pytest base path for archive tests.
+The 18 plotting tests cover display-only spacing, sheets, layer order,
+invalid and overlapping holes, compact labels and PNG/SVG exports.
+Inspected both synthetic examples (PCB and BGA) and checked the standalone
+plugin and marketplace bundles. The modeling guidance uses the existing
+`boolean_add` route. No native CAD operation or solve was performed.
+
 ## 2026-12-19 — 0.4.1 source-linked correction after a native failure
 
 On CST Studio Suite 2026, Codex submitted one Python-generated plan for
