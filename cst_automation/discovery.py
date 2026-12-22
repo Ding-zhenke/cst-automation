@@ -19,7 +19,7 @@ _MODULES = (
     'cst_automation.circuit_schema', 'cst_automation.circuit_studies',
     'cst_automation.circuit_ports', 'cst_automation.material_snapshot',
     'cst_automation.templates', 'cst_solver.environment', 'cst_solver.host',
-    'cst_solver.window_capture',
+    'cst_solver.window_capture', 'cst_solver.run_status', 'cst_solver.mesh_input',
     'cst_automation.isolator_bands', 'cst_automation.carrier_field', 'cst_automation.sparameter_mirror',
 )
 _CONTRACT_FIELDS = ('units', 'minimal_example', 'preconditions', 'output',
@@ -76,19 +76,23 @@ def _describe(name, path, target, kind, owner, contracts, model_methods):
     return entry
 
 
-def describe_api(query, *, limit=10):
+def describe_api(query, *, limit=10, brief=False):
     """Find installed public signatures or a curated scenario (case insensitive).
 
     Search covers the returned class/module coverage list. ``scenarios`` links
     common workflows to a small metadata registry, not duplicated schemas.
     Parameters are inspected from real callables. Unknown semantic metadata is
-    explicitly null. This lookup neither calls APIs nor validates a live worker.
+    explicitly null. Script references are relative to a repository or plugin
+    root and need not exist in a wheel. Brief mode omits long descriptions.
+    This lookup neither calls APIs nor validates a live worker.
     """
     if not isinstance(query, str) or not query.strip():
         raise ValueError('query must be a nonempty API name, name fragment or scenario')
     if type(limit) is not int or not 1 <= limit <= 25:
         raise ValueError('limit must be an integer from 1 to 25')
-    from .api_contracts import CONTRACTS, SCENARIOS
+    if type(brief) is not bool:
+        raise ValueError('brief must be a boolean')
+    from .api_contracts import CONTRACTS, SCENARIOS, SCRIPTS
     from tpc_service.sessions.model_api import METHODS
     needle = query.strip().casefold()
     scenarios = [scenario for scenario in SCENARIOS if any(
@@ -106,13 +110,18 @@ def describe_api(query, *, limit=10):
                 2 if path in scenario_paths else 3)
         matches.append((rank, name, (name, path, target, kind, owner)))
     matches.sort(key=lambda item: (item[0], item[1]))
-    return {'query': query.strip(), 'coverage': list(_CLASSES),
-            'module_coverage': list(_MODULES),
-            'matches': [_describe(*item[2], CONTRACTS, METHODS) for item in matches[:limit]],
-            'total_matches': len(matches), 'truncated': len(matches) > limit,
+    entries = [_describe(*item[2], CONTRACTS, METHODS) for item in matches[:limit]]
+    scripts = [dict(script) for script in SCRIPTS if needle in script['path'].casefold()]
+    summary = {'query': query.strip(), 'total_matches': len(matches), 'truncated': len(matches) > limit,
+               'scripts': scripts[:limit], 'scripts_truncated': len(scripts) > limit,
+               'evidence': 'installed Python signatures only; no CST or live-worker validation'}
+    if brief:
+        fields = ('name', 'import_path', 'signature', 'action_class', 'preconditions', 'session_model_api_allowed')
+        return {**summary, 'matches': [{k: item[k] for k in fields if k in item} for item in entries]}
+    return {**summary, 'coverage': list(_CLASSES),
+            'module_coverage': list(_MODULES), 'matches': entries,
             'scenarios': [{'id': scenario['id'], 'title': scenario['title'],
                            'entrypoints': list(scenario['entrypoints'])}
                           for scenario in scenarios[:limit]],
             'total_scenarios': len(scenarios), 'scenarios_truncated': len(scenarios) > limit,
-            'evidence': 'installed Python signatures only; no CST or live-worker validation',
             'guide': 'docs/guides/api-discovery.md'}

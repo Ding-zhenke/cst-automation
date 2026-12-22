@@ -12,6 +12,7 @@ import time
 from uuid import uuid4
 
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .native import Runtime, file_digest
 from .store import alive, assert_environment_unclaimed, digest, identifier, lock, read, write
 from . import native_handoff as handoff
@@ -63,14 +64,14 @@ def _validate(review):
     fields = {'project_id', 'failed_job_id', 'environment_identity', 'worker_identity',
               'registered_digest', 'current_digest', 'source_path', 'source_digest',
               'expected_parameters', 'expected_ports', 'forbidden_history_fragment',
-              'review_note', 'confirm_idle', 'confirm_discard', 'accept_worker_exit_risk'}
-    require(set(review) == fields, 'Exact archive recovery fields required')
+              'review_note', 'confirm_discard', 'accept_worker_exit_risk'}
+    require(request_fields(review) == fields, 'Exact archive recovery fields required')
     for key in ('project_id', 'failed_job_id'):
         identifier(review[key])
     for key in ('registered_digest', 'current_digest', 'source_digest'):
         require(isinstance(review[key], str) and re.fullmatch('[0-9a-f]{64}', review[key]), 'Exact digests required')
-    for key in ('confirm_idle', 'confirm_discard', 'accept_worker_exit_risk'):
-        require(review[key] is True, 'Explicit idle, discard and worker-exit risk acceptance required')
+    for key in ('confirm_discard', 'accept_worker_exit_risk'):
+        require(review[key] is True, 'Explicit discard and worker-exit risk acceptance required')
     for key in ('review_note', 'forbidden_history_fragment'):
         require(isinstance(review[key], str) and 0 < len(review[key].strip()) <= 8192, 'Bounded review text required')
     for key in ('environment_identity', 'worker_identity'):

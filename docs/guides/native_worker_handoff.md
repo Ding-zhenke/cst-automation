@@ -16,7 +16,7 @@
   仍由所属会话审阅确认；缺少确认不能提交。
 - 停止后按 [3D 与 DS 停止范围](solver_stop_scope.md) 重新审阅。Model3D False、
   session ready 或 reconcile 完成不认证整条 DS 序列 idle；有 Abort 范围确认窗口或
-  DS 终态未知时不开始/继续交接，不沿用先前 confirm_idle。日志锁解除也不是放行证据。
+  DS 终态未知时不开始/继续交接，不沿用旧的检测结果。日志锁解除也不是放行证据。
 
 Python setup.attach 标记 _attached=True；本库没有自动析构关闭逻辑，借用实例 close()
 也不关闭 DE。本机 Python SDK 的 connect(pid) 包装器没有 Python __del__，但底层是
@@ -49,7 +49,6 @@ Python 对应 `SessionManager.begin_native_worker_handoff(..., **review)` / `fin
 | project_digests | 全部登记 project_id 到原 saved/disk SHA256 的映射 |
 | review_note | 当前审阅记录及本次交接授权说明 |
 | required_capabilities | 非空能力列表；新网格接口需 hf-tet-adaptation-controls-v1 |
-| confirm_idle | 原任务、原生 EM/原理图均空闲的真实确认 |
 | confirm_saved_tabs | 全部标签保存且无未知修改的真实确认 |
 | worker_ownership | borrowed（默认）或 owned，与实际创建/借用事实一致 |
 | confirm_borrowed_worker | borrowed 路径必须 true；owned 路径必须 false |
@@ -62,7 +61,7 @@ finish 是有副作用的控制接口；原生读回发生在 finish 和新 work
 
 ### 创建并拥有 DE 的旧 worker
 
-0.3.46 起可显式选择 owned 路径，仍需原有 confirm_idle、confirm_saved_tabs 和
+0.3.46 起可显式选择 owned 路径，仍需原有 confirm_saved_tabs 和
 accept_unverified_native_handoff 全部为 true。新增字段不改变退出协议，也不调用 close；
 但 owned 原生句柄的析构行为不能从 borrowed 小工程验收推断。已有“创建控制进程退出后
 DE 保留”的观察同样不等于此次 owned-worker 完整交接验收。

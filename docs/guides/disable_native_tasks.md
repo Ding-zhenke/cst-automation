@@ -2,8 +2,7 @@
 
 此入口用于明确要求停止后续 CST HB 调度、保留任务定义的配置工作；不是中止
 正在运行的任务，也不是全局求解锁。先按 [停止范围](solver_stop_scope.md) 确认
-原调用、EM、DS、后处理及停止确认均已结束。confirm_idle 是所属会话的审阅声明，
-库没有独立的 DS idle getter。未知状态不得填 true。
+原调用、EM、DS、后处理及停止确认均已结束。所属会话在写入前自动检查可用的 Model3D 状态，无须填写空闲声明。库没有独立的 DS idle getter。
 
 使用原 session/reference/project_id，通过 `SessionManager.submit`
 或会话 CLI submit 提交 `operation=circuit`，参数如下（名称仅示例）：
@@ -18,8 +17,7 @@
       {"task_name": "ReviewedSweep", "expected_type": "parameter sweep", "expected_enabled": true},
       {"task_name": "ReviewedSweep\\HB", "expected_type": "spectral lines", "expected_enabled": true}
     ],
-    "confirm_idle": true,
-    "review_note": "填写当前原生空闲、参数及保存基线审阅依据"
+    "review_note": "填写参数及保存基线审阅依据"
   }
 }
 ```

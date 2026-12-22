@@ -150,6 +150,12 @@ def test_invalid_request_rejected_at_session_validation(update):
         validate('circuit', {'project_id': 'p', 'kind': 'build', 'settings': options})
 
 
+def test_owned_disable_uses_session_idle_checks_without_caller_flag():
+    options = request()
+    options.pop('confirm_idle')
+    validate('circuit', {'project_id': 'p', 'kind': 'build', 'settings': options})
+
+
 def handler(tmp_path, api, *, borrowed=True, save_failure=False):
     handlers = {}; calls = []
     def save():

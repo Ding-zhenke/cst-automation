@@ -6,6 +6,8 @@
 
 [AI 查找 API：场景、签名与所属会话路由](docs/guides/api-discovery.md) · [超表面设计与结果复评](skills/cst-metasurface-review/SKILL.md)
 
+用 `cst scaffold list` 查看[建模、扫参、S 参数分析和项目清单模板](docs/guides/api-discovery.md#可复用脚手架)。用 `cst api 扫参 --brief` 快速查找接口。
+
 ## 从需求到可编辑的工程
 
 | 想做什么 | 入口 |

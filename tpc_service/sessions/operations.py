@@ -8,6 +8,7 @@ from .store import contained, identifier, lock, write
 from .diagnostics import exception_diagnostics, exception_repr, mark_stage
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY, is_native_vba_response
 from . import model_build
+from .idle import check_solver
 
 
 def execute(runtime, job):
@@ -131,6 +132,25 @@ def execute(runtime, job):
         job['workflow_preflight_rejected'] = True
         raise
     return _execute_operation(runtime, job)
+
+
+def _idle_preflight(job, handle):
+    """Mark only refusals from the getter, before invalidation or any writes."""
+    try:
+        check_solver(handle)
+    except ServiceError:
+        job['idle_preflight_rejected'] = True
+        raise
+
+
+def _checked_circuit_params(job, handle):
+    params = job['params']
+    settings = params['settings']
+    if settings.get('confirm_idle', True) is not True:
+        raise ServiceError('session_busy', 'Circuit operation reported busy')
+    _idle_preflight(job, handle)
+    # The low-level bridge still requires preflight by its immediate caller.
+    return dict(params, settings=dict(settings, confirm_idle=True))
 
 
 def _execute_operation(runtime, job):
@@ -328,7 +348,7 @@ def _execute_operation(runtime, job):
                                'Read query requires the existing live environment and cached owned project')
         runtime.check_saved(record)
         app.cst_file = handle
-        return circuit(runtime, app, record, params)
+        return circuit(runtime, app, record, _checked_circuit_params(job, handle))
     if operation == 'initialize_parameters':
         from .initial_parameters import execute as initialize_parameters
         try:
@@ -439,8 +459,11 @@ def _execute_operation(runtime, job):
             raise ServiceError('session_query_requires_open_project', 'Static preparation requires the already-open owned project')
         runtime.check_saved(record)
         app.cst_file = handle
+        _idle_preflight(job, handle)
     else:
         app, record = runtime.project(params['project_id'])
+        if operation == 'circuit' and params['settings'].get('operation') == 'disable_tasks':
+            params = _checked_circuit_params(job, app.cst_file)
     contract = record.get('workflow')
     from . import optimizer
     if optimizer.requested(operation, params):

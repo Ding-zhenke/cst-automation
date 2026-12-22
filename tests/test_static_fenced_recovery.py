@@ -22,7 +22,7 @@ def setup_state(tmp_path):
            'worker':{'pid':1},'environment':{'pid':2},'worker_capabilities':['static-sp-fenced-recovery-v1','static-sp-self-em-exclusion-v1'],
            'projects':{'p':{'path':str(path),'saved':True,'saved_digest':sha}},'last_worker_upgrade':handoff}
     return state, {'project_id':'p','failed_job_id':'job-failed','expected_disk_digest':sha,
-                   'snapshot_digest':'a'*64,'confirm_idle':True}
+                   'snapshot_digest':'a'*64}
 
 
 def test_capture_preflight_accepts_only_matching_handoff(tmp_path, monkeypatch):

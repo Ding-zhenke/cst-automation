@@ -47,8 +47,8 @@ def validate_options(params):
     identifier(params.get('project_id'))
     identifier(params.get('failed_job_id'))
     expected = params.get('expected_digest')
-    if params.get('confirm_idle') is not True or not isinstance(expected, str) or not re.fullmatch('[0-9a-f]{64}', expected):
-        raise ServiceError('invalid_session_argument', 'Caller-confirmed idle and exact expected_digest required')
+    if params.get('confirm_idle', True) is not True or not isinstance(expected, str) or not re.fullmatch('[0-9a-f]{64}', expected):
+        raise ServiceError('invalid_session_argument', 'Exact expected_digest required and busy reports are rejected')
     if action == 'rollback':
         note = params.get('review_note')
         if params.get('confirm_discard') is not True or not isinstance(note, str) or not 0 < len(note.strip()) <= 1000:
@@ -136,9 +136,11 @@ def recover(runtime, job):
     pid = identity['pid']
     check_dialogs('schematic history recovery', pid=pid)
     app, handle, opened = borrow_open_project(runtime, identity, path)
+    from .idle import check_solver
+    check_solver(handle)
     result = dict(project_id=params['project_id'], failed_job_id=params['failed_job_id'],
                   saved_digest=expected, original_call_state='returned_native_vba_error',
-                  session_state='needs_reconcile', idle_asserted_by_caller=True,
+                  session_state='needs_reconcile', idle_asserted_by_caller=params.get('confirm_idle') is True,
                   geometry_verified=False, solver_verified=False)
     if params['action'] == 'inspect':
         mark_stage(runtime, 'schematic_recovery.read')
@@ -154,6 +156,7 @@ def recover(runtime, job):
     target = path_key(path)
     if not alive(identity) or path_key(handle.filename()) != target:
         raise ServiceError('session_environment_mismatch', 'Target identity changed before discard')
+    check_solver(handle)
     runtime.handles.pop(params['project_id'], None)
     closed = False
     try:

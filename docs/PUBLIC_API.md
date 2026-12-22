@@ -1,5 +1,17 @@
 # cst-automation 与领域包的公共接口
 
+## 0.4.6 — 离线脚手架与所属会话空闲检查
+
+`cst init KIND [DIR] [--template NAME]` 初始化 model、sweep、analysis、project。
+`cst scaffold list` 和 `cst scaffold describe KIND` 可离线查询，以上命令也支持
+`python -m cst_automation`。初始化只写新目录。用 `api QUERY --brief` 查询精简签名。
+建模计划仍需独立审阅后提交，模板不启动 worker 或求解器。
+
+所属会话的 `confirm_idle` 改为可省略的兼容字段。程序按操作核查队列、未决写入、
+进程及可用的原生求解状态。显式报告非空闲仍阻止操作。不能将调用者的布尔值或
+单个 EM getter 记录为完整 DS 空闲证明。保存基线、丢弃、关闭、运行授权仍分别检查。
+直接使用非会话底层接口时以该接口的签名为准。
+
 ## 0.4.1 — Diagnose and revise after a failure
 
 `start_build` adds optional keyword arguments `source` (absolute Python file)
@@ -97,7 +109,7 @@ The original failed job, its messages and the last saved baseline remain availab
 
 For a disposable MWS created with `create_project` by this worker, submit
 `discard_failed_build` with `project_id`, `failed_job_id`, `expected_digest`,
-`confirm_idle=true`, `confirm_discard=true` and a bounded `review_note` covering
+`confirm_discard=true` and a bounded `review_note` covering
 the failed draft and absence of unrelated edits. This operation requires the
 current returned build error, matching original worker, DE and open project,
 unchanged saved file and an otherwise idle queue. It calls native `Project.close()`
@@ -369,11 +381,11 @@ native CST readback or solver results.
 
 ## 同工程宿主零偏静态 SP 会话操作
 
-`prepare_native_static_sp`、`review_native_static_sp`、`run_native_static_sp`、`read_native_static_sp` 使用已经保存且空闲的所属工程及 `native-static-sp-v3` worker，不启动 worker、不删除宿主块。准备与审阅请求包含 `project_id/em_job_id/expected_saved_digest/snapshot_digest/spec/confirm_idle`；审阅额外要求 `sample_observation`；spec 显式提供 host_block、host_pins、完整 expected_nets、control、diode_blocks 和 task。已连接的两测量端口是前提；准备使用现有 Python 任务函数创建或更新并启用一个 SP 叶任务，同时将支持的独立外加 DC 与 AC/HB 源幅值置零，逐项核对控制支路 50 Ω、端口阻抗和原生拓扑后保存。GUI 样本数观察为带 SHA256 的独立 JSON，不冒充原生 getter。运行须引用成功审阅、相同保存摘要与 EM 世代，执行单一 SP 叶；读取须引用成功运行和实际正 Run ID，比较四条复数曲线和完整实际频率轴。项目身份、源连接、控制负载、输入摘要不匹配时拒绝；部分写入或运行不确定保留围栏。只经离线测试，宿主 EM 复用、二极管模型身份、原生求解及结果归属仍需实际工程验收；不授权 CST HB。具体输入与能力见 `docs/guides/diode_workflow_integration.md`。
+`prepare_native_static_sp`、`review_native_static_sp`、`run_native_static_sp`、`read_native_static_sp` 使用已经保存且空闲的所属工程及 `native-static-sp-v3` worker，不启动 worker、不删除宿主块。准备与审阅请求包含 `project_id/em_job_id/expected_saved_digest/snapshot_digest/spec`；审阅额外要求 `sample_observation`；spec 显式提供 host_block、host_pins、完整 expected_nets、control、diode_blocks 和 task。已连接的两测量端口是前提；准备使用现有 Python 任务函数创建或更新并启用一个 SP 叶任务，同时将支持的独立外加 DC 与 AC/HB 源幅值置零，逐项核对控制支路 50 Ω、端口阻抗和原生拓扑后保存。GUI 样本数观察为带 SHA256 的独立 JSON，不冒充原生 getter。运行须引用成功审阅、相同保存摘要与 EM 世代，执行单一 SP 叶；读取须引用成功运行和实际正 Run ID，比较四条复数曲线和完整实际频率轴。项目身份、源连接、控制负载、输入摘要不匹配时拒绝；部分写入或运行不确定保留围栏。只经离线测试，宿主 EM 复用、二极管模型身份、原生求解及结果归属仍需实际工程验收；不授权 CST HB。具体输入与能力见 `docs/guides/diode_workflow_integration.md`。
 
 ## 所属工程的原生求解状态只读
 
-`inspect` 可选 `native_solver_status=true`，必须同时提供 `native_readback=true`、`read_only_review=true`、`confirm_idle=true` 与已保存工程的 `expected_digest`。此模式只借用 worker 已持有的精确工程句柄，不启动 worker、不 attach、不读取或更改几何、不保存、不求解。逐项查询官方 Python SDK 的 `get_active_solver_name`、`is_solver_running` 和 `get_solver_run_info`，保留字段来源、工程身份、时间、原始值和状态；空值、异常或不匹配类型不伪装为成功。`get_active_solver_name` 只代表求解器名称，不证明 Direct。运行信息可能属于当前或上次计算；`is_solver_running=false` 不认证整个 DS/后处理或工程空闲。需实际 worker 广告 `native-solver-status-v1`，离线测试不证明真实 SDK 可用。活动网格类型及 Direct、残差、各实体局部网格、自适应、完整采样表当前不由此接口声称读回。
+`inspect` 可选 `native_solver_status=true`，必须同时提供 `native_readback=true`、`read_only_review=true` 与已保存工程的 `expected_digest`。此模式只借用 worker 已持有的精确工程句柄，不启动 worker、不 attach、不读取或更改几何、不保存、不求解。逐项查询官方 Python SDK 的 `get_active_solver_name`、`is_solver_running` 和 `get_solver_run_info`，保留字段来源、工程身份、时间、原始值和状态；空值、异常或不匹配类型不伪装为成功。`get_active_solver_name` 只代表求解器名称，不证明 Direct。运行信息可能属于当前或上次计算；`is_solver_running=false` 不认证整个 DS/后处理或工程空闲。需实际 worker 广告 `native-solver-status-v1`，离线测试不证明真实 SDK 可用。活动网格类型及 Direct、残差、各实体局部网格、自适应、完整采样表当前不由此接口声称读回。
 
 
 ## 空工程参数初始化
@@ -384,7 +396,7 @@ native CST readback or solver results.
 
 `begin_dead_static_worker_recovery` 只接受原静态准备失败、后续成功保存的明确任务回执、原 DE 身份、全部保存摘要和完整电路快照摘要，并要求明确确认旧 worker 进程树不存在和 DE 空闲。它冻结队列，以精确 PID 借用既有 DE 验证标签、参数、完整电路与空闲状态，再进入原有受控交接；保留原失败回执和围栏，不重开工程、不重放操作。旧 worker 的完整进程身份仍存活、任务未完整返回、现场不匹配或原生核验失败时拒绝或保持冻结。该入口不运行求解，实机验收另计。
 
-Python：`manager.begin_dead_static_worker_recovery(session_id, credential, **review)`；CLI：`begin-dead-static-worker-recovery --review-file <JSON>`。`review` 包含 `failed_job_id`, `completion_job_id`, `project_id`, `snapshot_digest`（完成回执 `after` 的规范摘要）, `environment_identity`, `worker_identity`, `project_digests`, `review_note`, `confirm_idle=true`, `confirm_no_worker_processes=true`；若后续需要静态排除及保护运行，另传 `require_self_em_exclusion=true`, `require_guarded_static_run=true`。成功返回 `stop_requested` 后由原工程所属会话继续 `finish_native_worker_handoff` 直至 `complete`；保持原失败和 `needs_reconcile`。若原生审阅失败，队列仍冻结，先调查现场，禁止自行修改状态或重放。
+Python：`manager.begin_dead_static_worker_recovery(session_id, credential, **review)`；CLI：`begin-dead-static-worker-recovery --review-file <JSON>`。`review` 包含 `failed_job_id`, `completion_job_id`, `project_id`, `snapshot_digest`（完成回执 `after` 的规范摘要）, `environment_identity`, `worker_identity`, `project_digests`, `review_note`, `confirm_no_worker_processes=true`；若后续需要静态排除及保护运行，另传 `require_self_em_exclusion=true`, `require_guarded_static_run=true`。成功返回 `stop_requested` 后由原工程所属会话继续 `finish_native_worker_handoff` 直至 `complete`；保持原失败和 `needs_reconcile`。若原生审阅失败，队列仍冻结，先调查现场，禁止自行修改状态或重放。
 
 0.3.81 将旧 worker 已不存在记录为 `dead_worker_absence_verified_at`，不虚报旧 worker 的主动退出确认；继续沿用相同交接检查。0.3.80 的该新入口不应使用。
 
@@ -393,8 +405,7 @@ Python：`manager.begin_dead_static_worker_recovery(session_id, credential, **re
 ## Fenced 3D archive recovery
 
 `review_model3d_archive_postopen(session_id, credential, *, expected_token,
-expected_history_sha256, reviewed_messages, review_note, confirm_reopened=True,
-confirm_idle=True)` reads an already-reopened target after the exact native-message
+expected_history_sha256, reviewed_messages, review_note, confirm_reopened=True)` reads an already-reopened target after the exact native-message
 refusal. It never calls restore/close/open/save. It requires close intent, preserved
 quarantine, exact staged/source/current good SHA, intact original backup, original
 DE/sole target, stopped worker, full expected parameters/ports, and exact history
@@ -676,10 +687,10 @@ verified; same-named tasks in different schematics are not distinguished.
 Numeric strings using a decimal comma are rejected rather than guessed.
 
 The owning session circuit build operation `read_sp_impedances` accepts exactly
-`operation`, `task_name`, `ports`, `confirm_idle`; it requires an already open,
+`operation`, `task_name`, `ports`; it requires an already open,
 cached project in the existing live environment. It executes the project-bound
 ByRef query into the session audit directory and parses the token-bound receipt.
-No project save, task update or solve is performed. The caller asserts idle;
+No project save, task update or solve is performed. The worker checks the owned project.
 schematic identity, native ABI and actual idle remain unverified. This operation
 requires worker capability `sp-impedance-read-v1`; it does not release SP gates.
 
@@ -865,10 +876,10 @@ returns to stop_requested without launching. CLI `recover-native-worker-handoff
 
 `SessionManager.begin_native_worker_handoff(session_id, credential, *,
 environment_identity, worker_identity, project_digests, review_note,
-required_capabilities, confirm_idle, confirm_saved_tabs, confirm_borrowed_worker,
+required_capabilities, confirm_saved_tabs, confirm_borrowed_worker,
 accept_unverified_native_handoff, worker_ownership="borrowed", confirm_owned_worker=False,
 accept_owned_worker_exit_risk=False)` freezes an idle, unfenced native session.
-Idle/save/trial confirmations must be true; ownership confirmations follow the mutually
+Save/trial confirmations must be true; ownership confirmations follow the mutually
 exclusive rules above. The old worker must advertise cooperative-worker-upgrade-v1.
 Identity and complete registered project digest maps must match current saved files.
 This explicit opt-in does not change ordinary worker-upgrade's live-DE refusal.
@@ -881,8 +892,7 @@ exact existing tabs, native EM idle and repeated full parameter snapshots
 before requesting cooperative exit and after exit; the new worker repeats verification
 before readiness. No create/open/save/close/rebuild/solve or force-stop is allowed.
 All failures remain frozen, with diagnostic evidence; uncertain launches are never retried.
-Schematic idle and absence of unsaved non-parameter changes are caller-reviewed inputs,
-not getter-certified facts. No guarantee of SDK destructor behavior is claimed before
+Schematic idle remains unverified. Review unsaved non-parameter changes separately. No guarantee of SDK destructor behavior is claimed before
 native acceptance. Capability: preserved-de-worker-handoff-v1. CLI exposes
 separate begin/finish-native-worker-handoff commands; ordinary resume cannot bypass freeze.
 
@@ -918,7 +928,7 @@ worker and exact live environment are required. An old worker is refused.
 Exact params: `project_id`, `old_digest`, `new_digest`, `environment_identity`,
 `expected_parameters`, `expected_blocks`, `expected_block_properties`,
 `review_path`, `review_sha256`, `review_note`, `authorization_note`,
-`confirm_idle=true`, `confirm_saved_tab=true`, `accept_external_save=true`.
+`confirm_saved_tab=true`, `accept_external_save=true`.
 Digests are lowercase SHA-256; old_digest must match the registration, new_digest
 the different current file. The absolute review JSON must match review_sha256.
 The environment identity is the complete recorded PID/start/image object.
@@ -965,7 +975,7 @@ is informational and does not bypass the existing read-only review guards.
 
 ## Cooperative worker upgrade (bounded)
 
-`begin_worker_upgrade(session_id, credential, *, confirm_idle=True, required_capabilities=[...])` freezes
+`begin_worker_upgrade(session_id, credential, *, required_capabilities=[...])` freezes
 new submissions using the existing `closing` state, under the same locks as
 submission, after checking no active journals, no fence, and a live worker
 advertising `cooperative-worker-upgrade-v1`. The old worker acknowledges and
@@ -976,14 +986,14 @@ and every required capability. An unavailable capability leaves it frozen.
 The maintenance record persists across interrupted calls. Pending or failed
 steps stay frozen; an uncertain launch is not automatically repeated. No task
 is replayed or rewritten. CLI exposes
-`begin-worker-upgrade --confirm-idle --require-capability NAME` (repeatable)
+`begin-worker-upgrade --require-capability NAME` (repeatable)
 and `finish-worker-upgrade`, using these same manager methods.
 
 Legacy workers lack this capability and are rejected before freezing. This
 initial implementation refuses a live native DE; Python process exit and CST
 DE persistence together have not been validated. For CST the recorded DE must
 be demonstrably absent and there must be no uncertain creation intent. The
-caller must independently confirm idle and dialog state. The protocol has only
+manager checks for pending work and a live DE. The protocol has only
 fake-backend tests and does not establish native worker/DE acceptance.
 
 ## Model frequency band without full rebuild
@@ -1252,7 +1262,7 @@ to an already live worker. Updating source/plugin does not upgrade a running wor
 
 ## Schematic History 部分写入的定向恢复
 
-`recover_schematic_history` 通过现有 `SessionManager.submit` / CLI 队列提交。参数含 `action="inspect"|"rollback"`、`project_id`、`failed_job_id`、`expected_digest`、`confirm_idle=True`。inspect 可给 `parameter_names`、`block_names`，读取当前已打开目标标签。rollback 另需 `confirm_discard=True` 和 `review_note`，关闭该标签而不保存，再在原 DE 打开同一摘要的保存文件。保留原失败回执和 `needs_reconcile`，由所属会话审阅回退回执后按现有 reconcile 流程处理围栏。
+`recover_schematic_history` 通过现有 `SessionManager.submit` / CLI 队列提交。参数含 `action="inspect"|"rollback"`、`project_id`、`failed_job_id`、`expected_digest`。inspect 可给 `parameter_names`、`block_names`，读取当前已打开目标标签。rollback 另需 `confirm_discard=True` 和 `review_note`，关闭该标签而不保存，再在原 DE 打开同一摘要的保存文件。保留原失败回执和 `needs_reconcile`，由所属会话审阅回退回执后按现有 reconcile 流程处理围栏。
 
 入口仅接受当前围栏对应的、已结束且有明确 CST VBA 错误响应的 schematic history 失败。进程身份、项目归属、登记和磁盘摘要、其它任务、真实阻塞窗口均须核对。调用未返回、回执丢失、连接错误或监测锁存仍需单独审阅。保留部分写入可能性，回退只验证目标标签和 `.cst` 文件，不认证配套资源、几何或求解。详见[会话恢复](guides/conversation_sessions.md)。
 
@@ -1280,7 +1290,7 @@ validate_model 按原生 type 分级，记录 before/rebuild/合并消息摘要�
 
 set_parameters/model_api/configure_sweep/3D history 的验证失败若有明确操作及验证返回、正常 Rebuild 返回和保存回执，worker 核对同工程/操作/任务身份与登记/磁盘摘要，且原 ready、无未知/弹窗/启动意图，保留 failed job、geometry_unverified/review_required 和 returned_saved，session 可 ready。不建立成功 checkpoint，不允许 depends_on 将该失败当通过；原 needs_reconcile、缺回执、Rebuild 异常、保存失败等继续围栏，不回写旧任务。
 
-inspect 增加显式 native_readback=True/read_only_review=True/confirm_idle=True/expected_digest，用于该几何错误围栏的原生只读审阅。要求已登记保存文件/摘要相同、原环境身份存活、无其他运行/排队/未知任务/弹窗，且目标标签实际已打开。只借用既有 app 或精确 attach 原 PID，不调用 Runtime.environment/project 恢复、不 open/activate/rebuild/save/solve、不消费消息队列或修改会话状态；只执行既有受限 getters。目标不在打开列表就拒绝。inspect 成功仅表示查询返回，geometry_verified=False、idle_verified=False，fence 保留；默认 inspect 在围栏内仍只返回元数据。
+inspect 增加显式 native_readback=True/read_only_review=True/expected_digest，用于该几何错误围栏的原生只读审阅。要求已登记保存文件/摘要相同、原环境身份存活、无其他运行/排队/未知任务/弹窗，且目标标签实际已打开。只借用既有 app 或精确 attach 原 PID，不调用 Runtime.environment/project 恢复、不 open/activate/rebuild/save/solve、不消费消息队列或修改会话状态；只执行既有受限 getters。目标不在打开列表就拒绝。inspect 成功仅表示查询返回，geometry_verified=False、idle_verified=False，fence 保留；默认 inspect 在围栏内仍只返回元数据。
 
 ## 2026-11-05：首次 create/import 与旧工程恢复检查分离
 
@@ -1290,13 +1300,13 @@ create_project/import_project 在复制检查之后、登记新 project 意图�
 
 ## 2026-11-05：已关闭过程工程的显式退休
 
-`close_project` 增加可选 `retire=True, expected_digest=<64位小写SHA256>, confirm_idle=True, review_note=<非空审阅说明>`。默认行为不变。显式退休只接受本会话 projects/<project_id> 内、已登记关闭/保存的 .cst 过程文件；登记摘要、请求摘要和磁盘一致，且 session ready、无未知任务/启动意图/已知弹窗、无其他 queued/running/needs_reconcile job、无目标缓存句柄。调用方确认正式交付和依赖不再使用该过程副本；API 不认证这条外部事实。
+`close_project` 增加可选 `retire=True, expected_digest=<64位小写SHA256>, review_note=<非空审阅说明>`。默认行为不变。显式退休只接受本会话 projects/<project_id> 内、已登记关闭/保存的 .cst 过程文件；登记摘要、请求摘要和磁盘一致，且 session ready、无未知任务/启动意图/已知弹窗、无其他 queued/running/needs_reconcile job、无目标缓存句柄。调用方确认正式交付和依赖不再使用该过程副本；API 不认证这条外部事实。
 
-该分支在原 already_closed 返回之前处理，不调用 environment/project/save/close，不重开标签、不删文件，将同一记录从 projects 移至 retired_projects，保留原 lifetime、摘要及显式 retirement_review。回执 retired=True、already_closed=True、environment_closed=False、files_deleted=False，idle_asserted_by_caller=True/idle_verified=False。已退休的同摘要记录可幂等返回（文件后续删除不影响已有退休回执），不回写旧 job。外部正式路径、其他归属、未关闭/未保存、摘要变化和忙碌/未知状态拒绝；正常 working 关闭仍不自动退休，temporary 原规则保留。
+该分支在原 already_closed 返回之前处理，不调用 environment/project/save/close，不重开标签、不删文件，将同一记录从 projects 移至 retired_projects，保留原 lifetime、摘要及显式 retirement_review。回执 retired=True、already_closed=True、environment_closed=False、files_deleted=False，默认 idle_asserted_by_caller=False/idle_verified=False。已退休的同摘要记录可幂等返回（文件后续删除不影响已有退休回执），不回写旧 job。外部正式路径、其他归属、未关闭/未保存、摘要变化和忙碌/未知状态拒绝；正常 working 关闭仍不自动退休，temporary 原规则保留。
 
 ### 外部工作路径的过程工程退休
 
-`SessionManager.retire_closed_working_project(session_id, credential, project_id, *, working_path, expected_digest, close_job_id, confirm_idle, confirm_tab_closed, confirm_process_project, review_note)` 是离线管理端入口。匹配已授权的外部 `working` 路径、当前保存 SHA-256 和原生关闭回执后，将登记移入 `retired_projects`。当前 worker 无需重启。调用和审阅要求见[外部 working_path 的管理端退休](guides/retire_closed_process_projects.md#显式外部-working_path-的管理端退休)。
+`SessionManager.retire_closed_working_project(session_id, credential, project_id, *, working_path, expected_digest, close_job_id, confirm_tab_closed, confirm_process_project, review_note)` 是离线管理端入口。匹配已授权的外部 `working` 路径、当前保存 SHA-256 和原生关闭回执后，将登记移入 `retired_projects`。当前 worker 无需重启。调用和审阅要求见[外部 working_path 的管理端退休](guides/retire_closed_process_projects.md#显式外部-working_path-的管理端退休)。
 
 ## 2026-11-05：会话普通异常的受限诊断
 
@@ -1308,7 +1318,7 @@ ServiceError 原有结构与 returned_saved 放行规则保持；普通异常仍
 
 新增纯构建/解析契约 `cst_automation.run_parameter_bridge.prepare_run_parameter_query(project_path, result_id, *, receipt_root)` 与 `parse_run_parameter_receipt(payload, *, request)`；只接受固定正 Schematic ID，为每次请求生成独立 token/输出路径。VBA 在显式 schematic 上校验 GetProjectPathName("Project") 后调用文档所载 GetParameterCombination(resultID, names, values) 的 Variant ByRef；不猜 Python tuple/输出参数形式，不查 Current Run 0。
 
-`cst_solver.circuit.native.read_project_run_parameters(project, result_id, *, expected_project_path, receipt_root, confirm_idle=False)` 仅在调用方明确 confirm_idle=True 且既有 project.filename 与登记路径一致时，执行一次固定生成的只读宏，核对回执 token、实际资源路径、ID、计数与有限参数值；不保存/关闭/求解/重连。circuit/build 新增显式 read_run_parameters（result_id、confirm_idle=True），审计输出仍限 service.workdir；沿既有 `SessionManager.submit` / CLI submit 提交；通用 circuit 服务无可信 borrowed_project host 标志时在 app_factory 前拒绝此操作，JSON 不能伪造该标志。 会话查询要求已有 app/缓存工程句柄、未关闭登记及存活原环境；不调用可能 attach/重开标签的 Runtime.project/environment 恢复路径。此为文档/离线契约验证，native_bridge_verified=False；confirm_idle 是调用方断言，不是库独立探测空闲。仅由所属会话在实际空闲后首次只读核验。
+`cst_solver.circuit.native.read_project_run_parameters(project, result_id, *, expected_project_path, receipt_root, confirm_idle=False)` 仅在调用方明确 confirm_idle=True 且既有 project.filename 与登记路径一致时，执行一次固定生成的只读宏，核对回执 token、实际资源路径、ID、计数与有限参数值；不保存/关闭/求解/重连。circuit/build 新增显式 read_run_parameters（result_id），审计输出仍限 service.workdir；沿既有 `SessionManager.submit` / CLI submit 提交；通用 circuit 服务无可信 borrowed_project host 标志时在 app_factory 前拒绝此操作，JSON 不能伪造该标志。 会话查询要求已有 app/缓存工程句柄、未关闭登记及存活原环境；不调用可能 attach/重开标签的 Runtime.project/environment 恢复路径。此为文档/离线契约验证，native_bridge_verified=False；底层接口的 confirm_idle 由所属 worker 在检查可用的 Model3D 状态后传递，无需用户输入。
 
 ## 2026-11-05：Update 异常审计与后处理运行身份
 
@@ -1759,9 +1769,9 @@ session_id/credential，不设置全局当前会话。临时 `RunService` 不得
 原生常驻和 PID 重连测试使用空环境；未据此承诺几何或 solver 已通过。
 
 人工核对入口：`reconcile(session_id, credential, review_note, project_digests, *,
-confirm_idle=False, environment_identity=None, confirm_no_environment=False, abandon_projects=None, resolve_job_ids=None)`。只在
-needs_reconcile/close_failed 且无 running 任务时可用。调用前核对现场并遵循用户已明确授权的范围；
-提供全部工程当前 SHA256 和明确的空闲确认，只把指定任务标为 resolved，不将其
+confirm_idle=None, environment_identity=None, confirm_no_environment=False, abandon_projects=None, resolve_job_ids=None)`。只在
+needs_reconcile/close_failed 且无 running 或 queued 任务时可用。调用前核对现场并遵循用户已明确授权的范围；
+提供全部工程当前 SHA256。系统核对队列，有活 DE 时由原 worker 检查打开的标签和求解状态，只把指定任务标为 resolved，不将其
 升级成 succeeded。DE 创建回执丢失时须人工给出完整进程身份，或明确确认无环境存活。
 任何已被另一活动会话记录的 DE 身份都拒绝接管；环境身份赋值由根目录锁串行化。
 首次工程未落盘时，可显式 abandon_projects 放弃不存在且未确认保存的工程意图，
@@ -2354,10 +2364,10 @@ reentrant VBA macro inside a running Post callback.
 ## Managed disabling of existing native HB tasks
 
 Session `circuit`, `kind=build`, `settings.operation=disable_tasks` accepts exactly
-`operation/tasks/confirm_idle/review_note`. Each of 1..32 unique tasks supplies
+`operation/tasks/review_note`. Each of 1..32 unique tasks supplies
 its complete `task_name`, `expected_type` (`parameter sweep` or `spectral lines`),
-and boolean `expected_enabled`. `confirm_idle` must be true and is an owning
-caller's DS/EM/postprocessing idle assertion, not an independent native idle getter.
+and boolean `expected_enabled`. The session checks available Model3D state.
+The legacy affirmative idle flag is optional and cannot override a running solver.
 The worker capability is `disable-native-tasks-v2`; absent support rejects before
 native access. Existing workflow ownership, stale-generation and digest checks
 remain active; circuit mutation invalidates dependent HB evidence.

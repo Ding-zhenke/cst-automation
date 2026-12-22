@@ -68,7 +68,7 @@ def case(tmp_path, monkeypatch):
     job = {'job_id': 'job-recovery', 'session_id': ref['session_id'], 'sequence': 2,
            'operation': 'recover_schematic_history', 'params': {
                'project_id': 'main', 'failed_job_id': failed['job_id'], 'expected_digest': expected,
-               'confirm_idle': True, 'action': 'inspect', 'parameter_names': ['shape', 'missing']}}
+               'action': 'inspect', 'parameter_names': ['shape', 'missing']}}
     return SimpleNamespace(runtime=runtime, job=job, failed=failed, journal=journal, path=path,
                            neighbor=neighbor, opened=opened, events=events, fresh=fresh, de=de)
 

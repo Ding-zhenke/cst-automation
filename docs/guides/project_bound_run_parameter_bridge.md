@@ -23,8 +23,7 @@
   "kind": "build",
   "settings": {
     "operation": "read_run_parameters",
-    "result_id": "Schematic:RunID:3",
-    "confirm_idle": true
+    "result_id": "Schematic:RunID:3"
   }
 }
 ```
@@ -33,8 +32,7 @@
 通过 sessions CLI submit --operation circuit --params-file 或已有会话 submit API 提交。
 不另建绑定，不连接任意窗口。 此查询还要求原 worker 已持有该工程的有效缓存句柄和仍存活的原环境身份；
 没有缓存句柄或标签已关闭时直接拒绝，不为读取重开标签、重新 attach 或启动环境。
-若刚加载新 worker，先由所属会话独立、明确恢复原工程上下文，再提交此探针。confirm_idle=True 是调用方断言，idle_verified 仍为 False，
-不是自动检测结果。已有 needs_reconcile 不因只读查询或该断言被绕过。
+若刚加载新 worker，先由所属会话独立、明确恢复原工程上下文，再提交此探针。worker 自动检查可用的 Model3D 状态。只读查询不能解除已有 needs_reconcile。
 
 使用既有 `SessionManager.submit` 或 CLI `submit --operation circuit` 并传入上面的 params；
 不提供会自行打开/关闭工程的通用查询工具。通用 circuit 服务没有可信 host 的 borrowed_project

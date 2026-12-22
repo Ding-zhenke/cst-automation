@@ -37,7 +37,7 @@ def test_reviewed_unbound_batch_queues_without_restarting_existing_worker(tmp_pa
     write(folder/'session.json',state);monkeypatch.setattr(initial_parameters,'alive',lambda identity:True)
     monkeypatch.setattr(manager,'_launch',lambda *a,**k:pytest.fail('must not restart worker'))
     values={'base':'1','derived':'base*2'}
-    params={'project_id':'p','values':values,'expected_saved_digest':sha,'preview_digest':digest(values),'confirm_idle':True}
+    params={'project_id':'p','values':values,'expected_saved_digest':sha,'preview_digest':digest(values)}
     job=manager.submit(ref['session_id'],ref['credential'],'r','initialize_parameters',params,operation_id='initial')
     assert job['status']=='queued' and job['operation']=='initialize_parameters'
 

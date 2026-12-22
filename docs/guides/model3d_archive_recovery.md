@@ -37,7 +37,6 @@ review = dict(
     expected_ports=reviewed_full_port_inventory,
     forbidden_history_fragment=exact_failed_command,
     review_note=review_and_authorization_basis,
-    confirm_idle=True,
     confirm_discard=True,
     accept_worker_exit_risk=True,
 )
@@ -162,7 +161,6 @@ receipt = manager.review_model3d_archive_postopen(
     reviewed_messages=complete_reviewed_typed_message_list,
     review_note=reviewed_reopen_and_info_basis,
     confirm_reopened=True,
-    confirm_idle=True,
 )
 # Success prepares handoff; this finish does NOT execute restore again.
 receipt = manager.finish_model3d_archive_recovery(session_id, credential)

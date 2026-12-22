@@ -19,7 +19,7 @@ def closed(tmp_path):
 
 def params(record):
     return dict(project_id='main',retire=True,expected_digest=record['saved_digest'],
-                confirm_idle=True,review_note='Formal delivery and dependencies separately reviewed; process no longer needed')
+                review_note='Formal delivery and dependencies separately reviewed; process no longer needed')
 
 
 def test_already_closed_working_process_can_retire_without_native_calls_or_deletion(tmp_path):
@@ -40,11 +40,11 @@ def test_already_closed_working_process_can_retire_without_native_calls_or_delet
     assert again['retired'] and again['already_closed'] and not path.exists()
 
 
-@pytest.mark.parametrize('issue',['missing_digest','missing_idle','missing_note','false_flag','nonbool'])
+@pytest.mark.parametrize('issue',['missing_digest','reported_busy','missing_note','false_flag','nonbool'])
 def test_retirement_input_is_explicit_and_validated_before_queue(issue):
     p={'project_id':'main','retire':True,'expected_digest':'a'*64,'confirm_idle':True,'review_note':'reviewed'}
     if issue=='missing_digest': p.pop('expected_digest')
-    if issue=='missing_idle': p.pop('confirm_idle')
+    if issue=='reported_busy': p['confirm_idle']=False
     if issue=='missing_note': p.pop('review_note')
     if issue=='false_flag': p['retire']=False
     if issue=='nonbool': p['retire']=1

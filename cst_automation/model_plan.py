@@ -78,7 +78,7 @@ def prepare_build(stages, *, preview):
     names, materials, imports = set(), {'pec', 'vacuum'}, {}
     band_values = {}
     previous = -1
-    geometry = band = False
+    geometry = band = needs_band = False
     for index, stage in enumerate(stages):
         if (not isinstance(stage, dict) or not {'kind', 'calls'} <= stage.keys()
                 or set(stage) - {'kind', 'calls', 'fixed', 'expect', 'inspect', 'unverified'}):
@@ -92,9 +92,19 @@ def prepare_build(stages, *, preview):
         if kind == 'parameters' and calls[0]['method'] != 'set_units':
             raise ValueError('Set units first')
         discrete_ids = []
+        # Floquet modes depend on the cell faces and their reference planes.
+        # Keep this exception local to the prefix of a Floquet port stage.
+        methods = [call['method'] for call in calls]
+        prefix = 0
+        if kind == 'ports' and methods[0] in ('boundary', 'set_boundary'):
+            prefix = 2 if methods[1:2] == ['set_background'] else 1
+            if methods[prefix:prefix+1] != ['create_floquet_port']:
+                raise ValueError('Use a ports-stage boundary only before Floquet ports')
+        if kind == 'settings' or prefix:
+            needs_band = True
         for pos, call in enumerate(calls):
             method = call['method']
-            if method in _EXCLUDED or _phase(method) not in (kind, None):
+            if method in _EXCLUDED or (pos >= prefix and _phase(method) not in (kind, None)):
                 raise ValueError(f'{kind} calls[{pos}]: misplaced {method}')
             args = _bound(call)
             if method == 'set_units' and (pos or index):
@@ -163,7 +173,7 @@ def prepare_build(stages, *, preview):
         if kind == 'ports' and not expect.get('discrete_ports') and not (
                 isinstance(stage.get('unverified'), str) and stage['unverified'].strip()):
             raise ValueError('Check discrete ports or describe the missing native getter')
-    if not geometry or (stages[-1]['kind'] == 'settings' and not band):
+    if not geometry or (needs_band and not band):
         raise ValueError('Geometry required. EM settings require a model band')
     plan = dict(preview=str(path), preview_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
                 stages=stages, imports=imports)

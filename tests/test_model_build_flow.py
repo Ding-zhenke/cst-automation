@@ -58,7 +58,7 @@ def build(tmp_path, monkeypatch):
                params=dict(project_id='draft', calls=calls), fingerprint='f', status='running')
     discard = dict(operation=model_build.DISCARD, job_id='discard', params=dict(
         project_id='draft', failed_job_id='failed', expected_digest=record['saved_digest'],
-        confirm_idle=True, confirm_discard=True, review_note='Generated draft only, no other edits'))
+        confirm_discard=True, review_note='Generated draft only, no other edits'))
     monkeypatch.setattr(model_build, 'alive', lambda identity: True)
     monkeypatch.setattr(store, 'alive', lambda identity: True)
     monkeypatch.setattr(dialogs, 'check_dialogs', lambda *args, **kwargs: [])
@@ -258,7 +258,7 @@ def test_discard_refuses_unrelated_or_uncertain_state(build, change):
     assert 'close' not in build.events and build.state['status'] == 'needs_reconcile'
 
 
-@pytest.mark.parametrize('field', ['confirm_idle', 'confirm_discard', 'expected_digest', 'review_note'])
+@pytest.mark.parametrize('field', ['confirm_discard', 'expected_digest', 'review_note'])
 def test_explicit_discard_fields_required(build, field):
     params = build.discard['params']
     params.pop(field)

@@ -26,7 +26,7 @@
 2. 核实原会话为 `needs_reconcile`、原 worker 和 DE 在线、队列与工程空闲、无其他
    待处理弹窗，且该标签只有本次可丢弃的修改。沿用用户已给的草稿丢弃授权。
    在原会话提交 `discard_failed_build`，参数为 `project_id`、`failed_job_id`、
-   `expected_digest`（原保存摘要）、`confirm_idle=true`、`confirm_discard=true` 和
+   `expected_digest`（原保存摘要）、`confirm_discard=true` 和
    `review_note`（核对结果及授权依据）。常规 `close_project` 会先保存，留给正常收尾。
 3. 核对 `saved=false`、`tab_closed=true`、`retired=true`、`environment_closed=false`、
    摘要未变和会话恢复 `ready`。保留原错误及上次保存文件。修改生成器中出错的调用，

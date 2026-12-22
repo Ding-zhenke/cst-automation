@@ -42,7 +42,10 @@ def test_missing_authorization_never_freezes_or_probes(handoff,field,monkeypatch
 def test_freeze_verify_ack_attach_then_release(handoff,monkeypatch):
     m,r,f,live,args,h=handoff;sid,cred=r['session_id'],r['credential'];proof={'tabs':['original'],'parameters':{'p':{}}}
     monkeypatch.setattr(h,'verify_native',lambda runtime,state:observed(runtime,proof))
-    assert m.begin_native_worker_handoff(sid,cred,**args)['phase']=='reviewing'
+    args.pop('confirm_idle')
+    frozen = m.begin_native_worker_handoff(sid,cred,**args)
+    assert not frozen['schematic_idle_asserted_by_caller']
+    assert frozen['phase']=='reviewing'
     with pytest.raises(ServiceError):m.submit(sid,cred,'new','start')
     with pytest.raises(ServiceError):m.resume(sid,cred)
     assert m.finish_native_worker_handoff(sid,cred)['phase']=='stop_requested'

@@ -7,12 +7,12 @@ from .store import alive, assert_environment_unclaimed, digest, identifier, lock
 
 
 def accept(manager,session_id,credential,*,failed_job_id,run_job_id,read_job_id,project_digests,
-           environment_identity,review_note,confirm_idle=False):
+           environment_identity,review_note,confirm_idle=None):
     def require(value,message):
         if not value: raise ServiceError('session_static_finalize_refused',message)
     for value in (failed_job_id,run_job_id,read_job_id): identifier(value)
-    require(confirm_idle is True and isinstance(review_note,str) and 0<len(review_note.strip())<=8192,
-            'Explicit idle and review note required')
+    require((confirm_idle is None or confirm_idle is True) and isinstance(review_note,str) and 0<len(review_note.strip())<=8192,
+            'Explicit review note required')
     require(isinstance(project_digests,dict) and project_digests,'All project digests required')
     folder=manager._folder(session_id)
     with lock(manager.root/'registry.lock'),lock(folder/'state.lock'):
@@ -80,7 +80,7 @@ def accept(manager,session_id,credential,*,failed_job_id,run_job_id,read_job_id,
                     and reading.get('params',{}).get('run_job_id')==run_job_id
                     and reading.get('params',{}).get('expected_saved_digest')==project_digests[project_id]
                     and reading.get('params',{}).get('positive_run_id')==result.get('positive_run_id')
-                    and reading.get('params',{}).get('confirm_idle') is True
+                    and reading.get('params',{}).get('confirm_idle', True) is True
                     and result.get('original_failed_job_id')==failed_job_id and result.get('run_job_id')==run_job_id
                     and result.get('saved_digest')==project_digests[project_id] and result.get('current_content_matches_positive') is True
                     and type(result.get('positive_run_id')) is int and result['positive_run_id']>0,

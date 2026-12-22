@@ -19,7 +19,7 @@ def preflight(folder,state,p,job=None):
     project=state['projects'][p['project_id']];w=project['workflow']
     if (state['status']!='ready' or state.get('uncertain_jobs') or state.get('launch_intent')
             or any(j['job_id']!=(job or {}).get('job_id') for j in JobIndex.load(folder).active_jobs())):
-        reject('qualification_idle_required','Resolve and confirm the owning session idle before qualification')
+        reject('qualification_idle_required','Wait for pending work and resolve uncertain jobs before qualification')
     if state.get('worker') and alive(state['worker']) and CAPABILITY not in state.get('worker_capabilities',[]):
         reject('worker_upgrade_required','Saved-result qualification requires an upgraded idle worker')
     original=read(Path(folder)/'jobs'/(identifier(p['em_job_id'])+'.json'))

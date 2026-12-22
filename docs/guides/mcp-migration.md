@@ -66,7 +66,7 @@ python -m tpc_service.sessions --root ABS_ROOT --reference ABS_REFERENCE COMMAND
 | `get_cst_session_job` | `job(sid, credential, job_id)` | `job --job-id ID` |
 | `resume_cst_session` | `resume(sid, credential)` | `resume` |
 | `close_cst_session` | `close(sid, credential, request_id)` | `close --request-id ID` |
-| `begin_cst_worker_upgrade` | `begin_worker_upgrade(sid, credential, confirm_idle=True, required_capabilities=...)` | `begin-worker-upgrade --confirm-idle [--require-capability CAP]` |
+| `begin_cst_worker_upgrade` | `begin_worker_upgrade(sid, credential, required_capabilities=...)` | `begin-worker-upgrade [--require-capability CAP]` |
 | `finish_cst_worker_upgrade` | `finish_worker_upgrade(sid, credential)` | `finish-worker-upgrade` |
 | `reconcile_cst_session` | `reconcile(sid, credential, **review)` | `reconcile --review-file ABS.json` |
 

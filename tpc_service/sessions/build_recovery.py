@@ -77,8 +77,11 @@ def _discard(manager, folder, credential, failed, deadline, recovery):
     prior = manager.request_status(sid, credential, request)['job']
     attempt = failed['build_attempt']
     params = dict(project_id=project, failed_job_id=jid, expected_digest=attempt['saved_digest'],
-                  confirm_idle=True, confirm_discard=True,
+                  confirm_discard=True,
                   review_note='Authorized disposable MWS draft after returned build failure ' + jid)
+    if prior is not None and prior.get('params', {}).get('confirm_idle') is True:
+        # Preserve the exact pre-upgrade request when following an old journal.
+        params['confirm_idle'] = True
     if prior is None:
         # Reuse the worker's exact journal, identity, disk digest and returned
         # error checks. Worker rechecks them and native idleness before close.

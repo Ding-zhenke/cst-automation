@@ -25,6 +25,11 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 ## 任务入口
 
+新建可复用脚手架先查 `cst scaffold list` 和 `cst scaffold describe KIND`。
+用 `cst init KIND DIR --template NAME` 初始化新目录，按项目 README 修改输入并运行
+`--summary`。可选 model、sweep、analysis、project，详见[离线示例](../docs/guides/api-discovery.md#可复用脚手架)。
+查询签名先用 `cst api QUERY --brief`，需要单位、示例等细节时去掉 `--brief`。
+
 不确定某个操作的函数名、参数或所属会话路由时，查[API 快速发现](../docs/guides/api-discovery.md)：
 用 `cst_automation.discovery.describe_api` 或 `python -m cst_automation api QUERY` 查询安装库真实签名、前置条件和证据边界，再用 Python API 或所属会话 CLI 执行。
 共享会话身份、request ID、阶段和恢复约定集中在[会话技能](cst-sessions/SKILL.md)，场景技能只补充本场景输入、输出与验收。

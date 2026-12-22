@@ -121,7 +121,7 @@ def _check_claims(folder, state, jobs, project_id, path, *, own):
 
 
 def retire(manager, session_id, credential, project_id, *, working_path, expected_digest,
-           close_job_id, confirm_idle, confirm_tab_closed, confirm_process_project, review_note):
+           close_job_id, confirm_idle=None, confirm_tab_closed, confirm_process_project, review_note):
     """Move the exact registration, keeping the native close journal and files intact."""
     folder = manager._folder(session_id)
     identifier(project_id)
@@ -133,8 +133,8 @@ def retire(manager, session_id, credential, project_id, *, working_path, expecte
     _require(isinstance(expected_digest, str) and re.fullmatch(r'[a-f0-9]{64}', expected_digest)
              and isinstance(review_note, str) and 0 < len(review_note.strip()) <= 1000,
              'invalid_session_argument', 'Explicit saved SHA-256 and review note required')
-    _require(confirm_idle is True and confirm_tab_closed is True and confirm_process_project is True,
-             'session_review_required', 'Confirm idle, closed tab and process-project scope')
+    _require((confirm_idle is None or confirm_idle is True) and confirm_tab_closed is True and confirm_process_project is True,
+             'session_review_required', 'Confirm closed tab and process-project scope')
     request = dict(project_id=project_id, working_path=str(path), expected_digest=expected_digest,
                    close_job_id=close_job_id, review_note=review_note)
     fingerprint = digest(request)
@@ -186,10 +186,10 @@ def retire(manager, session_id, credential, project_id, *, working_path, expecte
                        saved=True, saved_digest=expected_digest, tab_closed=True, already_closed=True,
                        retired=True, already_retired=False, close_job_id=close_job_id,
                        environment_closed=False, files_deleted=False,
-                       idle_asserted_by_caller=True, idle_verified=False, backend='cst')
+                       idle_asserted_by_caller=confirm_idle is True, idle_verified=False, backend='cst')
         state.setdefault('retired_projects', {})[project_id] = dict(record, retirement_review={
             'request_digest': fingerprint, 'review_note': review_note, 'expected_digest': expected_digest,
-            'idle_asserted_by_caller': True, 'idle_verified': False,
+            'idle_asserted_by_caller': confirm_idle is True, 'idle_verified': False,
             'tab_closed_asserted_by_caller': True, 'process_project_asserted_by_caller': True,
             'closed_evidence': 'native_close_project_receipt', 'close_job_id': close_job_id,
             'close_receipt_digest': digest(closed), 'retired_at': time.time(),

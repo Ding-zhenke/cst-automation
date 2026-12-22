@@ -54,7 +54,6 @@ DS 日志被独占不能证明求解仍计算，也不能证明 idle；日志后
 ## 现有交接门槛的真实能力
 
 native_handoff.verify_native 核对精确 DE、标签、全参数、保存基线、前后 PID 范围弹窗，
-并两次调用 Model3D.is_solver_running。原理图/全序列空闲仍是调用方的真实审阅声明，
-不是独立 DS getter。confirm_idle 必须覆盖原生 EM、DS、后处理及停止确认；session ready、
+并两次调用 Model3D.is_solver_running。所属会话自动核对可用状态，不要求用户声明空闲。EM getter 不能证明 DS、后处理及停止确认均已结束。session ready、
 reconcile 完成、旧审阅通过或过去一次交接验收均不能替代当前证据。
 新弹窗/新停止不确定性出现后重新审阅；不要沿用旧确认继续 finish 或自动恢复提交。

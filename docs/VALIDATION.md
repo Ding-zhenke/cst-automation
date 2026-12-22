@@ -1,3 +1,17 @@
+## 2026-12-23 — Offline scaffolds and automatic session checks (0.4.6)
+
+The staged source passed 3,509 offline tests with 2 GUI or live tests
+deselected and 18 warnings. Wheel, sdist, plugin and marketplace builds
+succeeded. All six starters ran from the unpacked wheel and emitted their
+advertised outputs without importing the CST SDK. For the query `扫参`,
+`--brief` returned 853 characters versus 4,215 for the full two matches.
+This measures CLI output length only.
+
+Fake sessions and SDK doubles exercised omitted and legacy flags, queued work,
+busy and indeterminate EM getters, stale replies and refusals before writes.
+No licensed CST run or live worker handoff was performed. EM status alone
+cannot establish that all Design Studio and postprocessing work has ended.
+
 ## 2026-12-22 — Portable exploded-view projects (plugin 0.4.5)
 
 The offline suite passed 3,454 tests with 2 GUI or live tests deselected.

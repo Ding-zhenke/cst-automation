@@ -24,7 +24,7 @@ def test_cooperative_upgrade_freezes_queue_and_preserves_audit(tmp_path):
     wait_for(lambda: m.job(sid, cred, job['job_id'])['status'] == 'succeeded')
     folder = tmp_path/sid; before = read(folder/'jobs'/(job['job_id']+'.json'))
     old = m.status(sid, cred)['worker']
-    result = m.begin_worker_upgrade(sid, cred, confirm_idle=True,
+    result = m.begin_worker_upgrade(sid, cred,
                                     required_capabilities=['model-band-no-rebuild-v1'])
     assert result['phase'] == 'stop_requested'
     with pytest.raises(ServiceError): m.submit(sid, cred, 'new', 'start')

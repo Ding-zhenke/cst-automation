@@ -211,7 +211,7 @@ def preflight(folder, state, operation, params, *, job=None):
     from cst_automation.task_disable import is_request, normalize, CAPABILITY as DISABLE_CAPABILITY
     if is_request(operation, params):
         try:
-            normalize(params['settings'])
+            normalize(params['settings'], session=True)
             if params.get('kind') != 'build':
                 raise ValueError('Task disable requires explicit build kind')
         except (ValueError, TypeError) as exc:

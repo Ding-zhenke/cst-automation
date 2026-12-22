@@ -144,7 +144,7 @@ def test_reconcile_resolves_only_explicit_uncertain_job_and_preserves_other_fail
     with pytest.raises(Exception):
         m.reconcile(ref['session_id'], ref['credential'], 'reviewed', {}, confirm_idle=True)
     result = m.reconcile(ref['session_id'], ref['credential'], 'reviewed HB', {},
-                         confirm_idle=True, resolve_job_ids=['job-hb'])
+                         resolve_job_ids=['job-hb'])
     assert result['status'] == 'ready'
     assert read(folder / 'jobs' / 'job-hb.json')['status'] == 'resolved'
     assert read(folder / 'jobs' / 'job-em.json') == em

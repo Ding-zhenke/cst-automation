@@ -19,7 +19,9 @@ def _parse(argv):
     common.add_argument('--reference', type=Path, help='Existing private session reference file')
     common.add_argument('--backend', choices=('cst', 'fake'), help='Session backend (default cst)')
     parser = argparse.ArgumentParser(prog='cst', parents=[common], allow_abbrev=False,
-                                     description='Manage an owned CST modeling task without solving')
+                                     description='Manage an owned CST modeling task without solving',
+                                     epilog='Offline commands (no session needed): cst init KIND [DIR], '
+                                            'cst scaffold list, cst scaffold describe KIND, cst api QUERY [--brief]')
     sub = parser.add_subparsers(dest='command', required=True)
 
     def command(name, description):
@@ -128,6 +130,10 @@ def _watch(status, args, owner):
 
 
 def main(argv=None):
+    argv = sys.argv[1:] if argv is None else argv
+    if argv and argv[0] in ('init', 'scaffold', 'api'):
+        from cst_automation.__main__ import main as offline_main
+        return offline_main(argv)
     args = _parse(argv)
     stage = 'input'
     submission = 'not_submitted'

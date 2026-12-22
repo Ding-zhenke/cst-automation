@@ -15,6 +15,11 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 ## 日常操作
 
+CST 空闲由所属会话自动核对。不要询问用户是否空闲，也不要自行填写 `confirm_idle`。
+若有在途任务，继续跟踪原回执。状态未知时检查原 worker、弹窗和求解记录。
+`session-idle-v1` 支持在恢复前读取当前打开工程的 EM 状态。DS 全序列状态另按任务凭据判断。
+运行、丢弃修改、接受新基线等授权独立于空闲检查。
+
 新 MWS 用[后台建模任务](../../docs/guides/task_cli.md)绑定原 Python 和生成函数，提交单份计划，按已有授权对可丢弃草稿启用 `--recover-draft`。保存原引用、task ID 和计划摘要。用 `--follow` 保持跟踪，读取 JSON 状态。观察终端关闭后先查 `status`，运行中用 `watch`，调度进程意外退出时用 `resume --follow`。暂停用 `stop`。
 
 遇到 `needs_repair`，Codex 主动按[报错后修改源码](../../docs/guides/task_cli.md#报错后修改源码)循环处理。取最新失败 job、诊断、调用、源码版本、候选行和关闭回执，改生成器并检查新计划，再用 `resume --repair-plan … --repair-for … --repair-note … --follow` 接续。若 `progress.stalled` 为真，查过往错误及修订，重新分析并换方法。中断后从原任务取回同一上下文。遇到 `needs_review` 核查原 job 与现场。正式工程和保留项核实后再 `clean`，该操作会清理授权丢弃的成功过程草稿。

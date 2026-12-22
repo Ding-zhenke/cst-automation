@@ -77,6 +77,9 @@ def inspect_saved_geometry(runtime, job):
             raise ServiceError('session_read_review_refused', 'Existing owned project handle required; no attach')
     else:
         app, handle, _ = borrow_open_project(runtime, identity, record['path'])
+    if not params.get('native_solver_status'):
+        from .idle import check_solver
+        check_solver(handle)
     app.cst_file = handle
     if 'lumped_element_names' in params:
         result = inspect_native(app,params,receipt_root=runtime.folder/'lumped_element_queries')
@@ -92,6 +95,6 @@ def inspect_saved_geometry(runtime, job):
                 geometry_verified=False, solver_verified=False,
                 message_read_status='not_read_preserve_queue', messages=[],
                 session_state=state['status'], read_only_review=True,
-                idle_asserted_by_caller=True, idle_verified=False,
+                idle_asserted_by_caller=params.get('confirm_idle') is True, idle_verified=False,
                 prior_dialog_diagnostics=state.get('runtime_diagnostics'),
                 dialog_preflight={'state': 'clear', 'target_pid': identity['pid']})

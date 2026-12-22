@@ -4,7 +4,40 @@
 先从[技能索引](../../skills/README.md)选择交付物，只读取当前技能和本阶段引用，再查询具体接口。
 发现功能不启动 CST、worker 或工程，不代替授权、参数预检或原生验证。
 
+## 可复用脚手架
+
+`cst` 和 `python -m cst_automation` 都支持以下离线命令。Windows 非交互进程使用
+[后台启动器](../../skills/README.md#执行环境)，例如在仓库内执行
+
+```powershell
+$run = '.\skills\keysight-ads-simulation\scripts\invoke_hidden.ps1'
+$py = '.\.venv\Scripts\python.exe'
+& $run -Executable $py -ArgumentList @('-m','cst_automation','init','model','work/line','--template','microstrip')
+if ($LASTEXITCODE) { throw '初始化失败' }
+& $run -Executable $py -ArgumentList @('work/line/model.py','--summary')
+exit $LASTEXITCODE
+```
+
+| 初始化命令 | 编辑后运行 | 生成内容 |
+|---|---|---|
+| `cst init model line --template microstrip` | `python model.py --summary` | 微带线参数、等比例预览、阶段输入与计划 |
+| `cst init model cell --template periodic-cell` | `python model.py --summary` | 周期单元，先设置周期边界及背景空间，再配置两面 Floquet 端口 |
+| `cst init sweep states --template two-state` | `python sweep.py --summary` | 同步切换的独立状态序列，每行一个工况 |
+| `cst init sweep grid --template grid` | `python sweep.py --summary` | 独立轴的笛卡尔积、原生序列描述及预期工况 |
+| `cst init analysis plots --template sparameter` | `python analyze.py --summary` | 多工况 CSV、幅相、带宽、谐振点、SVG 对比图和报告 |
+| `cst init project run --template workflow` | `python project.py --summary` | 阶段清单、缺失记录、历史摘要。用 `--status` 查原会话 |
+
+`cst scaffold list` 列出模板。`cst scaffold describe sweep` 查看输入输出。省略目录时用类别名，
+已有目录不覆盖。安装匹配版本的 Python 包后在生成目录运行脚本。模型的
+`model.py` 是 `generate` 源码，改参后重新生成并审阅真实预览，再按[原任务](task_cli.md)提交。
+扫参可用 `--manifest PATH` 离线匹配已导出参数。只有显式 `--export-project` 才读已保存的
+原生 CST 结果，须使用有许可证的宿主并遵循原工程归属。匹配参数不会自动确认收敛。
+示例参数与合成 CSV 仅演示格式。项目清单不存凭据，不启动 worker，也不会重放任务。
+
 ## 离线查询
+
+`cst api 扫参 --brief` 返回真实签名、用途类别和已登记的前置条件。
+`cst api check_cases --brief` 和 `cst api check_workflow --brief` 返回相对仓库或插件根目录的脚本入口。
 
 ```powershell
 python -m cst_automation api "CSV report"

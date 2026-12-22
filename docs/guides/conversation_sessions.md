@@ -97,10 +97,15 @@ Windows 上，读取中的 JSON 可能短暂拒绝原子替换并返回 WinError
 
 任务开始时确认具体工程保存基线及授权范围；同一会话已有明确确认时记录并沿用，讨论或新一轮对话不使其失效。继续已授权恢复、建模或求解前仍核对身份、摘要、任务与空闲证据；出现新的未知写入、实质性基线变化或无法确定现场时按实际风险处理。
 
+会话自动检查空闲状态，无需用户声明。旧请求的 `confirm_idle=true` 不会覆盖忙碌或未知结果。
+reconcile 先检查队列。已登记的原 DE 仍存活时，由原 worker（`session-idle-v1`）核对进程身份、
+打开的标签、弹窗及可用的 Model3D 状态。旧 worker 缺少能力时按原会话交接，不能用手动声明绕过。
+`last_resolution.idle_check` 区分仅查队列与检查打开的标签。无 Model3D 的标签标记为
+`no_model3d`，EM 状态不能证明 DS 全序列空闲，故保留 `idle_verified=false`。
+
 恢复失败不能回退到 connect_to_any。若需现场核对，读取 status、具体 job 与
-runtime_diagnostics 中实际弹窗的标题、正文、按钮及所属 PID。reconcile 仅供用户明确
-核对后使用：CLI `reconcile --review-file ABS.json`，内容包括 review_note、全部
-project_digests、confirm_idle=true，以及 `resolve_job_ids`（要解决的具体任务 ID 列表）；未知 DE 创建另需完整 environment_identity 或
+runtime_diagnostics 中实际弹窗的标题、正文、按钮及所属 PID。reconcile 用于核对已保存基线与指定未决写入。CLI `reconcile --review-file ABS.json`，内容包括 review_note、全部
+project_digests，以及 `resolve_job_ids`（要解决的具体任务 ID 列表）；未知 DE 创建另需完整 environment_identity 或
 confirm_no_environment=true。它只记录经审阅的保存基线，仅指定任务标 resolved，其他 failed/blocked 保持原状，
 首次创建失败且没有落盘的工程意图可以在核对后用 abandon_projects 显式放弃；此操作
 不能删除已保存工程，也不能接管其他会话已占用的环境。
@@ -126,7 +131,7 @@ execution_state=returned_saved、review_required=true，session 维持 ready。
 补丁自动解除既有 needs_reconcile。旧任务缺少新增返回回执时，不能用曲线存在或新版单元
 测试补写证明；历史围栏的处置属于所属会话独立的有审计恢复，不是逐轮数值审批。
 
-新 worker 宣告 `cooperative-worker-upgrade-v1` 后，可用 CLI `begin-worker-upgrade --confirm-idle` 原子冻结新任务并请求协作退出，再重复调用 `finish-worker-upgrade` 等待旧进程退出、新 worker 启动并解除冻结。中断可继续 finish；未确认的阶段保持冻结。该接口不关闭 DE、工程或重放任务；当前只在 fake 后端测试，原生只允许已确认 DE 不在运行的情况，活 DE 的退出保留尚未验证。旧 worker 不支持协作退出，在冻结前拒绝；没有已验证的无强杀兼容退出方式。单次空闲检查不能证明随后强停无竞态，不擅自结束旧进程或 DE。
+新 worker 宣告 `cooperative-worker-upgrade-v1` 后，可用 CLI `begin-worker-upgrade` 原子冻结新任务并请求协作退出，再重复调用 `finish-worker-upgrade` 等待旧进程退出、新 worker 启动并解除冻结。中断可继续 finish；未确认的阶段保持冻结。该接口不关闭 DE、工程或重放任务；当前只在 fake 后端测试，原生只允许已确认 DE 不在运行的情况，活 DE 的退出保留尚未验证。旧 worker 不支持协作退出，在冻结前拒绝；没有已验证的无强杀兼容退出方式。单次空闲检查不能证明随后强停无竞态，不擅自结束旧进程或 DE。
 
 ### 同一 DE 接续与 EM 历史验收
 
@@ -203,13 +208,12 @@ log_flag=0, expression='')` 创建参数，再用参数表达式创建实体。�
   "project_id": "reviewed_project",
   "failed_job_id": "job-original",
   "expected_digest": "<已登记保存点的64位小写SHA256>",
-  "confirm_idle": true,
   "parameter_names": ["example_parameter"],
   "block_names": ["example_block"]
 }
 ```
 
-获准丢弃目标标签的**全部未保存更改**后，保留 `project_id`、`failed_job_id`、`expected_digest` 和 `confirm_idle`，改为 `action="rollback"` 并加 `confirm_discard=true`、具体 `review_note`，省去两个查询字段。工作进程验证当前围栏指向同一失败回执、登记与磁盘摘要一致、无其他运行或排队任务，并按已记录的 PID 与创建身份借用目标标签。真实阻塞窗口、未知前序写入或有锁存监测失败时应停止并审阅原任务证据。
+获准丢弃目标标签的**全部未保存更改**后，保留 `project_id`、`failed_job_id`、`expected_digest`，改为 `action="rollback"` 并加 `confirm_discard=true`、具体 `review_note`，省去两个查询字段。工作进程验证当前围栏指向同一失败回执、登记与磁盘摘要一致、无其他运行或排队任务，并按已记录的 PID 与创建身份借用目标标签。真实阻塞窗口、未知前序写入或有锁存监测失败时应停止并审阅原任务证据。
 
 回退使用 CST Python 帮助明确规定的 `Project.close()` 关闭单个项目且不保存，再在同一 DE 中打开同一保存文件。关闭和打开之间重新核对 SHA256、DE 和标签清单。若关闭或打开结果不明，保留失败回执并停止。回退成功仍保留原失败任务和 `needs_reconcile`。所属会话检查回退回执和当前现场后，再走原有显式 reconcile。`.cst` 摘要检查只覆盖项目文件本身。项目配套资源、几何和求解仍分别验收。
 
@@ -243,7 +247,7 @@ worker。原 worker 必须已具备 `reviewed-saved-baseline-v1`，否则明确�
 | expected_block_properties | 已审阅块名到 `{属性名: 数值或字符串}`，可用于源/负载阻抗；没有相关条件可为空对象 |
 | review_path / review_sha256 | 已实际审阅的 JSON 报告绝对路径和完整摘要 |
 | review_note / authorization_note | 审阅范围、结果，以及用户授权依据；不能编造授权 |
-| confirm_idle / confirm_saved_tab / accept_external_save | 三项均须显式 true，分别确认全工程空闲、原标签与已保存基线一致、接受此次外部保存 |
+| confirm_saved_tab / accept_external_save | 两项均须显式 true，分别确认原标签与已保存基线一致、接受此次外部保存 |
 
 提交前和执行时检查 ready、无其他活动/未知任务、无启动或关闭意图、无诊断围栏、
 原 worker 与 DE 身份、登记/磁盘/报告摘要及工作流版本。只借用原已开标签，读回全部
@@ -251,8 +255,8 @@ worker。原 worker 必须已具备 `reviewed-saved-baseline-v1`，否则明确�
 受工作流约束的参数必须仍等于现有目标值。本入口不扩大允许范围，也不接受未授权
 的外部改参；成功后如需调整批准的扫描范围，另用原 bind_workflow 版本检查接口。
 
-代码检查原生 EM idle；CST 电路空闲和无未保存编辑仍是调用方真实审阅确认，不能
-把 EM idle 扩大成所有引擎 idle。参数/块核对不证明磁盘与内存整个几何模型相同。
+会话自动检查原生 EM 状态，并结合任务回执判断电路进度。EM 空闲不能证明所有引擎空闲。
+仍需核对无未保存编辑。参数/块核对不证明磁盘与内存整个几何模型相同。
 当前若后续 HB 在其他软件执行，此入口也不会创建或启动 CST HB。
 
 成功以一次原子状态写入保存 `baseline_acceptances` 审计、更新登记摘要，递增 EM/HB

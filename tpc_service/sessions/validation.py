@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .store import identifier
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY
 
@@ -107,8 +108,8 @@ def validate(operation, params):
         except (ValueError, TypeError, KeyError) as exc:
             raise ServiceError('invalid_session_argument', str(exc)) from exc
     if operation == 'prepare_static_sp':
-        require(set(params) == {'project_id', 'expected_digest', 'confirm_idle', 'spec'} and params.get('confirm_idle') is True,
-                'Exact saved identity, static specification and idle assertion required')
+        require(request_fields(params) == {'project_id', 'expected_digest', 'spec'},
+                'Exact saved identity and static specification required')
         digest = params.get('expected_digest')
         require(isinstance(digest, str) and len(digest) == 64 and all(c in '0123456789abcdef' for c in digest),
                 'Expected saved SHA256 required')
@@ -182,7 +183,7 @@ def validate(operation, params):
             value = params.get('expected_digest')
             require(isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value),
                     'Explicit saved expected_digest required for retirement')
-            require(params.get('confirm_idle') is True, 'Retirement requires caller-confirmed idle')
+            require(params.get('confirm_idle', True) is True, 'Cannot retire while busy')
             require(isinstance(params.get('review_note'), str) and 0 < len(params['review_note'].strip()) <= 1000,
                     'Explicit bounded retirement review_note required')
         else:
@@ -243,10 +244,12 @@ def validate(operation, params):
     if operation == 'circuit':
         require(params.get('kind', 'build') in ('build', 'solve', 'study') and
                 isinstance(params.get('settings'), dict), 'Explicit circuit kind/settings required')
+        if params['settings'].get('operation') == 'read_run_parameters':
+            require(params['settings'].get('confirm_idle', True) is True, 'Cannot query while busy')
         if params['settings'].get('operation') == 'read_sp_impedances':
             settings = params['settings']
-            require(params.get('kind') == 'build' and set(settings) == {'operation', 'task_name', 'ports', 'confirm_idle'}
-                    and settings.get('confirm_idle') is True, 'Explicit owned idle SP query required')
+            require(params.get('kind') == 'build' and request_fields(settings) == {'operation', 'task_name', 'ports'},
+                    'Explicit owned SP query required')
             name, ports = settings.get('task_name'), settings.get('ports')
             require(isinstance(name, str) and bool(name.strip()) and len(name) <= 512
                     and not any(c in name for c in '\r\n\x00'), 'Invalid SP task')
@@ -258,7 +261,7 @@ def validate(operation, params):
         if is_request(operation, params):
             require(params.get('kind') == 'build', 'Task disable requires explicit build kind')
             try:
-                normalize(params['settings'])
+                normalize(params['settings'], session=True)
             except (ValueError, TypeError) as exc:
                 raise ServiceError('invalid_session_argument', str(exc)) from exc
     depends = params.get('depends_on', [])

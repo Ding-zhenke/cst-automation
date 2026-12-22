@@ -151,7 +151,7 @@ def review_case(tmp_path):
     identity={'pid':424242}; runtime.update(status='needs_reconcile',environment=identity,
         last_error={'code':'session_geometry_unverified'},uncertain_jobs=[])
     calls=[]
-    model=SimpleNamespace(GetNumberOfParameters=lambda:1,GetParameterName=lambda i:'x',
+    model=SimpleNamespace(is_solver_running=lambda timeout:False, GetNumberOfParameters=lambda:1,GetParameterName=lambda i:'x',
         RestoreParameterExpression=lambda name:'1',Solid=SimpleNamespace(GetNumberOfShapes=lambda:0))
     handle=SimpleNamespace(filename=lambda:record['path'],model3d=model)
     app=SimpleNamespace(cst_file=handle,get_parameter=lambda name:1,
@@ -160,7 +160,7 @@ def review_case(tmp_path):
     runtime.environment=lambda:pytest.fail('must not recover or open missing tabs')
     runtime.save=lambda *a:pytest.fail('must not save')
     runtime.app=app; runtime.handles['main']=handle
-    params={'project_id':'main','native_readback':True,'read_only_review':True,'confirm_idle':True,
+    params={'project_id':'main','native_readback':True,'read_only_review':True,
             'expected_digest':file_digest(record['path'])}
     return runtime,app,record,params,identity
 
@@ -173,6 +173,7 @@ def test_fenced_explicit_native_review_keeps_fence_and_does_not_consume_messages
     result=runtime.execute({'operation':'inspect','job_id':'review','params':params})
     assert result['native_readback']['parameters']['x']['value']==1
     assert result['geometry_verified'] is False
+    assert result['idle_asserted_by_caller'] is False
     assert result['message_read_status']=='not_read_preserve_queue'
     assert runtime.state()==before
 

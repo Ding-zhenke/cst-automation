@@ -24,7 +24,7 @@
 
 ```json
 {"project_id":"PROJECT_ID", "native_readback":true, "native_solver_status":true,
- "read_only_review":true, "confirm_idle":true, "expected_digest":"SAVED_SHA256"}
+ "read_only_review":true, "expected_digest":"SAVED_SHA256"}
 ```
 
 该调用须先确认实际所属工程空闲、保存摘要一致且 worker 已广告
@@ -34,7 +34,7 @@ raw、value、error。空返回、无效类型、异常、方法缺失分别保�
 五类设置与网格类型逐项列出。整体 `readback_verified=false`、
 `whole_sequence_idle=unknown`，不将部分查询成功提升成完整设置验收。
 
-运行中的工程如果尚未证明空闲，不能声称满足 `confirm_idle`；保留现场并由
+状态查询无需预先确认空闲。若仍在运行，保留现场并由
 所属会话按受控交接流程在安全空闲后加载/验收。插件只是说明，不安装运行库或
 热更新既有 worker。原生 acceptance 应检查每个 getter 的实际返回、工程身份及
 异常行为，并单独保留结论；不得为验收触发新求解。

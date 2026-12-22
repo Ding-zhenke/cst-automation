@@ -20,7 +20,7 @@ def main(argv=None):
     sub.add_parser('status')
     sub.add_parser('resume')
     upgrade = sub.add_parser('begin-worker-upgrade')
-    upgrade.add_argument('--confirm-idle', action='store_true')
+    upgrade.add_argument('--confirm-idle', action='store_true', default=None, help=argparse.SUPPRESS)
     upgrade.add_argument('--require-capability', action='append', default=None)
     sub.add_parser('finish-worker-upgrade')
     native_handoff = sub.add_parser('begin-native-worker-handoff')

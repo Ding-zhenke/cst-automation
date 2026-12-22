@@ -51,7 +51,6 @@ failed 为 succeeded，不伪造 geometry_verified，也不拿该失败 job 满�
   "project_id": "existing-project",
   "native_readback": true,
   "read_only_review": true,
-  "confirm_idle": true,
   "expected_digest": "实际登记和磁盘一致的64位小写SHA256",
   "parameter_names": ["parameter_to_review"],
   "solid_names": []

@@ -4,14 +4,15 @@ CAPABILITY = 'disable-native-tasks-v2'
 OPERATION = 'disable_tasks'
 
 
-def normalize(settings):
+def normalize(settings, *, session=False):
     def require(ok, message):
         if not ok:
             raise ValueError(message)
-    require(isinstance(settings, dict) and set(settings) == {
-        'operation', 'tasks', 'confirm_idle', 'review_note'}, 'Exact disable_tasks fields required')
+    fields = {'operation', 'tasks', 'review_note'}
+    require(isinstance(settings, dict) and set(settings) - {'confirm_idle'} == fields,
+            'Exact disable_tasks fields required')
     require(settings['operation'] == OPERATION, 'Expected disable_tasks operation')
-    require(settings['confirm_idle'] is True, 'Owning caller must confirm EM/DS/postprocessing idle')
+    require(settings.get('confirm_idle', session) is True, 'Task disable requires idle preflight')
     note = settings['review_note']
     require(isinstance(note, str) and 0 < len(note.strip()) <= 1000, 'Bounded nonempty review_note required')
     tasks = settings['tasks']

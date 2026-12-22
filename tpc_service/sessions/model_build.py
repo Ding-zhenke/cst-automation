@@ -3,6 +3,7 @@ from contextlib import contextmanager, nullcontext
 import re
 
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .diagnostics import exception_repr, mark_stage
 from .native import file_digest
 from .project_lifecycle import path_key
@@ -101,14 +102,14 @@ def fit_open_tab(runtime, project_id):
 
 
 def validate(params):
-    fields = {'project_id', 'failed_job_id', 'expected_digest', 'confirm_idle',
+    fields = {'project_id', 'failed_job_id', 'expected_digest',
               'confirm_discard', 'review_note'}
-    if (set(params) != fields or params['confirm_idle'] is not True
+    if (request_fields(params) != fields
             or params['confirm_discard'] is not True or not isinstance(params['review_note'], str)
             or not 0 < len(params['review_note'].strip()) <= 1000
             or not isinstance(params['expected_digest'], str)
             or not re.fullmatch('[0-9a-f]{64}', params['expected_digest'])):
-        raise ServiceError('invalid_session_argument', 'Exact draft, digest, idle and discard review required')
+        raise ServiceError('invalid_session_argument', 'Exact draft, digest and discard review required')
     identifier(params['project_id'])
     identifier(params['failed_job_id'])
 

@@ -91,7 +91,7 @@ class SessionManager:
             return bind(folder, self._state(folder, credential), identifier(project_id), spec, expected_revision)
 
     def retire_closed_working_project(self, session_id, credential, project_id, *,
-                                      working_path, expected_digest, close_job_id, confirm_idle,
+                                      working_path, expected_digest, close_job_id, confirm_idle=None,
                                       confirm_tab_closed, confirm_process_project, review_note):
         """Retire an external working-project registration without opening CST or deleting files."""
         from .external_retirement import retire
@@ -440,7 +440,7 @@ class SessionManager:
         self._launch(folder, recover=True)
         return self.status(session_id, credential)
 
-    def begin_worker_upgrade(self, session_id, credential, *, confirm_idle=False, required_capabilities=None):
+    def begin_worker_upgrade(self, session_id, credential, *, confirm_idle=None, required_capabilities=None):
         folder = self._folder(session_id)
         with lock(self.root / 'registry.lock'), lock(folder / 'state.lock'):
             state = self._state(folder, credential)
@@ -448,8 +448,8 @@ class SessionManager:
                 if required_capabilities is not None and required_capabilities != state['worker_upgrade']['required_capabilities']:
                     raise ServiceError('session_maintenance', 'Existing upgrade has different required capabilities')
                 return dict(state['worker_upgrade'])
-            if confirm_idle is not True:
-                raise ServiceError('session_review_required', 'Confirm the owned session and DE are idle')
+            if confirm_idle is not None and confirm_idle is not True:
+                raise ServiceError('session_busy', 'Session reported busy')
             required = [] if required_capabilities is None else required_capabilities
             if (not isinstance(required, list) or any(not isinstance(c, str) or not c for c in required)
                     or len(set(required)) != len(required)):
@@ -562,11 +562,15 @@ class SessionManager:
     def close(self, session_id, credential, request_id):
         return self.submit(session_id, credential, request_id, 'close')
 
-    def reconcile(self, session_id, credential, review_note, project_digests, *, confirm_idle=False,
+    def reconcile(self, session_id, credential, review_note, project_digests, *, confirm_idle=None,
                   environment_identity=None, confirm_no_environment=False, abandon_projects=None, resolve_job_ids=None):
         """Explicit human-reviewed baseline, never an automatic retry or success certification."""
         from .native import file_digest
+        from .idle import request_observation, checked_observation
         folder = self._folder(session_id)
+        if confirm_idle is not None and confirm_idle is not True:
+            raise ServiceError('session_busy', 'Session reported busy')
+        observation = request_observation(self, folder, credential)
         with lock(self.root / 'registry.lock'), lock(folder / 'state.lock'):
             state = self._state(folder, credential)
             if state.get('worker_upgrade', {}).get('mode') == 'preserve_native_de_v1':
@@ -574,8 +578,8 @@ class SessionManager:
             if state['status'] not in ('needs_reconcile', 'close_failed'):
                 raise ServiceError('session_reconcile_not_needed', 'Only uncertain/failed-close sessions can be reconciled')
             jobs = [read(p) for p in (folder / 'jobs').glob('*.json')]
-            if any(j['status'] == 'running' for j in jobs):
-                raise ServiceError('session_busy', 'Original operation is still running; do not reconcile it')
+            if any(j['status'] in ('running', 'queued') for j in jobs):
+                raise ServiceError('session_busy', 'Wait for running and queued operations before reconciling')
             selected = [] if resolve_job_ids is None else resolve_job_ids
             if (not isinstance(selected, list) or any(not isinstance(i, str) for i in selected)
                     or len(set(selected)) != len(selected)):
@@ -592,6 +596,7 @@ class SessionManager:
                 raise ServiceError('session_review_required', 'Select the failed job corresponding to the session last error')
             if not isinstance(review_note, str) or not review_note.strip():
                 raise ServiceError('session_review_required', 'Explicit human review note required')
+            idle_check = checked_observation(state, observation)
             for pid in abandon_projects or []:
                 record = state['projects'].get(pid)
                 if not record or record.get('saved') or Path(record['path']).exists():
@@ -602,8 +607,6 @@ class SessionManager:
             for pid, record in state['projects'].items():
                 if not Path(record['path']).is_file() or file_digest(record['path']) != project_digests[pid]:
                     raise ServiceError('session_digest_mismatch', 'Reviewed digest does not match saved project')
-            if confirm_idle is not True:
-                raise ServiceError('session_review_required', 'Human must explicitly confirm CST is idle')
             if state['launch_intent']:
                 if environment_identity and alive(environment_identity):
                     assert_environment_unclaimed(self.root, session_id, environment_identity)
@@ -614,8 +617,9 @@ class SessionManager:
                     raise ServiceError('session_review_required', 'Resolve unknown DE creation before further writes')
                 state['launch_intent'] = False
             audit = {'review_note': review_note, 'project_digests': project_digests,
-                     'abandoned_projects': abandon_projects or [],
+                     'abandoned_projects': abandon_projects or [], 'idle_check': idle_check,
                      'resolved_job_ids': selected,
+                     'idle_asserted_by_caller': confirm_idle is True, 'idle_verified': False,
                      'human_reviewed': True, 'readback_verified': False, 'solver_verified': False,
                      'at': time.time()}
             for job in jobs:

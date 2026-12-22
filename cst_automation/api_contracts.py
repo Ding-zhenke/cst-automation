@@ -6,7 +6,17 @@ validation. Metadata describes requirements, not proof that they were met.
 
 from tpc_service.sessions.workflow import STUDY_CAPABILITY
 
+SCRIPTS = (
+    {'path': 'skills/cst-parameter-study/scripts/check_cases.py',
+     'usage': 'check_cases.py manifest.json'},
+    {'path': 'skills/cst-sessions/scripts/check_workflow.py',
+     'usage': 'check_workflow.py manifest.json (--stage STAGE | --basis REQUIREMENT)'},
+)
+
 SCENARIOS = (
+    {'id': 'parameter-sweep', 'title': 'Configure parameter sweep axes without starting a solve',
+     'aliases': ('扫参', '参数扫描', '参数研究', 'sweep configuration'),
+     'entrypoints': ('cst_solver.setup.configure_sweep', 'cst_solver.setup.configure_discrete_sweep')},
     {'id': 'persistent-build', 'title': 'Submit and resume a persistent MWS build',
      'aliases': ('后台建模', '断点续建', '长任务', 'cst build'),
      'entrypoints': tuple('tpc_service.sessions.tasks.' + name for name in
@@ -67,6 +77,25 @@ SCENARIOS = (
 )
 
 CONTRACTS = {
+    **{'cst_solver.setup.' + name: {
+        'units': {'parameters': 'Existing project parameter units.'},
+        'minimal_example': f"app.{name}('width_scan', parameters)",
+        'preconditions': ['Use reviewed native parameters. Independent axes form a Cartesian product.'],
+        'output': 'Sweep settings in History. Does not start a solve.',
+        'evidence_level': 'Configuration only. Verify saved sequences and results separately.',
+        'action_class': 'native_configuration', 'worker_requirement': {'required': 'owned-session route'},
+        'common_errors': ['Invalid axis definition or sequence name.'],
+    } for name in ('configure_sweep', 'configure_discrete_sweep')},
+    'cst_solver.run_status.inspect_owned_run': {
+        'action_class': 'native_read_only',
+        'preconditions': ['Use the already owned handle on its SDK thread and the original job reader.'],
+        'evidence_level': 'An observation cannot certify whole-sequence idle or numerical progress.',
+    },
+    'cst_solver.mesh_input.read_saved_options': {
+        'action_class': 'offline_read_only', 'worker_requirement': {'required': False},
+        'preconditions': ['Supply a saved mesher options file.'],
+        'evidence_level': 'Saved input only. No live getter, job binding or convergence evidence.',
+    },
     **{'tpc_service.sessions.tasks.' + name: {
         'units': {'geometry': 'project units', 'frequency': 'project units'},
         'minimal_example': f"result = {name}(manager, sid, key, 'board'{arguments})",

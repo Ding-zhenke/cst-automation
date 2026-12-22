@@ -70,7 +70,7 @@ visual evidence separately. The final run validates every actual frequency point
 and all four curves; no empty-row termination or assumed coverage is used.
 
 `prepare_native_static_sp` takes exactly `project_id`, `em_job_id`,
-`expected_saved_digest`, `snapshot_digest`, `confirm_idle=true`,
+`expected_saved_digest`, `snapshot_digest`,
 `spec`:
 
 ```json
@@ -110,12 +110,11 @@ GUI evidence is not native sample readback.
 `review_native_static_sp` uses the same fields plus `sample_observation={path,sha256}`
 and the preparation result's new `saved_digest` and `snapshot_digest`; it is read-only and creates a fresh
 impedance receipt. `run_native_static_sp` accepts only `project_id`,
-`review_job_id`, `expected_saved_digest`, `confirm_idle=true`, `confirm_run=true`.
+`review_job_id`, `expected_saved_digest`, `confirm_run=true`.
 It revalidates review, project, EM generation, source, task, impedance and GUI
 observation, then executes one selected SP leaf and archives S11/S12/S21/S22.
 `read_native_static_sp` accepts `project_id`, `run_job_id`, the post-run
-`expected_saved_digest`, explicit positive `positive_run_id`, and
-`confirm_idle=true`; it compares the positive-ID data with the archived current
+`expected_saved_digest`, explicit positive `positive_run_id`; it compares the positive-ID data with the archived current
 curves. If no unique positive ID exists, retain the archived current curves and
 inspect actual IDs; do not rerun to create an ID. `operation_wall_seconds` includes
 the service operation and is not solver-only timing. `em_reuse_verified` and
@@ -143,8 +142,7 @@ EM, after the engineering contract and current parameter checks pass.
 ports, nets and tasks; `circuit/build/configure` uses the existing circuit schema
 to build supported topology and `configure_nonlinear_model` configures supported
 diode models. The existing project-bound `circuit/build/read_sp_impedances`
-uses `sp-impedance-read-v1` and takes `task_name`, the actual port-name list and
-`confirm_idle=true`; it is not an SP solve. These operations do not by themselves
+uses `sp-impedance-read-v1` and takes `task_name` and the actual port-name list. It does not start an SP solve. These operations do not by themselves
 certify the current EM source, zero-bias diode circuit, sample count or SP result.
 The `CircuitResult` Python API reads actual schematic tree paths and explicit run
 IDs; archive all four complex curves, units, parameters and source identity.
@@ -184,7 +182,7 @@ live worker on the strength of an advertised capability string.
 
 For maintenance comparison only, that uncommitted prototype's review input is
 `project_id`, `em_job_id`, `expected_saved_digest`, `snapshot_digest`,
-`confirm_idle=true`, and `spec` containing `host_block`, `host_pins`,
+and `spec` containing `host_block`, `host_pins`,
 `expected_nets`, and `task={task_name, frequency_unit, fmin, fmax, samples,
 port_impedances}`. Its proposed run input adds a successful `review_job_id`,
 the same saved digest and `confirm_run=true`; its proposed read input uses
@@ -233,7 +231,7 @@ DE/worker identities, dialogs and actual task idle state. Compute `snapshot_dige
 with `cst_automation.workflow.digest(snapshot)`, not the hash of a JSON file.
 `begin_failed_static_worker_handoff` takes `failed_job_id`, `project_id`,
 `snapshot_digest`, `environment_identity`, `worker_identity`, all registered
-`project_digests`, `review_note`, `confirm_idle=true`, and
+`project_digests`, `review_note`, and
 `accept_unverified_native_handoff=true`. Set `worker_ownership` to `borrowed`
 with `confirm_borrowed_worker=true`, or to `owned` with
 `confirm_owned_worker=true` and `accept_owned_worker_exit_risk=true`.
@@ -243,11 +241,11 @@ The pre-handoff disk digest is not a claim that the dirty circuit was saved.
 
 With the compatible worker advertising `static-sp-fenced-recovery-v1`, submit
 `capture_failed_static` with exactly `project_id`, `failed_job_id`,
-`expected_disk_digest`, `snapshot_digest` and `confirm_idle=true`. Its new
+`expected_disk_digest`, `snapshot_digest`. Its new
 receipt saves and identifies the reviewed partial state but leaves the fence.
 For task inspection submit `inspect_failed_static_task` with exactly
 `project_id`, `failed_job_id`, `capture_job_id`, `expected_saved_digest`,
-`snapshot_digest`, `expected_task={}` and `confirm_idle=true`. Use its returned
+`snapshot_digest`, `expected_task={}`. Use its returned
 `expected_task` with the same remaining fields in `complete_failed_static_task`.
 That operation uses the failed job's original task intent, does not recreate the
 task, ports or connections, retains all failure receipts and remains fenced.
@@ -260,7 +258,7 @@ After successful completion, an owning session with worker capability
 `static-sp-self-em-exclusion-v1` may submit `exclude_unconnected_self_em` using
 exactly `project_id`, `failed_job_id`, `completion_job_id`,
 `expected_saved_digest`, `snapshot_digest` (computed from the completion result's
-complete `after` snapshot), `block_name`, `confirm_idle=true`, and
+complete `after` snapshot), `block_name`, and
 `confirm_static_only_copy=true`. If the worker lacks this capability, the owner
 must use another reviewed preserved-DE handoff while retaining the fence; the
 failed-static handoff accepts `require_self_em_exclusion=true` for this purpose.
@@ -271,8 +269,7 @@ do not replay; retain the partial receipt and re-review the actual scene.
 
 After successful exclusion, submit `read_fenced_static_impedances` with exactly
 `project_id`, `failed_job_id`, `exclude_job_id`, `expected_saved_digest`,
-`snapshot_digest` of the exclusion result's complete `after` snapshot, and
-`confirm_idle=true`. The project-bound ByRef receipt must contain matching native
+`snapshot_digest` of the exclusion result's complete `after` snapshot. The project-bound ByRef receipt must contain matching native
 constant impedances. Its bridge and schematic identity flags retain their original
 unverified meaning until independent native acceptance. Both operations retain the
 original failure fence and do not solve.
@@ -281,7 +278,7 @@ After a successful exclusion and native impedance observation, an owning session
 whose worker advertises `static-sp-guarded-run-v1` can submit
 `run_fenced_static_sp` with exactly `project_id`, `failed_job_id`,
 `exclude_job_id`, `impedance_job_id`, `expected_saved_digest`, `snapshot_digest`
-of the excluded circuit, `confirm_idle=true`, and `confirm_run=true`. A further
+of the excluded circuit, and `confirm_run=true`. A further
 reviewed preserved-DE handoff may request `require_guarded_static_run=true` if
 the current worker is older; it keeps the original fence. The run checks the
 actual enabled SP leaf, supported pure-circuit blocks, full source/control and
@@ -295,8 +292,7 @@ If no unique matching positive ID exists, retain the run and inspect actual IDs;
 do not rerun merely to manufacture one.
 
 `read_fenced_static_sp` takes exactly `project_id`, `failed_job_id`, `run_job_id`,
-`expected_saved_digest` from the run, an explicitly selected `positive_run_id`,
-and `confirm_idle=true`. It reads that actual ID and all four complex curves;
+`expected_saved_digest` from the run, an explicitly selected `positive_run_id`. It reads that actual ID and all four complex curves;
 their values, units and stored parameters must match the archived current run.
 This content match does not establish that a historical positive ID is immutable
 or uniquely attributable to the latest execution. The request does not solve.
@@ -306,7 +302,7 @@ only until the owning project records actual native evidence.
 After a successful matching positive-ID read, the owning session can call
 `accept_completed_static_recovery` with `failed_job_id`, `run_job_id`,
 `read_job_id`, the complete current `project_digests`, the exact
-`environment_identity`, `review_note`, and `confirm_idle=true`. The finalizer
+`environment_identity`, `review_note`. The finalizer
 rechecks the original failure, saved run and read receipts, raw artifact hashes,
 all registered saved files and the native current circuit before setting the
 session ready. The original failed job remains failed. Clearing this operational
@@ -322,7 +318,6 @@ Using the existing owned session submission interface, operation
 {
   "project_id": "owned-copy",
   "expected_digest": "<saved-project-sha256>",
-  "confirm_idle": true,
   "spec": {
     "snapshot_sha256": "<digest-of-complete-native-circuit-inspect>",
     "network_block": "embedded-network-name",
@@ -396,7 +391,7 @@ The owned worker can request the following using the existing
 `SessionManager.submit` or the owning session CLI, operation `circuit`:
 
 ```json
-{"project_id":"owned-project","kind":"build","settings":{"operation":"read_sp_impedances","task_name":"SP task","ports":["P1","P2"],"confirm_idle":true}}
+{"project_id":"owned-project","kind":"build","settings":{"operation":"read_sp_impedances","task_name":"SP task","ports":["P1","P2"]}}
 ```
 
 Use actual task and all relevant port names, not these illustrative names. The

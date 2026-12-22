@@ -1,4 +1,4 @@
-"""Offline API discovery, build plans, circuit handoffs and CSV analysis."""
+"""Offline starter projects, API discovery, build plans, circuit handoffs and CSV analysis."""
 import argparse
 import json
 from pathlib import Path
@@ -18,6 +18,16 @@ def main(argv=None):
     api = commands.add_parser('api', help='Find installed APIs or scenario contracts without SDK access')
     api.add_argument('query')
     api.add_argument('--limit', type=int, default=10)
+    api.add_argument('--brief', action='store_true', help='Compact signatures and script references')
+    from .scaffold import CATALOG
+    init = commands.add_parser('init', help='Create an editable offline starter in a new directory')
+    init.add_argument('kind', choices=CATALOG)
+    init.add_argument('directory', nargs='?', type=Path, help='New directory (default: KIND)')
+    init.add_argument('--template', help='See scaffold describe KIND for supported names')
+    scaffold = commands.add_parser('scaffold', help='Browse available offline starters')
+    actions = scaffold.add_subparsers(dest='action', required=True)
+    actions.add_parser('list', help='List starter kinds and templates')
+    actions.add_parser('describe', help='Show inputs, commands and outputs').add_argument('kind', choices=CATALOG)
     build = commands.add_parser('prepare-build', help='Check a model plan and bind its preview offline')
     build.add_argument('--stages', required=True, type=Path, help='UTF-8 JSON array of ordered build stages')
     build.add_argument('--preview', required=True, type=Path, help='Preview file for this design')
@@ -38,7 +48,13 @@ def main(argv=None):
         args = parser.parse_args(argv)
         if args.command == 'api':
             from .discovery import describe_api
-            result = describe_api(args.query, limit=args.limit)
+            result = describe_api(args.query, limit=args.limit, brief=args.brief)
+        elif args.command == 'init':
+            from .scaffold import initialize
+            result = initialize(args.kind, args.directory, args.template)
+        elif args.command == 'scaffold':
+            from .scaffold import describe
+            result = describe(args.kind if args.action == 'describe' else None)
         elif args.command == 'prepare-build':
             from .model_plan import prepare_build
             stages = json.loads(args.stages.read_text(encoding='utf-8-sig'))

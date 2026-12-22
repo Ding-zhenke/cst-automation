@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .native import file_digest
 from .store import identifier, read
 from .static_fenced_recovery import impedance_preflight
@@ -29,10 +30,10 @@ def verified_impedance_artifact(folder,project_path,task_name,report):
 
 def validate(params):
     keys={'project_id','failed_job_id','exclude_job_id','impedance_job_id','expected_saved_digest',
-          'snapshot_digest','confirm_idle','confirm_run'}
-    if (not isinstance(params,dict) or set(params)!=keys or params['confirm_idle'] is not True
+          'snapshot_digest','confirm_run'}
+    if (not isinstance(params,dict) or request_fields(params)!=keys
             or params['confirm_run'] is not True):
-        raise ValueError('Exact static run identity and explicit run/idle review required')
+        raise ValueError('Exact static run identity and explicit run review required')
     for key in ('project_id','failed_job_id','exclude_job_id','impedance_job_id'): identifier(params[key])
     for key in ('expected_saved_digest','snapshot_digest'):
         value=params[key]
@@ -46,7 +47,7 @@ def preflight(folder,state,params,job=None):
     def require(value,message):
         if not value: raise ServiceError('session_static_run_refused',message)
     validate(params)
-    base={k:params[k] for k in ('project_id','failed_job_id','exclude_job_id','expected_saved_digest','snapshot_digest','confirm_idle')}
+    base={k:params[k] for k in ('project_id','failed_job_id','exclude_job_id','expected_saved_digest','snapshot_digest')}
     evidence=impedance_preflight(folder,state,base,job=job)
     require(CAPABILITY in state.get('worker_capabilities',[]),'Compatible guarded-run worker required')
     original=evidence['original'];excluded=evidence['excluded'];spec=original.get('params',{}).get('spec') or {}
@@ -80,10 +81,10 @@ def preflight(folder,state,params,job=None):
 
 
 def validate_read(params):
-    if (not isinstance(params,dict) or set(params)!={'project_id','failed_job_id','run_job_id',
-            'expected_saved_digest','positive_run_id','confirm_idle'} or params['confirm_idle'] is not True
+    if (not isinstance(params,dict) or request_fields(params)!={'project_id','failed_job_id','run_job_id',
+            'expected_saved_digest','positive_run_id'}
             or type(params['positive_run_id']) is not int or params['positive_run_id']<=0):
-        raise ValueError('Exact saved run, positive native ID and idle review required')
+        raise ValueError('Exact saved run, positive native ID required')
     for key in ('project_id','failed_job_id','run_job_id'): identifier(params[key])
     value=params['expected_saved_digest']
     if not isinstance(value,str) or len(value)!=64 or any(c not in '0123456789abcdef' for c in value):

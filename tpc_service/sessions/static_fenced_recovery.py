@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .job_index import JobIndex
 from .native import file_digest
 from .store import alive, digest, identifier, read
@@ -16,9 +17,9 @@ READ_IMPEDANCES = 'read_fenced_static_impedances'
 
 
 def validate(params):
-    if (not isinstance(params, dict) or set(params) != {'project_id','failed_job_id','expected_disk_digest',
-            'snapshot_digest','confirm_idle'} or params['confirm_idle'] is not True):
-        raise ValueError('Exact recovery identity and explicit idle review required')
+    if (not isinstance(params, dict) or request_fields(params) != {'project_id','failed_job_id','expected_disk_digest',
+            'snapshot_digest'}):
+        raise ValueError('Exact recovery identity required')
     identifier(params['project_id']); identifier(params['failed_job_id'])
     for key in ('expected_disk_digest','snapshot_digest'):
         value = params[key]
@@ -107,13 +108,13 @@ def capture(runtime, job):
                            audit_path=str(audit),original_failed_job_id=params['failed_job_id']) from exc
     return {'saved':True,'saved_digest':saved['saved_digest'],'snapshot_digest':params['snapshot_digest'],
             'original_failed_job_id':params['failed_job_id'],'before_audit':str(audit),
-            'idle_asserted_by_caller':True,'schematic_idle_verified':False,'solver_verified':False}
+            'idle_asserted_by_caller':params.get('confirm_idle') is True,'schematic_idle_verified':False,'solver_verified':False}
 
 
 def validate_completion(params):
-    if (not isinstance(params,dict) or set(params)!={'project_id','failed_job_id','capture_job_id',
-            'expected_saved_digest','snapshot_digest','expected_task','confirm_idle'}
-            or params['confirm_idle'] is not True or not isinstance(params['expected_task'],dict)):
+    if (not isinstance(params,dict) or request_fields(params)!={'project_id','failed_job_id','capture_job_id',
+            'expected_saved_digest','snapshot_digest','expected_task'}
+            or not isinstance(params['expected_task'],dict)):
         raise ValueError('Exact captured project and reviewed task required')
     for key in ('project_id','failed_job_id','capture_job_id'): identifier(params[key])
     for key in ('expected_saved_digest','snapshot_digest'):
@@ -268,12 +269,12 @@ def inspect_task(runtime,job):
 
 
 def validate_exclusion(params):
-    if (not isinstance(params,dict) or set(params)!={'project_id','failed_job_id','completion_job_id',
-            'expected_saved_digest','snapshot_digest','block_name','confirm_idle','confirm_static_only_copy'}
-            or params['confirm_idle'] is not True or params['confirm_static_only_copy'] is not True
+    if (not isinstance(params,dict) or request_fields(params)!={'project_id','failed_job_id','completion_job_id',
+            'expected_saved_digest','snapshot_digest','block_name','confirm_static_only_copy'}
+            or params['confirm_static_only_copy'] is not True
             or not isinstance(params['block_name'],str) or not params['block_name'].strip()
             or len(params['block_name'])>512 or any(c in params['block_name'] for c in '\r\n\x00')):
-        raise ValueError('Exact completed static circuit, block and idle review required')
+        raise ValueError('Exact completed static circuit, block required')
     for key in ('project_id','failed_job_id','completion_job_id'): identifier(params[key])
     for key in ('expected_saved_digest','snapshot_digest'):
         value=params[key]
@@ -405,9 +406,9 @@ def exclude_self_em(runtime,job):
 
 
 def validate_impedance_read(params):
-    if (not isinstance(params,dict) or set(params)!={'project_id','failed_job_id','exclude_job_id',
-            'expected_saved_digest','snapshot_digest','confirm_idle'} or params['confirm_idle'] is not True):
-        raise ValueError('Exact excluded circuit, original failure and idle review required')
+    if (not isinstance(params,dict) or request_fields(params)!={'project_id','failed_job_id','exclude_job_id',
+            'expected_saved_digest','snapshot_digest'}):
+        raise ValueError('Exact excluded circuit, original failure required')
     for key in ('project_id','failed_job_id','exclude_job_id'): identifier(params[key])
     for key in ('expected_saved_digest','snapshot_digest'):
         value=params[key]

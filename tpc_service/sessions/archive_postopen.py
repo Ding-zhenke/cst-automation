@@ -42,11 +42,11 @@ def _original_messages(error):
 
 
 def review(manager, session_id, credential, *, expected_token, expected_history_sha256,
-           reviewed_messages, review_note, confirm_reopened=False, confirm_idle=False):
+           reviewed_messages, review_note, confirm_reopened=False, confirm_idle=None):
     messages = validate_infos(reviewed_messages)
-    recovery.require(confirm_reopened is True and confirm_idle is True and isinstance(review_note, str)
+    recovery.require(confirm_reopened is True and (confirm_idle is None or confirm_idle is True) and isinstance(review_note, str)
         and 0 < len(review_note.strip()) <= 8192 and isinstance(expected_history_sha256, str)
-        and re.fullmatch('[0-9a-f]{64}', expected_history_sha256), 'Explicit reopened/idle review and exact history digest required')
+        and re.fullmatch('[0-9a-f]{64}', expected_history_sha256), 'Explicit reopened project review and exact history digest required')
     folder = manager._folder(session_id)
     with lock(folder / 'handoff.lock'):
         def check(state):
@@ -96,7 +96,7 @@ def review(manager, session_id, credential, *, expected_token, expected_history_
                       quarantine=str(quarantine), quarantine_manifest=preserved, quarantine_digest=digest(preserved),
                       quarantine_excluded_companion=excluded_lock,
                       geometry_verified=False, solver_verified=False, external_dependencies_verified=False,
-                      schematic_idle_asserted_by_caller=True, restore_replayed=False)
+                      schematic_idle_asserted_by_caller=confirm_idle is True, restore_replayed=False)
         write(audit / 'report.json', report)
         result = dict(native=native, quarantine=str(quarantine), restored_digest=report['source_digest'],
                       geometry_verified=False, solver_verified=False, postopen_review=True)

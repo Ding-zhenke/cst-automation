@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "cst-automation"
-version = "0.4.1"
+version = "0.4.6"
 description = "Reusable CST Studio Suite Python APIs, owned task services, and skills"
 readme = "README.md"
 requires-python = ">=3.9"

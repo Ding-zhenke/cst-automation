@@ -11,7 +11,7 @@ from tpc_service.errors import ServiceError
 from .store import lock, process_identity, read, write
 from .diagnostics import mark_stage, exception_diagnostics, exception_repr
 from .manager import FENCED_OPERATIONS
-from . import model_build, model_exports
+from . import idle, model_build, model_exports
 from .job_index import JobIndex
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY, ROLLBACK_ERROR, returned_vba_error
 
@@ -151,6 +151,10 @@ def _finish_failed_job(job, error, state, *, monitor_failure=None, monitor_snaps
     if schematic_error_returned:
         evidence['schematic_call_state'] = 'returned_native_vba_error'
     job['completion_evidence'] = evidence
+    if (job.get('idle_preflight_rejected') is True
+            and error.get('code') in ('session_busy', 'session_idle_unknown') and not monitor_failure):
+        evidence.update(decision=prior, reason='idle_check_rejected_before_write')
+        return
     if (job.get('workflow_preflight_rejected') is True and error.get('code', '').startswith('workflow_')
             and not monitor_failure):
         evidence.update(decision=prior, reason='workflow_rejected_before_native_access')
@@ -279,6 +283,7 @@ def run(folder):
                     state['worker_capabilities'].append(capability)
             state['worker_capabilities'].append(EM_ONLY_CAPABILITY)
             state['worker_capabilities'].append(model_build.CAPABILITY)
+            state['worker_capabilities'].append(idle.CAPABILITY)
             from .environment_close import CAPABILITY as RELEASE_CAPABILITY
             state['worker_capabilities'].append(RELEASE_CAPABILITY)
             state['worker_capabilities'].append(PORT_IDENTITY_CAPABILITY)
@@ -387,6 +392,10 @@ def run(folder):
                     job['worker_runtime'] = _worker_runtime_info()
                     write(folder / 'jobs' / (job['job_id'] + '.json'), job)
             if job is None:
+                if (not upgrade and runtime.backend == 'cst'
+                        and state['status'] in ('needs_reconcile', 'close_failed')
+                        and (folder / 'idle-request.json').exists()):
+                    idle.respond(runtime, state)
                 if (upgrade and upgrade.get('mode') == 'preserve_native_de_v1'
                         and upgrade.get('phase') == 'release_requested'):
                     from .native_handoff import verify_release

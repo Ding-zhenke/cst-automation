@@ -57,7 +57,7 @@ def retire_closed_project(runtime, job):
                 raise ServiceError('session_digest_mismatch', 'Process file differs from the reviewed saved baseline')
             retired = dict(record, retirement_review={
                 'expected_digest': expected, 'review_note': params['review_note'],
-                'idle_asserted_by_caller': True, 'idle_verified': False,
+                'idle_asserted_by_caller': params.get('confirm_idle') is True, 'idle_verified': False,
                 'closed_evidence': 'registered_tab_closed', 'job_id': job['job_id'],
                 'retired_at': time.time(), 'files_deleted': False})
             state['projects'].pop(project_id)
@@ -67,4 +67,4 @@ def retire_closed_project(runtime, job):
         return dict(project_id=project_id, saved=True, saved_digest=expected, tab_closed=True,
                     already_closed=True, retired=True, already_retired=already_retired,
                     environment_closed=False, files_deleted=False,
-                    idle_asserted_by_caller=True, idle_verified=False, backend=runtime.backend)
+                    idle_asserted_by_caller=params.get('confirm_idle') is True, idle_verified=False, backend=runtime.backend)

@@ -2,6 +2,7 @@
 from pathlib import Path
 
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .job_index import JobIndex
 from .native import file_digest
 from .store import alive,identifier,read
@@ -12,9 +13,9 @@ REVIEW='review_native_static_sp'
 
 
 def validate(params):
-    keys={'project_id','em_job_id','expected_saved_digest','snapshot_digest','spec','confirm_idle','sample_observation'}
-    if not isinstance(params,dict) or set(params)!=keys or params['confirm_idle'] is not True:
-        raise ValueError('Exact project, current EM, reviewed circuit and idle confirmation required')
+    keys={'project_id','em_job_id','expected_saved_digest','snapshot_digest','spec','sample_observation'}
+    if not isinstance(params,dict) or request_fields(params)!=keys:
+        raise ValueError('Exact project, current EM, reviewed circuit required')
     for key in ('project_id','em_job_id'): identifier(params[key])
     for key in ('expected_saved_digest','snapshot_digest'):
         value=params[key]
@@ -54,8 +55,8 @@ def validate(params):
 
 
 def validate_prepare(params):
-    keys={'project_id','em_job_id','expected_saved_digest','snapshot_digest','spec','confirm_idle'}
-    if not isinstance(params,dict) or set(params)!=keys:
+    keys={'project_id','em_job_id','expected_saved_digest','snapshot_digest','spec'}
+    if not isinstance(params,dict) or request_fields(params)!=keys:
         raise ValueError('Exact native host preparation fields required')
     placeholder=dict(params,sample_observation={'path':str(Path.cwd().resolve()/'unused-observation.json'),'sha256':'0'*64})
     validate(placeholder)
@@ -272,9 +273,9 @@ def review(runtime,job):
 
 
 def validate_run(params):
-    keys={'project_id','review_job_id','expected_saved_digest','confirm_idle','confirm_run'}
-    if not isinstance(params,dict) or set(params)!=keys or params['confirm_idle'] is not True or params['confirm_run'] is not True:
-        raise ValueError('Exact static review and explicit idle/run confirmation required')
+    keys={'project_id','review_job_id','expected_saved_digest','confirm_run'}
+    if not isinstance(params,dict) or request_fields(params)!=keys or params['confirm_run'] is not True:
+        raise ValueError('Exact static review and explicit run confirmation required')
     for key in ('project_id','review_job_id'): identifier(params[key])
     value=params['expected_saved_digest']
     if not isinstance(value,str) or len(value)!=64 or any(c not in '0123456789abcdef' for c in value):
@@ -381,10 +382,10 @@ def execute(runtime, job):
 
 
 def validate_read(params):
-    keys={'project_id','run_job_id','expected_saved_digest','positive_run_id','confirm_idle'}
-    if (not isinstance(params,dict) or set(params)!=keys or params['confirm_idle'] is not True
+    keys={'project_id','run_job_id','expected_saved_digest','positive_run_id'}
+    if (not isinstance(params,dict) or request_fields(params)!=keys
             or type(params['positive_run_id']) is not int or params['positive_run_id']<=0):
-        raise ValueError('Explicit saved run, positive native result ID and idle review required')
+        raise ValueError('Explicit saved run, positive native result ID required')
     for key in ('project_id','run_job_id'): identifier(params[key])
     value=params['expected_saved_digest']
     if not isinstance(value,str) or len(value)!=64 or any(c not in '0123456789abcdef' for c in value):

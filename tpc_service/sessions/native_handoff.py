@@ -258,13 +258,13 @@ def verify_native(runtime, state):
 
 
 def begin(manager, session_id, credential, *, environment_identity, worker_identity,
-          project_digests, review_note, required_capabilities, confirm_idle=False,
+          project_digests, review_note, required_capabilities, confirm_idle=None,
           confirm_saved_tabs=False, confirm_borrowed_worker=False,
           accept_unverified_native_handoff=False, worker_ownership='borrowed',
           confirm_owned_worker=False, accept_owned_worker_exit_risk=False):
     from .manager import UPGRADE_CAPABILITY
-    require(all(x is True for x in (confirm_idle, confirm_saved_tabs,
-                                    accept_unverified_native_handoff)), 'Explicit reviewed native handoff confirmations required')
+    require((confirm_idle is None or confirm_idle is True) and confirm_saved_tabs is True
+            and accept_unverified_native_handoff is True, 'Explicit reviewed native handoff confirmations required')
     require(worker_ownership in ('borrowed','owned'), 'Explicit borrowed or owned worker classification required')
     if worker_ownership == 'borrowed':
         require(confirm_borrowed_worker is True and confirm_owned_worker is False
@@ -309,7 +309,7 @@ def begin(manager, session_id, credential, *, environment_identity, worker_ident
             requested_capabilities=required_capabilities,
             required_capabilities=sorted(set(required_capabilities+[CAPABILITY])),started_at=time.time(),
             native_acceptance='pending',saved_tabs_asserted_by_caller=True,
-            schematic_idle_asserted_by_caller=True,
+            schematic_idle_asserted_by_caller=confirm_idle is True,
             worker_ownership=worker_ownership,borrowed_worker_asserted_by_caller=confirm_borrowed_worker,
             owned_worker_asserted_by_caller=confirm_owned_worker,
             owned_worker_exit_risk_accepted=accept_owned_worker_exit_risk)
@@ -320,14 +320,14 @@ def begin(manager, session_id, credential, *, environment_identity, worker_ident
 
 def begin_failed_static(manager, session_id, credential, *, failed_job_id, project_id,
                         snapshot_digest, environment_identity, worker_identity, project_digests,
-                        review_note, confirm_idle=False, confirm_borrowed_worker=False,
+                        review_note, confirm_idle=None, confirm_borrowed_worker=False,
                         accept_unverified_native_handoff=False, worker_ownership='borrowed',
                         confirm_owned_worker=False, accept_owned_worker_exit_risk=False,
                         require_self_em_exclusion=False, require_guarded_static_run=False):
     """Freeze the exact failed static session without treating its dirty tab as saved."""
     from .manager import UPGRADE_CAPABILITY
-    require(confirm_idle is True and accept_unverified_native_handoff is True,
-            'Explicit idle and handoff review required')
+    require((confirm_idle is None or confirm_idle is True) and accept_unverified_native_handoff is True,
+            'Explicit handoff review required')
     require(worker_ownership in ('borrowed','owned'), 'Explicit worker ownership required')
     if worker_ownership == 'borrowed':
         require(confirm_borrowed_worker is True and confirm_owned_worker is False
@@ -388,7 +388,7 @@ def begin_failed_static(manager, session_id, credential, *, failed_job_id, proje
             environment=environment_identity, projects_digest=digest(state['projects']), project_digests=project_digests,
             file_versions=file_versions(state), review_note=review_note, stop_ack=False,
             requested_capabilities=needed, required_capabilities=sorted(needed+[CAPABILITY]), started_at=time.time(),
-            native_acceptance='pending', saved_tabs_asserted_by_caller=False, schematic_idle_asserted_by_caller=True,
+            native_acceptance='pending', saved_tabs_asserted_by_caller=False, schematic_idle_asserted_by_caller=confirm_idle is True,
             worker_ownership=worker_ownership, borrowed_worker_asserted_by_caller=confirm_borrowed_worker,
             owned_worker_asserted_by_caller=confirm_owned_worker,
             owned_worker_exit_risk_accepted=accept_owned_worker_exit_risk, return_to_fence=True,
@@ -401,11 +401,11 @@ def begin_failed_static(manager, session_id, credential, *, failed_job_id, proje
 
 def begin_dead_static_worker_recovery(manager, session_id, credential, *, failed_job_id, completion_job_id,
         project_id, snapshot_digest, environment_identity, worker_identity, project_digests, review_note,
-        confirm_idle=False, confirm_no_worker_processes=False, require_self_em_exclusion=False,
+        confirm_idle=None, confirm_no_worker_processes=False, require_self_em_exclusion=False,
         require_guarded_static_run=False):
     """Freeze a saved static failure after worker death, then review the same DE."""
-    require(confirm_idle is True and confirm_no_worker_processes is True,
-            'Explicit idle and absence of the old worker process tree required')
+    require((confirm_idle is None or confirm_idle is True) and confirm_no_worker_processes is True,
+            'Explicit absence of the old worker process tree required')
     require(isinstance(review_note,str) and 0<len(review_note.strip())<=8192, 'Review note required')
     require(type(require_self_em_exclusion) is bool and type(require_guarded_static_run) is bool,
             'Explicit capability choices required')
@@ -471,7 +471,7 @@ def begin_dead_static_worker_recovery(manager, session_id, credential, *, failed
                     file_versions=file_versions(state),review_note=review_note,stop_ack=False,dead_worker_recovery=True,
                     requested_capabilities=needed,required_capabilities=sorted(needed+[CAPABILITY]),started_at=time.time(),
                     native_acceptance='pending',return_to_fence=True,worker_ownership='borrowed',
-                    schematic_idle_asserted_by_caller=True,worker_process_tree_absence_asserted_by_caller=True,
+                    schematic_idle_asserted_by_caller=confirm_idle is True,worker_process_tree_absence_asserted_by_caller=True,
                     static_partial={'failed_job_id':failed_job_id,'completion_job_id':completion_job_id,
                         'project_id':project_id,'snapshot_digest':snapshot_digest,'failed_job_digest':digest(original),
                         'saved_disk_only':True})

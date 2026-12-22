@@ -106,6 +106,10 @@ def _target(folder, session, jobs, state, index, attempt):
 
 def _close(manager, sid, key, request, project_id, evidence, save, **params):
     payload = dict(project_id=project_id, **params)
+    if params.get('retire'):
+        prior = manager.request_status(sid, key, request)['job']
+        if prior and prior.get('params', {}).get('confirm_idle') is True:
+            payload['confirm_idle'] = True  # Match pre-upgrade request fingerprints.
     job = manager.submit(sid, key, request, 'close_project', payload)
     tag = 'retire' if params.get('retire') else 'close'
     evidence[tag + '_job_id'] = job['job_id']
@@ -209,7 +213,7 @@ def cleanup(manager, session_id, credential, state, save):
             if evidence['disposable'] and not evidence['discard_job_id']:
                 _close(manager, session_id, credential, f"cleanup:{state['task_id']}:{index}:retire", pid,
                        evidence, save, retire=True, expected_digest=record['saved_digest'],
-                       confirm_idle=True, review_note='Task clean requested for disposable session scratch')
+                       review_note='Task clean requested for disposable session scratch')
         # Close the final tab before file cleanup. An open handle or failed
         # removal of a previous draft must not leave an extra DE running.
         for attempt in attempts:

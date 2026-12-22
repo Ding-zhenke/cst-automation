@@ -18,8 +18,8 @@ def validate_options(params):
     require(type(params.get('native_solver_status', False)) is bool, 'native_solver_status must be boolean')
     require(type(params.get('read_only_review', False)) is bool, 'read_only_review must be boolean')
     if params.get('read_only_review'):
-        require(params.get('native_readback') is True and params.get('confirm_idle') is True,
-                'Read-only review requires native_readback and caller-confirmed idle')
+        require(params.get('native_readback') is True and params.get('confirm_idle', True) is True,
+                'Read-only review requires native_readback and rejects a reported busy state')
         value = params.get('expected_digest')
         require(isinstance(value, str) and len(value) == 64 and all(c in '0123456789abcdef' for c in value),
                 'Read-only review requires explicit saved expected_digest')
@@ -124,7 +124,7 @@ def inspect_native(app, params, *, receipt_root=None):
     if 'lumped_element_names' in params:
         from cst_solver.simulation.lumped_elements import read_lumped_elements_via_bridge
         def lumped():
-            if receipt_root is None or params.get('confirm_idle') is not True:
+            if receipt_root is None or params.get('confirm_idle', True) is not True:
                 raise ValueError('Owned idle receipt root required for lumped ByRef query')
             report=read_lumped_elements_via_bridge(app.cst_file,params['lumped_element_names'],
                 expected_project_path=app.cst_file.filename(),receipt_root=receipt_root,confirm_idle=True)

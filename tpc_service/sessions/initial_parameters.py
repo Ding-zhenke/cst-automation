@@ -4,6 +4,7 @@ from pathlib import Path
 
 from cst_solver.expressions import parse_expression,validate_expression,validate_parameter_name
 from tpc_service.errors import ServiceError
+from .idle import request_fields
 from .job_index import JobIndex
 from .native import file_digest
 from .store import alive,digest,identifier
@@ -40,9 +41,9 @@ def normalize(values):
 
 
 def validate(params):
-    required={'project_id','values','expected_saved_digest','preview_digest','confirm_idle'}
-    if not isinstance(params,dict) or set(params)!=required or params['confirm_idle'] is not True:
-        raise ValueError('Exact saved project, reviewed values and idle confirmation required')
+    required={'project_id','values','expected_saved_digest','preview_digest'}
+    if not isinstance(params,dict) or request_fields(params)!=required:
+        raise ValueError('Exact saved project, reviewed values required')
     identifier(params['project_id']);values=normalize(params['values'])
     for key in ('expected_saved_digest','preview_digest'):
         value=params[key]

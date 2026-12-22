@@ -6,6 +6,7 @@ import time
 
 from cst_automation.em_network import sha, text, finite
 from cst_automation.workflow import digest
+from .idle import request_fields
 from .store import alive, assert_environment_unclaimed, identifier, lock, read, write
 from .native import file_digest
 from .workflow import reject, marker, live_checks
@@ -18,12 +19,12 @@ def validate(p):
     fields = {'project_id', 'old_digest', 'new_digest', 'environment_identity',
         'expected_parameters', 'expected_blocks', 'expected_block_properties',
         'review_path', 'review_sha256', 'review_note', 'authorization_note',
-        'confirm_idle', 'confirm_saved_tab', 'accept_external_save'}
-    if not isinstance(p, dict) or set(p) != fields: raise ValueError('Exact baseline review fields required')
+        'confirm_saved_tab', 'accept_external_save'}
+    if not isinstance(p, dict) or request_fields(p) != fields: raise ValueError('Exact baseline review fields required')
     identifier(p['project_id'])
     for key in ('old_digest', 'new_digest', 'review_sha256'): sha(p[key])
     if p['old_digest'] == p['new_digest']: raise ValueError('External save must differ from registration')
-    for key in ('confirm_idle', 'confirm_saved_tab', 'accept_external_save'):
+    for key in ('confirm_saved_tab', 'accept_external_save'):
         if p[key] is not True: raise ValueError('Explicit review and acceptance confirmations required')
     for key in ('review_note', 'authorization_note'): text(p[key])
     env = p['environment_identity']
