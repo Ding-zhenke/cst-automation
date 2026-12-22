@@ -1,14 +1,57 @@
 from types import SimpleNamespace
 import pytest
 from cst_solver.simulation.solver import SolverMixin
+from cst_solver.simulation.monitors import MonitorMixin
 from cst_solver.mesh.mesh import MeshMixin
 from tpc_service.errors import ServiceError
 from tpc_service.sessions.model_api import dispatch, validate_calls
 
-class App(SolverMixin, MeshMixin):
+class App(SolverMixin, MeshMixin, MonitorMixin):
     def __init__(self):
         self.history=[]
         self.cst_file=SimpleNamespace(model3d=SimpleNamespace(add_to_history=lambda name, code: self.history.append((name,code))))
+
+POWER = 'Solver.AddStopCriterion "All Radiated Powers", "0.004", "1", "True"'
+
+
+@pytest.mark.parametrize('method', ['T_solver', 'configure_time_solver'])
+def test_td_full_band_defaults_check_existing_farfields(method):
+    app = App()
+    dispatch(app, [{'method': method}])
+    [(_, code)] = app.history
+    assert code.index('.Reset') < code.index('.SteadyStateLimit "-30"')
+    s_check = 'Solver.AddStopCriterion "All S-Parameters", "0.004", "1", "True"'
+    assert code.index('RemoveAllStopCriteria') < code.index(s_check) < code.index('For tdIndex')
+    assert 'For tdIndex = 0 To Monitor.GetNumberOfMonitors - 1' in code
+    assert 'If Monitor.GetMonitorTypeFromIndex(tdIndex) = "Farfield" Then' in code
+    assert f'If tdFarfields > 0 Then\n    {POWER}\nEnd If' in code
+    assert 'WithTargetFrequency' not in code and '.Start' not in code
+
+
+def test_first_farfield_updates_only_active_td_power_check():
+    app = App()
+    for kind in ('E', 'H', 'Farfield'):
+        app.create_field_monitor(kind, [4, 5])
+    assert len(app.history) == 6
+    assert all('Solver' not in code for _, code in app.history[:4])
+    for _, code in app.history[4:]:
+        assert code.index('.Create') < code.index('If LCase(GetSolverType()) = "hf time domain" Then')
+        assert code.index('If tdFarfields = 1 Then') < code.index(POWER)
+        assert 'RemoveAllStopCriteria' not in code and 'SteadyStateLimit' not in code
+
+
+def test_explicit_s_band_restores_conditional_power_and_sparse_accuracy_preserves_both():
+    app = App()
+    report = app.configure_td_controls({'s_parameter_stop': {
+        'threshold': 0.002, 'checks': 3, 'frequency_range': [4, 5]}})
+    code = report['native_commands']
+    assert 'AddStopCriterionWithTargetFrequency "All S-Parameters", "0.002", "3", "True", "4,5"' in code
+    assert code.count('All S-Parameters') == 1
+    assert code.index('If tdFarfields > 0 Then') < code.index(POWER)
+    assert '.Reset' not in code and 'SteadyStateLimit' not in code
+    sparse = app.configure_td_controls({'steady_state_db': -45})['native_commands']
+    assert '.SteadyStateLimit "-45"' in sparse and 'StopCriteri' not in sparse
+
 
 def test_typed_time_settings_dispatch_commands():
     app=App()

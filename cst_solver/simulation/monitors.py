@@ -16,9 +16,10 @@ class MonitorMixin:
     def delete_field_monitor(self, name):
         """Submit deletion of one explicitly named monitor."""
         from cst_solver.modeling.booleans import _local_name
+        from .td_controls import delete_monitor_commands
         name = _local_name(name)
         self.cst_file.model3d.add_to_history(
-            'Delete field monitor: ' + name, f'Monitor.Delete "{name}"')
+            'Delete field monitor: ' + name, delete_monitor_commands(name))
 
     _FIELD_CONFIG = {
         'E':       {'type': 'Efield',   'name_fmt': 'e-field (f={})'},
@@ -51,6 +52,9 @@ class MonitorMixin:
         .SetSubvolumeInflateWithOffset "False"{extra_lines}
         .Create 
     End With"""
+            if name == 'Farfield':
+                from .td_controls import first_farfield_check
+                vba += '\n' + first_farfield_check()
             self.cst_file.model3d.add_to_history(
                 f"Define {name} Monitor (f={i}) ", vba)
 
