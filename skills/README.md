@@ -61,6 +61,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 | 设置标量磁导率、复磁导率张量或旋磁铁氧体 | [磁导率与旋磁材料](cst-modeling/references/model-operations.md#磁导率与旋磁材料) | 按材料模型核对频率单位、坐标轴、损耗符号和偏置方向。 |
 | 二极管建模、接口、极性、偏置 | [二极管加载](cst-diode-loading/SKILL.md) | 做性能评估时追加表征。 |
 | 工况、指标、逐管电压或性能结论 | [器件表征](cst-device-characterization/SKILL.md) | 非线性驱动或工作点评估交付实际 VAK(t)；固定 RLC 两态按超表面复评限定结论。 |
+| PCB、封装爆炸图或分层装配图 | [绘图](cst-figures/SKILL.md) | 从层叠数据离线出图。实际建模按[同层实体合并](cst-modeling/references/geometry-review.md#同层实体合并)检查 Add。 |
 | 几何预览与科研图 | [绘图](cst-figures/SKILL.md) | 使用实际参数和结果；输出图片本身不授权工程变更。 |
 | 单管同工程静态 SP，或将指定工况的已加载两端口矩阵导出为 S2P | [单管静态 SP 与 Touchstone](cst-single-diode-static-sp/SKILL.md) | 按配置、运行、读取已有 SP 或验证自动导出选择章节。 |
 | 指定 CST → ADS 交接或联合 SP/HB 测试台 | [场路交接](../docs/guides/cosimulation_handoff.md) 或 [测试台接线](keysight-ads-simulation/references/nonlinear-rf-workflows.md#joint-sp-and-hb-testbench) | 按实际请求选择操作。 |

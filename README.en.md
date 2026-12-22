@@ -8,6 +8,8 @@ With a CSV on hand, you can ask “Over which frequencies is my input well match
 
 Use **SKILL → API discovery → Python API / owning session CLI → the same worker**. See [API discovery](docs/guides/api-discovery.md) and the [legacy MCP migration map](docs/guides/mcp-migration.md).
 
+For [PCB and package exploded views](skills/cst-figures/references/exploded-view.md), supply bottom-up layer outlines and export PNG or SVG offline. [PCB modeling](skills/cst-modeling/references/geometry-review.md#同层实体合并) covers when to use Solid.Add.
+
 ## Start with a CSV
 
 Open this repository in Codex with the Python package and plotting dependencies installed. The [setup instructions](#set-up-codex) cover a fresh checkout. This example runs on the synthetic data included in the repository and requires only Python.

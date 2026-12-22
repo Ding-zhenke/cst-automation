@@ -10,6 +10,7 @@
 
 | 想做什么 | 入口 |
 |---|---|
+| 画 PCB 或封装爆炸图 | [层叠输入、PCB 和 BGA 示例](skills/cst-figures/references/exploded-view.md) · [建模时的同层 Add](skills/cst-modeling/references/geometry-review.md#同层实体合并) |
 | 用 Python 直接控制 CST，试一个固定尺寸或公式 | [Python API](docs/PUBLIC_API.md) 和 `python -m cst_automation api create_brick` |
 | 让 Codex 按个人建模规则分阶段建模、读回、纠错 | [建模流程与 CLI 示例](docs/guides/model_flow.md) 和 [建模技能](skills/cst-modeling/SKILL.md) |
 | 让后台持续建模、暂停或恢复、处理失败草稿、退出空闲 DE | [0.4.1 任务 CLI](docs/guides/task_cli.md) 和 [无人值守恢复](docs/guides/build_recovery.md) |
