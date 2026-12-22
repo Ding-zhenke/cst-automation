@@ -2486,6 +2486,17 @@ request ID resolves to the original receipt. These operations change the native
 display selection and write an artifact without rebuilding or saving the project.
 The digest identifies the registered project file, not a specific result Run ID.
 
+### Time-domain solver defaults
+
+`T_solver()` and `configure_time_solver()` reset the hexahedral T solver with
+Accuracy −30 dB and All S-Parameters enabled over the whole band. All Radiated
+Powers is enabled when a Farfield monitor exists. Both use threshold 0.004
+and one check. On an active HF Time Domain project, creating the first
+Farfield monitor or deleting the last through the monitor API updates only
+the power criterion. Explicit S-parameter ranges replace the default S check
+and retain the conditional full-band power check. Set explicit accuracy
+after initialization. Running an existing project does not apply defaults.
+
 ### Explicit single-port solver controls
 
 Session model_api routes configure_td_controls(settings) and configure_fd_excitation(port=1,mode=1). TD settings support excitation_port/excitation_mode, pulse_widths, steady_state_db, normalization_ohm, and s_parameter_stop {threshold, checks, frequency_range}. They generate documented Solver.StimulationPort/Mode, NumberOfPulseWidths and AddStopCriterionWithTargetFrequency commands without Reset or Start. FD selects FDSolver.Stimulation only. Settings-only batches save without Rebuild. Native effects and convergence require current-run evidence.

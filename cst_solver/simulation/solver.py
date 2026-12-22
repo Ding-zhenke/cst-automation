@@ -21,7 +21,8 @@ class SolverMixin:
         时域求解器配置接口
         保留原函数名以兼容旧代码
 
-        只设置求解方法。``Solver`` 对象的属性经真实 CST 2026 会话逐项实测
+        默认精度 −30 dB，启用所有 S 参数检查，有远场监视器时加查辐射功率。
+        ``Solver`` 对象的属性经真实 CST 2026 会话逐项实测
         （见下表），历史实现里的 ``.Accuracy`` / ``.CalculateAllModes`` /
         ``.DetermineFreq`` / ``.DetermineFreqFromN`` **都不是真实属性**，
         一律报 ``(10091) ActiveX Automation: no such property or method``。
@@ -50,11 +51,8 @@ class SolverMixin:
         精度/稳态限制请用 :meth:`set_steady_state_limit`，
         并行与 GPU 请用 :meth:`set_parallel_threads` / :meth:`set_gpu_acceleration`。
         """
-        f1 = """With Solver
-     .Reset
-     .Method "Hexahedral"
-End With"""
-        self.cst_file.model3d.add_to_history("T-Solver Config", f1)
+        from .td_controls import time_solver_defaults
+        self.cst_file.model3d.add_to_history("T-Solver Config", time_solver_defaults())
 
     def set_steady_state_limit(self, db='-30'):
         """

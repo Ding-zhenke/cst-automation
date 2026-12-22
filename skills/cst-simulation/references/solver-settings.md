@@ -1,5 +1,17 @@
 # F 求解器及瞬态设置
 
+## 时域 T 求解器默认收敛设置
+
+新建模型先调用 `configure_time_solver()` 或 `T_solver()`，再设置频带及其他参数。
+Accuracy 默认 −30 dB，Steady State 中启用全频段 All S-Parameters。
+有远场监视器时同时启用 All Radiated Powers。两项均用 Threshold 0.004、
+Checks 1。按监视器类型判断，普通 E/H 场监视器和探针无需开启功率检查。
+在当前 T 求解器下通过监视器 API 添加首个或删除最后一个远场监视器时，
+同步开关功率检查。指定其他精度时，在初始化后调用 `set_steady_state_limit(db)`。
+已有工程按原设置运行，初始化会重置求解器。旧 worker 在升级前仍沿用旧配置逻辑。
+
+## 频域与瞬态时间控制
+
 F-solver CPU parallelization uses `configure_fd_parallelization(settings)` through
 the existing session `model_api`: boolean `enabled`, positive integer `threads`
 and `cpu_devices` (sockets), with omitted fields preserved. Use explicit enabled=True
