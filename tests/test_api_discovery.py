@@ -80,6 +80,7 @@ def test_module_function_has_real_parameters_and_curated_contract():
 
 
 @pytest.mark.parametrize('query, entry', [
+    ('原生扫参', 'cst_solver.setup.run_parameter_sweep_checked'),
     ('CSV report', 'cst_automation.recipes.analyze_s_parameter_file'),
     ('diagnostics', 'cst_solver.environment.diagnose_environment'),
     ('owned session', 'tpc_service.sessions.SessionManager.submit'),

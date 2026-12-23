@@ -13,6 +13,8 @@
 
 ## 工程操作
 
+- 同拓扑只改参数、分别仿真多个取值时，先读[参数研究](skills/cst-parameter-study/SKILL.md)。默认一个参数化工程执行 CST 原生扫参，按实际参数与正 Run ID 验收，不按取值重复建模。
+
 - 新建和重建 CST 模型默认参数化。先定义带说明和单位的设计量及 `fmin`、`fmax`，用 `set_frequency_range("fmin", "fmax")` 设置模型频带。几何、装配和端口保留参数引用，按[参数引用检查](skills/cst-modeling/references/geometry-review.md#提交前检查参数引用)审阅固定数值。已有模型沿用原参数依赖。
 - 本机首次原生 CST 或 ADS 命令就在有许可证的宿主运行，Codex 命令指定 `sandbox_permissions="require_escalated"`。已有工程的单次 EM 也适用。Windows 非交互 Python 从首进程起用[后台启动脚本](skills/keysight-ads-simulation/scripts/invoke_hidden.ps1)，保留输出、错误、退出码及 CST 诊断弹窗。
 - 实际 CST 操作默认走[所属会话](skills/cst-sessions/SKILL.md)。每个对话独立绑定引用、worker、DE 和工程目录，会话根固定为本仓库 `work/sessions`。通过同一 `.venv` 的 `tpc_service.sessions` CLI 或 `SessionManager` 调用同一 worker。核对基线、授权及在途任务，按原引用恢复，禁止无 PID 附加、重放未知写入或为重试复制工程。

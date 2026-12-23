@@ -7,6 +7,8 @@ description: Plan, preview or edit CST solids, curves, materials (including magn
 
 # CST 建模
 
+同拓扑只改参数跑多组时，先读[参数研究](../cst-parameter-study/SKILL.md)，默认一个参数化工程做 CST 原生扫参。建模计划按拓扑建立，避免按取值循环建工程。
+
 查看既有端口时，直接从[只读检查离散端口](#只读检查离散端口)开始。实际工程操作使用[所属会话](../cst-sessions/SKILL.md)。先维护可复现的建模 Python，同拓扑改参和明确可修的局部问题优先原位修正。新器件或确需重建时从空工程开始。
 
 **Codex 新建 MWS 必读[建模计划](../../docs/guides/model_flow.md)**。默认用 `prepare_build` 绑定预览、阶段与验收值，通过[后台任务](../../docs/guides/task_cli.md) `build` 或 `start_build` 按依赖推进。已有工程或计划尚未覆盖的操作，使用对应专用 API，仍执行参数引用检查及分阶段读回。用户直接试值时保留数值。

@@ -72,6 +72,9 @@ samples 包含两个端点，对数轴要求正数，零值可放在离散列表
 修改 basis 以标注工程、基线、端口、求解设置和提取规则的版本，脚本另对配置计算摘要。
 原生配置前核对参数引用、单位、角点和工况数量，审阅后才可在所属会话逐个使用
 configure_sweep，补入工程身份等字段，保留 replace_all=false。启动扫描须单独授权。
+同拓扑多工况默认复用一个工程，检查所有启用序列后用同一 project_id 提交一次 solve，
+sweep_config_job_id 取最后一份成功配置的 job_id，默认运行 CST 原生 Parameter Sweep。
+受保护的工作流按原绑定逐点核验。
 
 ## 对账和 Touchstone 导出
 

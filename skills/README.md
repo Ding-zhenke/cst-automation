@@ -25,6 +25,8 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 ## 任务入口
 
+同一拓扑仅改变参数做多组仿真（如“分别跑 50、100、150 µm，其他条件保持一致”），即使用户没写扫参，也先读[参数研究](cst-parameter-study/SKILL.md)。默认单工程 CST 原生 Parameter Sweep，建模前确定扫描轴和联动公式。
+
 新建可复用脚手架先查 `cst scaffold list` 和 `cst scaffold describe KIND`。
 用 `cst init KIND DIR --template NAME` 初始化新目录，按项目 README 修改输入并运行
 `--summary`。可选 model、sweep、analysis、project，详见[离线示例](../docs/guides/api-discovery.md#可复用脚手架)。
@@ -46,7 +48,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 | 把已保存的 EM 扫参逐点导出为 Touchstone | [结果导出](cst-results/SKILL.md) | 交付各正 Run ID 的文件和参数清单，核对端口、频率轴及复数矩阵。 |
 | 给 3D 工程或 Design Studio Post 任务添加内置 Result Template，例如自动 Touchstone Export | [结果模板配置](cst-result-templates/SKILL.md) | 按目标选 3D 或 DS 设置；仅配置时止于模板保存重开的回执。 |
 | 单次运行已有、已审阅的 EM 工程 | [EM 仿真](cst-simulation/SKILL.md) | 可直接在宿主运行 `setup(path)`、`app.run()`。已有绑定或在途工作按原身份处理。 |
-| 配置服务器扫描或选择逐点控制 | [参数研究](cst-parameter-study/SKILL.md) | 准备服务器任务只配置、核对并保存。启动与结果导出有各自入口。 |
+| 同拓扑多工况、原生扫参、配置服务器扫描或选择逐点控制 | [参数研究](cst-parameter-study/SKILL.md) | 准备服务器任务只配置、核对并保存。启动与结果导出有各自入口。 |
 | 建模、改几何或材料 | [建模](cst-modeling/SKILL.md) | 实际写入用所属会话；真实参数预览经审阅后再分阶段构建。 |
 | 创建或替换三维物理端口 | [建模：创建或替换端口](cst-modeling/SKILL.md#创建或替换端口) | 核对实际端点、参考面、方向与阻抗，审阅后写入并读回。 |
 | 仅读取已有离散端口的有序端点、长度或阻抗 | [离散端口只读检查](cst-modeling/SKILL.md#只读检查离散端口) | 从指定工程读取请求字段，报告原生值和缺项。 |

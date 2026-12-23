@@ -49,3 +49,36 @@ When acceptance requires retained native history, check two different geometric 
 in the same project: all four complex S leaves, each state's positive 3D Run ID
 and actual stored parameter combination, then save, close and reopen and repeat
 the reads. Keep exported complex data and logs; same-state reruns can overwrite an ID.
+
+## 单工程启动示例
+
+在所属会话提交以下两个独立操作。核对原工程参数单位为 µm，已审阅端点，端口和去嵌公式联动。
+先查已有配置与在途任务。以下配置适用于尚未设置此序列的工程，序列与请求 ID 在本次工作内稳定。
+
+```python
+config = manager.submit(session_id, credential, "feed-config", "configure_sweep", {
+    "project_id": project_id, "stage_id": "feed-length-v1", "sequence_name": "FeedLength",
+    "parameters": {"FeedLen": {"mode": "linear", "start": 50, "stop": 150, "samples": 3}},
+    "replace_all": False,
+})
+```
+
+跟踪原配置 job 至成功，核实保存摘要、启用序列和总工况。仅准备服务器扫描或只配置时到此结束。
+CST 会启动所有启用序列，配置 job ID 用于校验保存基线，无法单独选择序列。保留其他序列时
+核对实际执行范围，未经授权不得清空配置或多跑。已获运行授权后核对所属 worker 具备
+`native-em-parameter-sweep-v1` 和 `sweep-config-job-v1`，使用最后一次成功配置的 job ID。
+
+```python
+run = manager.submit(session_id, credential, "feed-run", "solve", {
+    "project_id": project_id, "sweep_config_job_id": config["job_id"],
+})
+```
+
+运行库自动选择 `mode="native_parameter_sweep"`。已有独立、已审阅的原生配置在仅具备前一项
+能力的兼容 worker 上可显式传该 mode，先核实运行库支持、同工程保存基线和完整序列。
+普通 `solve` 默认只执行单次 EM。旧 worker 缺少原生启动能力时按原会话升级流程处理；
+已绑定受保护工作流时按原合同逐点 `set_parameters` → 核验 → `solve`，保留工程绑定。
+单次 EM 的频率扫描和 Design Studio 电路扫描各走对应入口。
+
+对照 50、100、150 µm 的实际存储参数与正 Run ID，按参数匹配，核对每点完整复数矩阵、
+端口、频轴和日志。先查缺失、重复或超出预期的组合，再决定如何接续。

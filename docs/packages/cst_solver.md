@@ -129,6 +129,12 @@ sampling mode; they are not expanded into arbitrary points. Counts include both
 endpoints. A logarithmic range cannot include zero: use a separate discrete
 zero-state sequence when required. Configuration does not start a solver.
 
+Use one project for independent parameter cases of the same topology. Once
+the configuration and all enabled sequences have been reviewed and the run
+authorized, call the owning session's `solve` with `project_id` and
+`sweep_config_job_id` from the successful configuration. This selects
+`native_parameter_sweep`. See the [launch example](../../skills/cst-parameter-study/references/axes-and-acceptance.md#单工程启动示例).
+
 ## Modeling workflow and focused F controls
 
 The maintained [modeling skill](../../skills/cst-modeling/SKILL.md) routes to an

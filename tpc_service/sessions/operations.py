@@ -20,6 +20,9 @@ def execute(runtime, job):
         if optimizer.requested(operation, params):
             optimizer.validate(operation, params)
             optimizer.preflight(runtime.folder, runtime.state(), runtime.backend, operation, params)
+        if operation == 'solve' and params.get('mode') == 'native_parameter_sweep':
+            from .em_sweep import preflight as sweep_preflight
+            sweep_preflight(runtime.folder, runtime.state(), runtime.backend, params, worker_alive=True)
         if (operation == 'circuit' and params.get('settings', {}).get('operation') == 'read_sp_impedances'
                 and 'sp-impedance-read-v1' not in runtime.state().get('worker_capabilities', [])):
             raise ServiceError('workflow_worker_upgrade_required', 'SP impedance query requires a compatible execution worker')
@@ -634,7 +637,12 @@ def _apply_stage(runtime, job, app, record, *, building):
     elif operation == 'solve':
         if runtime.backend == 'fake':
             raise ServiceError('offline_solver_unavailable', 'Fake sessions cannot certify a solve')
-        result = app.run_checked(project_path=record['path'], note=str(params.get('note', '')))
+        if params.get('mode') == 'native_parameter_sweep':
+            _idle_preflight(job, app.cst_file)
+            runner = app.run_parameter_sweep_checked
+        else:
+            runner = app.run_checked
+        result = runner(project_path=record['path'], note=str(params.get('note', '')))
         saved = runtime.save(app, params['project_id'])
         if result.get('status') != 'succeeded':
             raise ServiceError('session_solve_unverified', 'Solver outcome requires review', outcome=result,

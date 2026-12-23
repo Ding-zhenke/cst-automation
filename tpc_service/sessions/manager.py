@@ -158,6 +158,8 @@ class SessionManager:
         params = {} if params is None else params
         if not isinstance(params, dict):
             raise ServiceError('invalid_session_argument', 'params must be an object')
+        if operation == 'solve' and 'sweep_config_job_id' in params and 'mode' not in params:
+            params = dict(params, mode='native_parameter_sweep')
         from .validation import validate
         validate(operation, params)
         operation_id = operation_id or (params.get('stage_id') if operation in ('history', 'configure_sweep', 'model_api') else None) or request_id
@@ -223,6 +225,9 @@ class SessionManager:
             from . import optimizer
             if optimizer.requested(operation, params):
                 optimizer.preflight(folder, state, self.backend, operation, params)
+            if operation == 'solve' and params.get('mode') == 'native_parameter_sweep':
+                from .em_sweep import preflight as sweep_preflight
+                sweep_preflight(folder, state, self.backend, params, worker_alive=alive(state.get('worker')))
             if operation in model_exports.OPERATIONS:
                 model_exports.check_worker(state, params['project_id'])
                 if not alive(state.get('worker')):

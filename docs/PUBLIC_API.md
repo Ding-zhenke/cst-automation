@@ -1,5 +1,23 @@
 # cst-automation 与领域包的公共接口
 
+## 0.4.7 — 同拓扑多参数工况共用一个 MWS 工程
+
+同拓扑、多取值的独立 EM 工况默认采用 CST Parameter Sweep。先单独提交
+`configure_sweep`，审阅全部启用序列、角点、配置回执及保存状态。获准运行后，
+在原会话提交 `solve`，传同一个 `project_id` 和 `sweep_config_job_id`（最后一次
+成功配置的 job ID）。省略 mode 时自动选择 `native_parameter_sweep`，显式指定
+其他模式会被拒绝。提交和执行时均校验配置任务、工程、保存摘要及磁盘文件。
+配置回执用于识别保存基线，CST 启动时执行所有启用的序列。配置的历史标题包含内容摘要。
+
+兼容已有已审阅的原生配置，允许显式 `mode="native_parameter_sweep"`。
+执行要求所属 worker 有 `native-em-parameter-sweep-v1`，按配置回执启动还要求
+`sweep-config-job-v1`。受保护工作流保留逐点检查。仅配置不会运行，普通
+`solve` 仍是单次 EM。按原任务 ID 恢复，在保存结果中核实正 Run ID、实际参数组合及完整频轴。
+
+`setup.run_parameter_sweep()` 在 model3d 上执行一次 ParameterSweep.StartActiveSolver
+和 Start，启动命令留在可重建的历史之外。`run_parameter_sweep_checked(...)` 复用
+RunContract。会话负责保存和消息检查。逐点完整性与收敛另查原生日志和结果。
+
 ## 0.4.6 — 离线脚手架与所属会话空闲检查
 
 `cst init KIND [DIR] [--template NAME]` 初始化 model、sweep、analysis、project。

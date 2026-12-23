@@ -1,3 +1,15 @@
+## 2026-12-23 — Native EM parameter sweeps (0.4.7)
+
+An audit of a three-length comparison found three project identities and no
+`configure_sweep` job. The two additional builds already shared a length
+parameter driving both feeds, the substrate and the port reference shifts.
+For this release, offline tests generate a single three-sample 50–150 µm
+sequence, verify a single Model3D start outside history and exercise the
+owning session with test doubles. They cover receipt identity, stale files,
+idempotent submission, busy or incompatible workers, protected workflows,
+distinct history captions and ordinary single solves. Native execution,
+persistence of individual CST Run IDs and convergence require a licensed run.
+
 ## 2026-12-23 — Offline scaffolds and automatic session checks (0.4.6)
 
 The staged source passed 3,509 offline tests with 2 GUI or live tests

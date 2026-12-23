@@ -259,6 +259,8 @@ def preflight(folder, state, operation, params, *, job=None):
         return baseline_preflight(folder, state, params, job)
     project = state['projects'].get(params.get('project_id'))
     workflow = project.get('workflow') if project else None
+    if operation == 'solve' and params.get('mode') == 'native_parameter_sweep' and workflow:
+        reject('route_unsupported', 'Native EM parameter sweep cannot bypass a bound workflow')
     if operation == 'prepare_static_sp':
         from .job_index import JobIndex
         if (not project or project.get('tab_closed') or state.get('status') != 'ready'

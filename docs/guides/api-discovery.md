@@ -69,6 +69,7 @@ help_result = describe_api("CircuitResult.export_touchstone_sweep", limit=5)
 | 材料、实体、布尔、坐标、边界、物理端口 | [建模](../../skills/cst-modeling/SKILL.md)；`setup` 方法 | 所属会话 `model_api` 显式白名单；整批校验、已审阅实际参数和摘要。 |
 | 周期边界、Floquet 端口 | `boundary/set_boundary`、`create_floquet_port` | 属于 `model_api`；使用 Zmin/Zmax，先配置边界，保留另一面并核对实际模式与极化。 |
 | 网格、频率与求解器设置 | [网格与频率](../../skills/cst-mesh-frequency/SKILL.md)；`configure_tetrahedral_mesh/configure_fd_frequency/configure_fem_solver/configure_time_solver` | 同一 `model_api`，配置保存与求解分开验收。 |
+| 同拓扑多组参数仿真 | [原生扫参](../../skills/cst-parameter-study/SKILL.md)；`cst api 原生扫参` | 同一工程检查序列，获准后用 `solve` 带 `sweep_config_job_id` 启动。 |
 | 配置两态或多点扫描 | [参数研究](../../skills/cst-parameter-study/SKILL.md)；`configure_sweep/configure_discrete_sweep` | 会话 `configure_sweep` 或允许的 `model_api`；配置不授权启动。 |
 | 运行已审阅工程 | [EM 仿真](../../skills/cst-simulation/SKILL.md)；`setup.run/run_checked` | 已绑定工程走原会话 `solve`；脱离聊天运行使用持久 worker / 独立后台进程。 |
 | 提交、状态、恢复 | [会话](../../skills/cst-sessions/SKILL.md)；`SessionManager.submit/status/job/request_status/resume` | 原 root/reference、project、request ID；超时先查原回执，未知写入不得重放。 |

@@ -15,6 +15,8 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 ## 日常操作
 
+同拓扑多工况共用一个 project_id，按[参数研究](../cst-parameter-study/SKILL.md)默认配置并运行原生扫参，先查已有工况和任务。
+
 CST 空闲由所属会话自动核对。不要询问用户是否空闲，也不要自行填写 `confirm_idle`。
 若有在途任务，继续跟踪原回执。状态未知时检查原 worker、弹窗和求解记录。
 `session-idle-v1` 支持在恢复前读取当前打开工程的 EM 状态。DS 全序列状态另按任务凭据判断。

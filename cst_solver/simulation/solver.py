@@ -167,6 +167,32 @@ End With"""
         get_guard_state(self).check_before_run()
         self.cst_file.model3d.run_solver()
 
+    def run_parameter_sweep(self):
+        """Run configured native EM sequences once, outside geometry history.
+
+        Does not rebuild, save or configure axes. CST 2026 VBA_3D
+        ParameterSweep.StartActiveSolver / Start are the command basis.
+        """
+        get_guard_state(self).check_before_run()
+        from cst_solver.native import execute_vba
+        return execute_vba(self.cst_file,
+            'Sub Main\nWith ParameterSweep\n .StartActiveSolver True\n .Start\nEnd With\nEnd Sub',
+            target='model3d')
+
+    def run_parameter_sweep_checked(self, project_path=None, *, sink=None,
+                                    note='', probe=None, read_messages=True):
+        """Apply the existing run contract to the explicit native sweep executor."""
+        from cst_solver.run_contract import JsonlSink, RunContract, project_path_of, run_log_path
+        path = project_path or project_path_of(self)
+        if sink is None and path:
+            sink = JsonlSink(run_log_path(path))
+        contract = RunContract(path, probe=probe, sink=sink,
+                               tag='setup.run_parameter_sweep_checked')
+        reader = self.get_messages if read_messages else None
+        return contract.run_and_record(self.run_parameter_sweep,
+            read_messages=reader, note=note, read_prior_messages=reader,
+            message_source='sdk_pending_queue')
+
     def run_checked(self, project_path=None, *, sink=None, note='', probe=None,
                     read_messages=True) -> dict:
         """
@@ -394,7 +420,8 @@ End With"""
         """Configure mixed linear/logarithmic/discrete axes atomically; no solve."""
         from .sweep import sweep_code
         code=sweep_code(sequence_name, parameters, replace_all)
-        self.cst_file.model3d.add_to_history('Parameter sweep configuration', code)
+        from cst_automation.settings_history import history_caption
+        self.cst_file.model3d.add_to_history(history_caption('Parameter sweep configuration', code), code)
 
     def add_sweep_parameter_arbitrary_points(self, seq_name, param_name, points):
         """Configure finite discrete scan points; never starts the solver."""
@@ -406,7 +433,8 @@ End With"""
         """Validate all axes, then configure one sweep; never starts it."""
         from .sweep import discrete_sweep_code
         code = discrete_sweep_code(sequence_name, parameters, replace_all)
-        self.cst_file.model3d.add_to_history('Discrete parameter sweep', code)
+        from cst_automation.settings_history import history_caption
+        self.cst_file.model3d.add_to_history(history_caption('Discrete parameter sweep', code), code)
 
     def start_parameter_sweep(self):
         """原生启动扫描；不放入 History 事务，避免嵌套宏上下文错误。"""

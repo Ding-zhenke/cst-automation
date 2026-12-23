@@ -322,6 +322,8 @@ def run(folder):
             state['worker_capabilities'].append(FACE_LUMPED_CAPABILITY)
             state['worker_capabilities'].append('initial-parameters-v1')
             state['worker_capabilities'].append('native-solver-status-v1')
+            from .em_sweep import CAPABILITY as SWEEP_CAPABILITY, RECEIPT_CAPABILITY
+            state['worker_capabilities'].extend((SWEEP_CAPABILITY, RECEIPT_CAPABILITY))
             from .optimizer import CAPABILITY as OPTIMIZER_CAPABILITY
             state['worker_capabilities'].append(OPTIMIZER_CAPABILITY)
             state['worker_capabilities'].append(model_exports.CAPABILITY)

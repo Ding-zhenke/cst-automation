@@ -121,3 +121,12 @@ def test_legacy_sample_helper_rejects_expressions_and_injection(lower):
     with pytest.raises(ValueError):
         app.add_sweep_parameter_samples('native', 'gap', lower, '2', 3)
     assert history == []
+
+@pytest.mark.parametrize('method', ['configure_sweep', 'configure_discrete_sweep'])
+def test_distinct_sequential_sweeps_do_not_share_history_caption(method):
+    app, history = sweep_app()
+    getattr(app, method)('case_1', {'gap': [1]})
+    getattr(app, method)('case_2', {'gap': [2]})
+    assert history[0][0] != history[1][0]
+    assert '.AddSequence "case_1"' in history[0][1]
+    assert '.AddSequence "case_2"' in history[1][1]

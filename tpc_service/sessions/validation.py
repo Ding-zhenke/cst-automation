@@ -160,8 +160,15 @@ def validate(operation, params):
         require(isinstance(params.get('report_path'), str) and Path(params['report_path']).is_absolute(),
                 'Absolute evidence report path required')
     from . import optimizer
+    if operation == 'solve' and 'sweep_config_job_id' in params:
+        identifier(params['sweep_config_job_id'])
+        require(params.get('mode', 'native_parameter_sweep') == 'native_parameter_sweep',
+                'Sweep configuration requires native_parameter_sweep')
     if optimizer.requested(operation, params):
         optimizer.validate(operation, params)
+    elif operation == 'solve':
+        require(params.get('mode', 'solver') in ('solver', 'native_parameter_sweep'),
+                'solve mode must be solver or native_parameter_sweep')
     if operation == 'configure_sweep':
         from cst_solver.simulation.sweep import sweep_code
         identifier(params.get('stage_id'))

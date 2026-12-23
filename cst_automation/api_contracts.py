@@ -17,6 +17,9 @@ SCENARIOS = (
     {'id': 'parameter-sweep', 'title': 'Configure parameter sweep axes without starting a solve',
      'aliases': ('扫参', '参数扫描', '参数研究', 'sweep configuration'),
      'entrypoints': ('cst_solver.setup.configure_sweep', 'cst_solver.setup.configure_discrete_sweep')},
+    {'id': 'native-em-sweep', 'title': 'Run same-topology parameter cases in one CST project',
+     'aliases': ('原生扫参', '同拓扑', '多组参数', 'native_parameter_sweep', 'native EM sweep'),
+     'entrypoints': ('cst_solver.setup.run_parameter_sweep_checked', 'cst_solver.setup.run_parameter_sweep')},
     {'id': 'persistent-build', 'title': 'Submit and resume a persistent MWS build',
      'aliases': ('后台建模', '断点续建', '长任务', 'cst build'),
      'entrypoints': tuple('tpc_service.sessions.tasks.' + name for name in
@@ -86,6 +89,18 @@ CONTRACTS = {
         'action_class': 'native_configuration', 'worker_requirement': {'required': 'owned-session route'},
         'common_errors': ['Invalid axis definition or sequence name.'],
     } for name in ('configure_sweep', 'configure_discrete_sweep')},
+    **{'cst_solver.setup.' + name: {
+        'units': {'parameters': 'Configured project units.'},
+        'common_errors': ['Stale configuration receipt or incompatible worker.'],
+        'minimal_example': f"app.{name}()",
+        'preconditions': ['Review all enabled sequences and solve authorization. For an owned project '
+                          'submit solve with sweep_config_job_id from configure_sweep.'],
+        'output': 'Native return or checked run outcome. The owning session saves the project.',
+        'evidence_level': 'Match saved positive Run IDs to expected parameter cases and inspect solver logs.',
+        'action_class': 'native_solve',
+        'worker_requirement': {'required': 'owned-session route',
+                               'capabilities': ['native-em-parameter-sweep-v1', 'sweep-config-job-v1']},
+    } for name in ('run_parameter_sweep_checked', 'run_parameter_sweep')},
     'cst_solver.run_status.inspect_owned_run': {
         'action_class': 'native_read_only',
         'preconditions': ['Use the already owned handle on its SDK thread and the original job reader.'],
