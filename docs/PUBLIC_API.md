@@ -2501,6 +2501,13 @@ describes its saved snapshot and does not establish the current live material.
 
 ### Export from an open 3D project
 
+Session operation `export_solid_stl` accepts only `project_id` on an idle,
+registered MWS tab with worker capability `solid-stl-v1`. The normal artifact
+receipt points to `manifest.json` (schema `cst-solids-v1`, project length unit,
+global XYZ coordinates in mm, per-shape CST name, material, loose bounds,
+relative STL file, bytes and SHA256). Use the cst-blender skill for a copied
+project and verified Blender conversion. Each shape is tessellated by CST.
+
 Session operations `export_complex_field_ascii` and `capture_model_view_png` take
 `project_id` and use the existing native worker with capability
 `model3d-export-v1`. Both are available through session submit (CLI or Python).

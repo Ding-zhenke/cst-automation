@@ -1,3 +1,16 @@
+## 2026-12-23 — Native solid transfer to Blender (0.4.8)
+
+CST Studio Suite 2026, owned temporary copy of a three-piece coaxial
+assembly, session export_solid_stl / solid-stl-v1. Solid enumeration,
+material lookup and STL.WriteCAD produced three global mm files. Blender
+5.2.2 LTS reopened the saved scene in a second background process. Shell,
+insulator and pin retained PEC, PTFE and Copper respectively, with 670,
+176 and 148 triangles. Maximum STL to reopened world bounds difference
+was 1.91e-7 mm. The largest difference from a CST loose bound was
+0.0191 mm. Source archive SHA256 matched after close. A transient material
+notice during retirement required separate empty DE release (exit verified).
+Evidence from the session export manifest and Blender readback report.
+
 ## 2026-12-23 — Native EM parameter sweeps (0.4.7)
 
 An audit of a three-length comparison found three project identities and no

@@ -229,7 +229,7 @@ class SessionManager:
                 from .em_sweep import preflight as sweep_preflight
                 sweep_preflight(folder, state, self.backend, params, worker_alive=alive(state.get('worker')))
             if operation in model_exports.OPERATIONS:
-                model_exports.check_worker(state, params['project_id'])
+                model_exports.check_worker(state, params['project_id'], operation)
                 if not alive(state.get('worker')):
                     raise ServiceError('session_export_unavailable', 'Export requires the existing live worker')
             if operation == 'circuit' and params.get('settings', {}).get('operation') == 'read_sp_impedances':

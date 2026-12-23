@@ -327,6 +327,7 @@ def run(folder):
             from .optimizer import CAPABILITY as OPTIMIZER_CAPABILITY
             state['worker_capabilities'].append(OPTIMIZER_CAPABILITY)
             state['worker_capabilities'].append(model_exports.CAPABILITY)
+            state['worker_capabilities'].append(model_exports.SOLID_CAPABILITY)
             state['worker_capabilities'].append('native-static-sp-v3')
             from cst_automation.discrete_ports import CAPABILITY as DISCRETE_READ_CAPABILITY
             state['worker_capabilities'].append(DISCRETE_READ_CAPABILITY)

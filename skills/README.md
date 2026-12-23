@@ -41,6 +41,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 | 当前请求 | 首选技能 | 何时追加 |
 |---|---|---|
+| 已有 CST 三维实体转 Blender、分件 STL 或 .blend | [CST 到 Blender](cst-blender/SKILL.md) | 使用所属会话副本，按组件、材料及全局毫米坐标重开核验。 |
 | 查看当前 CST 窗口、原理图布局或可见弹窗 | [诊断：只读截图](cst-diagnostics/SKILL.md) | 使用已核实 PID/创建时间和 HWND 截一张图；仅在确需导航或控件操作时追加 Computer Use。 |
 | 复评可重构超表面接触、两态幅相、功率或宽带/PB 结论 | [超表面复评](cst-metasurface-review/SKILL.md) | 读取当前问题对应的几何或结果证据；修改工程、启动求解分别进入对应技能。 |
 | 把二极管集总加载换成物理端口，在原理图接回器件并扫结构参数 | [超表面场路联合](cst-metasurface-cosimulation/SKILL.md) | 完整加载 S 矩阵逐工况导出；需要场图时单独核对场基和加载态权重。 |

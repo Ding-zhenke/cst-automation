@@ -8,7 +8,9 @@ from .store import contained, identifier
 
 FIELD = 'export_complex_field_ascii'
 VIEW = 'capture_model_view_png'
-OPERATIONS = frozenset((FIELD, VIEW))
+SOLIDS = 'export_solid_stl'
+SOLID_CAPABILITY = 'solid-stl-v1'
+OPERATIONS = frozenset((FIELD, VIEW, SOLIDS))
 CAPABILITY = 'model3d-export-v1'
 
 
@@ -27,10 +29,11 @@ def validate(operation, params):
             raise ServiceError('invalid_session_argument', 'step must be finite and positive')
 
 
-def check_worker(state, project_id):
+def check_worker(state, project_id, operation=None):
     if state.get('backend') != 'cst':
         raise ServiceError('session_export_requires_cst', 'Model exports require the native CST backend')
-    if CAPABILITY not in state.get('worker_capabilities', ()):
+    required = SOLID_CAPABILITY if operation == SOLIDS else CAPABILITY
+    if required not in state.get('worker_capabilities', ()):
         raise ServiceError('workflow_worker_upgrade_required', 'Model export requires a compatible existing worker')
     project = state['projects'].get(project_id)
     if (not project or project.get('tab_closed') or state.get('status') != 'ready'
@@ -44,7 +47,7 @@ def execute(runtime, job):
     operation = job['operation']
     validate(operation, params)
     state = runtime.state()
-    record = check_worker(state, params['project_id'])
+    record = check_worker(state, params['project_id'], operation)
     runtime.check_saved(record)
     app, handle, _ = borrow_open_project(runtime, state.get('environment'), record['path'])
     if handle.model3d.is_solver_running(timeout=5) is not False:
@@ -53,7 +56,10 @@ def execute(runtime, job):
     app.cst_file = handle
     folder = contained(runtime.folder, runtime.folder / 'exports' / identifier(job['job_id']))
     folder.mkdir(parents=True, exist_ok=False)
-    if operation == FIELD:
+    if operation == SOLIDS:
+        from .solid_export import export_solids
+        path = export_solids(handle, folder)
+    elif operation == FIELD:
         path = folder / 'field.txt'
         app.export_complex_field_ascii(params['tree_path'], str(path), step=params.get('step'))
     else:

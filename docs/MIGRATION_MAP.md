@@ -6,6 +6,8 @@
 
 ## 本仓库新增的通用入口
 
+- `tpc_service/sessions/solid_export.py` 负责原生分件 STL 与实体清单，[Blender 技能](../skills/cst-blender/SKILL.md)负责后台导入、保存和重开核验。
+
 - `cst_automation/scaffold*.py` 维护离线模板与生成器，复用建模、参数研究、分析和报告 API。两个 CLI 共用同一入口。
 - `tpc_service/sessions/idle.py` 维护原 worker 的空闲观察与旧字段兼容。检查范围见[会话指南](guides/conversation_sessions.md)。
 
