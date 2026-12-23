@@ -1,9 +1,15 @@
 ---
 name: cst-blender
-description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender 或 .blend，按零件保留组件、材料、全局位置和尺度，后台保存并重开核验。Use for CST solid export, STL per shape and Blender import.
+description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender 或 .blend，按零件保留组件、材料、全局位置和尺度，后台保存并重开核验。已有 .blend 场景直接复用，绘制三维爆炸图、相机局部放大、还原装配、仅修改指定材质。CST solid export, Blender assembly, detail camera and material edits.
 ---
 
-# CST 实体到 Blender
+# CST 到 Blender 与场景复用
+
+## 已有 .blend
+
+直接读[爆炸、局部视图和换材质](references/views.md)，使用[离线脚本](scripts/views.py)。从基准场景另存，按原生名称选件，重开核对。无须 CST 会话或重新导出。只读目标清单和运行摘要，完整记录留在输出目录。已有分层表的二维图走 [cst-figures](../cst-figures/SKILL.md)。
+
+## 从 CST 新导出
 
 先读[所属会话](../cst-sessions/SKILL.md)，按[首次绑定](../cst-sessions/references/session-operations.md#首次绑定)在项目仓库根取得本对话的 `$conversationRef`。核对已保存源工程和同名目录、可用空间、空闲会话及权限。使用有许可证的宿主、已安装 cst-automation 0.4.8 或兼容版的 Python、Blender 5.2。原生阶段走后台启动器。脚本仅接受本任务无活动工程的会话，新项目 ID 用简短 ASCII，输出用独立新路径。已有在途操作按原请求跟踪。
 
