@@ -12,6 +12,7 @@
 
 | 想做什么 | 入口 |
 |---|---|
+| 从 .blend 制作整机展开、分件标注、芯片与金丝特写的循环 GIF | [爆炸动画与分镜方案](skills/cst-blender/references/animation.md) |
 | 复用已有 .blend 绘制三维爆炸图、金丝或器件特写、只换局部材质 | [场景复用与 JSON 方案](skills/cst-blender/references/views.md) |
 | 从已有 CST 工程导出分件实体到 Blender | [后台保存和重开 .blend](skills/cst-blender/SKILL.md) |
 | 画 PCB 或封装爆炸图 | [PCB 和 BGA 可编辑模板](skills/cst-figures/references/exploded-view.md#初始化可复用项目) · [建模时的同层 Add](skills/cst-modeling/references/geometry-review.md#同层实体合并) |

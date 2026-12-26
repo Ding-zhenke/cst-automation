@@ -292,7 +292,7 @@ def check(before, after, moved, painted, unit, hidden):
             raise ValueError(f"Unexpected transform, mesh state or material: {key}")
 
 
-def run_blender(src, dest, recipe):
+def prepare_scene(src, dest, recipe, plan):
     import bpy
     bpy.ops.wm.open_mainfile(filepath=str(src), load_ui=False, use_scripts=False)
     scene = bpy.context.scene
@@ -302,7 +302,6 @@ def run_blender(src, dest, recipe):
     summary = dict(meshes=len(objects), mm_per_unit=unit,
                    groups=Counter(n.partition(":")[0] for n in objects))
     if recipe:
-        plan = read(recipe)
         validate(plan)
         moved, painted, hidden = edit(bpy, objects, unit, plan, recipe.parent)
         bpy.context.view_layer.update()
@@ -338,14 +337,20 @@ def run_blender(src, dest, recipe):
                 if not image.is_file():
                     raise ValueError(f"Image missing: {image.name}")
                 summary["images"].append(image.name)
-    write(dest/"report.json", summary)
+    return summary
 
 
-def main():
-    parser = argparse.ArgumentParser(description=__doc__)
+def run_blender(src, dest, recipe):
+    report = prepare_scene(src, dest, recipe, read(recipe) if recipe else None)
+    write(dest/"report.json", report)
+
+
+def launch(script, description, check_plan, *, require_plan=False):
+    """Run a sibling script in an isolated background Blender process."""
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--blender", required=True)
     parser.add_argument("--input", type=Path, required=True)
-    parser.add_argument("--plan", type=Path)
+    parser.add_argument("--plan", type=Path, required=require_plan)
     parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
     source = args.input.resolve(strict=True)
@@ -354,10 +359,10 @@ def main():
         parser.error("Expected .blend")
     plan = args.plan.resolve(strict=True) if args.plan else None
     if plan:
-        validate(read(plan))
+        check_plan(read(plan), plan.parent)
     dest.mkdir(parents=True, exist_ok=False)
     command = [args.blender, "--background", "--factory-startup", "--disable-autoexec",
-               "--python-exit-code", "1", "--python", str(Path(__file__).resolve()), "--",
+               "--python-exit-code", "1", "--python", str(Path(script).resolve()), "--",
                str(source), str(dest)]
     if plan:
         command.append(str(plan))
@@ -366,6 +371,11 @@ def main():
                               creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
     if proc.returncode:
         raise SystemExit(f"Blender failed ({proc.returncode}), see {dest/'blender.log'}")
+    return dest, plan
+
+
+def main():
+    dest, _ = launch(__file__, __doc__, lambda data, root: validate(data))
     report = read(dest/"report.json")
     print(f"meshes={report['meshes']} moved={len(report.get('moved_mm', {}))} "
           f"painted={len(report.get('materials', {}))} images={len(report.get('images', []))} "

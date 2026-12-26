@@ -1,11 +1,13 @@
 ---
 name: cst-blender
-description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender 或 .blend，按零件保留组件、材料、全局位置和尺度，后台保存并重开核验。已有 .blend 场景直接复用，绘制三维爆炸图、相机局部放大、还原装配、仅修改指定材质。CST solid export, Blender assembly, detail camera and material edits.
+description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender 或 .blend，按零件保留组件、材料、全局位置和尺度，后台保存并重开核验。复用 .blend 绘制三维爆炸图、装配分解 GIF 动画、部件讲解、芯片特写、局部放大、还原装配或仅修改指定材质。CST solid export, Blender assembly, exploded-view GIF, detail camera and material edits.
 ---
 
 # CST 到 Blender 与场景复用
 
 ## 已有 .blend
+
+需要动图时读[爆炸动画与芯片特写](references/animation.md)。用[动画脚本](scripts/animate.py)从整机展开到部件标注，最后推进到芯片细节，检查分镜及循环 GIF。
 
 直接读[爆炸、局部视图和换材质](references/views.md)，使用[离线脚本](scripts/views.py)。从基准场景另存，按原生名称选件，重开核对。无须 CST 会话或重新导出。只读目标清单和运行摘要，完整记录留在输出目录。已有分层表的二维图走 [cst-figures](../cst-figures/SKILL.md)。
 

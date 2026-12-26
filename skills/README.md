@@ -41,6 +41,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 | 当前请求 | 首选技能 | 何时追加 |
 |---|---|---|
+| 整机展开、分件讲解和芯片特写 GIF | [Blender 爆炸动画](cst-blender/SKILL.md) | 复用静态分件与毫米位移，先审分镜，再渲染和检查循环。 |
 | 复用 .blend、三维爆炸图、局部放大、只换指定材质 | [Blender 场景复用](cst-blender/SKILL.md) | 直接后台打开，核对分件和相机，另存并重开。 |
 | 已有 CST 三维实体转 Blender、分件 STL 或 .blend | [CST 到 Blender](cst-blender/SKILL.md) | 使用所属会话副本，按组件、材料及全局毫米坐标重开核验。 |
 | 查看当前 CST 窗口、原理图布局或可见弹窗 | [诊断：只读截图](cst-diagnostics/SKILL.md) | 使用已核实 PID/创建时间和 HWND 截一张图；仅在确需导航或控件操作时追加 Computer Use。 |
