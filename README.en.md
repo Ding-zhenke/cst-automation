@@ -8,6 +8,8 @@ With a CSV on hand, you can ask “Over which frequencies is my input well match
 
 Use **SKILL → API discovery → Python API / owning session CLI → the same worker**. See [API discovery](docs/guides/api-discovery.md) and the [legacy MCP migration map](docs/guides/mcp-migration.md).
 
+For [3D schematics](skills/cst-blender/references/structure.md), render millimetre geometry with local Blender or the Python fallback. Reuse a verified base scene for new views and labels.
+
 For [PCB and package exploded views](skills/cst-figures/references/exploded-view.md), supply bottom-up layer outlines and export PNG or SVG offline. [PCB modeling](skills/cst-modeling/references/geometry-review.md#同层实体合并) covers when to use Solid.Add.
 
 ## Start with a CSV

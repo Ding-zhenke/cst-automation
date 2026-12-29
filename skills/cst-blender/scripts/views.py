@@ -7,8 +7,34 @@ import math
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import sys
+
+
+def find_blender(explicit=None):
+    """Prefer a pinned executable, then PATH and versioned Windows installs."""
+    pinned = explicit or os.environ.get("BLENDER_EXE")
+    if pinned:
+        path = Path(pinned).expanduser().resolve(strict=True)
+        if not path.is_file():
+            raise ValueError(f"Expected Blender executable: {path}")
+        return str(path)
+    found = shutil.which("blender")
+    if found:
+        return found
+    for variable in ("ProgramW6432", "ProgramFiles", "LOCALAPPDATA"):
+        if not os.environ.get(variable):
+            continue
+        root = Path(os.environ[variable])
+        if variable == "LOCALAPPDATA":
+            root /= "Programs"
+        candidates = (root / "Blender Foundation").glob("Blender */blender.exe")
+        versions = [(tuple(map(int, m[1].split("."))), path) for path in candidates
+                    if path.is_file() and (m := re.fullmatch(r"Blender (\d+(?:\.\d+)*)", path.parent.name))]
+        if versions:
+            return str(max(versions)[1])
+    return None
 
 
 def read(path):
@@ -345,10 +371,21 @@ def run_blender(src, dest, recipe):
     write(dest/"report.json", report)
 
 
+def background(executable, script, dest, paths):
+    command = [executable, "--background", "--factory-startup", "--disable-autoexec",
+               "--python-exit-code", "1", "--python", str(Path(script).resolve()), "--",
+               *map(str, paths)]
+    with (dest/"blender.log").open("wb") as log:
+        proc = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
+                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    if proc.returncode:
+        raise SystemExit(f"Blender failed ({proc.returncode}), see {dest/'blender.log'}")
+
+
 def launch(script, description, check_plan, *, require_plan=False):
     """Run a sibling script in an isolated background Blender process."""
     parser = argparse.ArgumentParser(description=description)
-    parser.add_argument("--blender", required=True)
+    parser.add_argument("--blender")
     parser.add_argument("--input", type=Path, required=True)
     parser.add_argument("--plan", type=Path, required=require_plan)
     parser.add_argument("--output", type=Path, required=True)
@@ -360,17 +397,13 @@ def launch(script, description, check_plan, *, require_plan=False):
     plan = args.plan.resolve(strict=True) if args.plan else None
     if plan:
         check_plan(read(plan), plan.parent)
+    if dest.exists():
+        raise FileExistsError(dest)
+    executable = find_blender(args.blender)
+    if not executable:
+        parser.error("Blender missing. Set --blender or BLENDER_EXE.")
     dest.mkdir(parents=True, exist_ok=False)
-    command = [args.blender, "--background", "--factory-startup", "--disable-autoexec",
-               "--python-exit-code", "1", "--python", str(Path(script).resolve()), "--",
-               str(source), str(dest)]
-    if plan:
-        command.append(str(plan))
-    with (dest/"blender.log").open("wb") as log:
-        proc = subprocess.run(command, stdout=log, stderr=subprocess.STDOUT,
-                              creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
-    if proc.returncode:
-        raise SystemExit(f"Blender failed ({proc.returncode}), see {dest/'blender.log'}")
+    background(executable, script, dest, [source, dest] + ([plan] if plan else []))
     return dest, plan
 
 

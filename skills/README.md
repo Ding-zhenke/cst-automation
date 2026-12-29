@@ -41,6 +41,7 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 | 当前请求 | 首选技能 | 何时追加 |
 |---|---|---|
+| 三维结构示意图、装配预览、剖切和局部特写 | [三维示意图](cst-blender/SKILL.md) | 优先复用场景或直接使用几何参数，自动探测 Blender，参数图可回退 Python。二维图走[绘图](cst-figures/SKILL.md)。 |
 | 整机展开、分件讲解和芯片特写 GIF | [Blender 爆炸动画](cst-blender/SKILL.md) | 复用静态分件与毫米位移，先审分镜，再渲染和检查循环。 |
 | 复用 .blend、三维爆炸图、局部放大、只换指定材质 | [Blender 场景复用](cst-blender/SKILL.md) | 直接后台打开，核对分件和相机，另存并重开。 |
 | 已有 CST 三维实体转 Blender、分件 STL 或 .blend | [CST 到 Blender](cst-blender/SKILL.md) | 使用所属会话副本，按组件、材料及全局毫米坐标重开核验。 |

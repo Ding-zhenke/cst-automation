@@ -1,9 +1,13 @@
 ---
 name: cst-blender
-description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender 或 .blend，按零件保留组件、材料、全局位置和尺度，后台保存并重开核验。复用 .blend 绘制三维爆炸图、装配分解 GIF 动画、部件讲解、芯片特写、局部放大、还原装配或仅修改指定材质。CST solid export, Blender assembly, exploded-view GIF, detail camera and material edits.
+description: 根据尺寸或建模参数画三维结构示意图，自动探测 Blender，后台渲染、剖切、标注和复用场景。从 CST MWS 导出实体到 .blend，保留组件、材料、全局位置和尺度。复用 .blend 绘制爆炸图、装配 GIF、芯片特写或修改材质。3D structure schematic, Blender render, CST solid export, exploded-view GIF.
 ---
 
 # CST 到 Blender 与场景复用
+
+## 三维结构示意图
+
+优先复用与本次几何相符的场景。有尺寸或建模参数时直接用[参数化示意图](references/structure.md)，先出小图，复用基准场景出正式图。只需该节和对应短方案。脚本按指定路径、BLENDER_EXE、PATH、Windows 常规安装目录查找 Blender。参数示意图缺少 Blender 时自动由 Python 出图。
 
 ## 已有 .blend
 
@@ -21,12 +25,10 @@ description: 从已保存的 CST MWS 工程导出实际三维实体到 Blender �
 $skills = (Resolve-Path .\skills).Path
 $py = (Resolve-Path .\.venv\Scripts\python.exe).Path
 $source = (Resolve-Path .\example.cst).Path
-$blender = $env:BLENDER_EXE
-if (-not $blender) { $blender = (Get-Command blender.exe -CommandType Application -ErrorAction Stop).Source }
 $out = "$PWD\work\assembly.blend"
 & "$skills\keysight-ads-simulation\scripts\invoke_hidden.ps1" -Executable $py -ArgumentList @(
   "$skills\cst-blender\scripts\convert.py", '--source', $source, '--reference', $conversationRef,
-  '--project-id', 'assembly01', '--blender', $blender, '--output', $out)
+  '--project-id', 'assembly01', '--output', $out)
 exit $LASTEXITCODE
 ```
 

@@ -1,3 +1,15 @@
+## 2026-12-29 — Parameter-driven 3D schematics (0.4.12)
+
+The six-part example in the [structure guide](../skills/cst-blender/references/structure.md)
+ran with automatic Blender 5.2 discovery on Windows. Both orthographic cameras
+rendered in preview and final sizes. The final pass reused the verified base
+scene. Reopening confirmed six mesh identities, millimetre bounds, material
+slots and visibility. A second reuse moved the chip and wire by 1.8 mm,
+hid the via and rendered an overview and a close-up. An X section through a
+box stack and a cylindrical pin rendered with closed caps. The Python renderer
+produced both annotated-example views using the same projection and opaque
+shading. The inputs were illustrative dimensions, independent of CST.
+
 ## 2026-12-29 — SAT import after a transient blank window (0.4.11)
 
 CST Studio Suite 2026, isolated session, one worker and one new DE.

@@ -33,17 +33,19 @@ def convert(blender, manifest, output):
 
 
 def main():
+    from views import find_blender
     parser = argparse.ArgumentParser(description=__doc__)
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--source", type=Path)
     group.add_argument("--manifest", type=Path)
     parser.add_argument("--reference", type=Path)
     parser.add_argument("--project-id")
-    parser.add_argument("--blender", required=True, type=Path)
+    parser.add_argument("--blender", type=Path)
     parser.add_argument("--output", required=True, type=Path)
     args = parser.parse_args()
     output = args.output.resolve()
-    if output.suffix != ".blend" or not args.blender.is_file():
+    executable = find_blender(args.blender)
+    if output.suffix != ".blend" or not executable:
         parser.error("Provide Blender executable and a new .blend path")
     output.parent.mkdir(exist_ok=True, parents=True)
     receipt = output.with_suffix(".receipt.json")
@@ -100,7 +102,7 @@ def main():
         manifest = args.manifest.resolve(strict=True)
     evidence.update(manifest=str(manifest), manifest_sha256=digest(manifest))
     record()
-    report = convert(str(args.blender.resolve()), manifest, output)
+    report = convert(executable, manifest, output)
     evidence.update(blend_sha256=digest(output), objects=len(report["parts"]),
                     triangles=report["triangles"], max_error_mm=report["max_error_mm"])
     record()

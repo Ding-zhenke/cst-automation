@@ -42,10 +42,8 @@
 ```powershell
 $skills = (Resolve-Path .\skills).Path
 $py = (Resolve-Path .\.venv\Scripts\python.exe).Path
-$blender = $env:BLENDER_EXE
-if (-not $blender) { $blender = (Get-Command blender.exe -CommandType Application -ErrorAction Stop).Source }
 & "$skills\keysight-ads-simulation\scripts\invoke_hidden.ps1" -Executable $py -ArgumentList @(
-  '-B', "$skills\cst-blender\scripts\animate.py", '--blender', $blender,
+  '-B', "$skills\cst-blender\scripts\animate.py",
   '--input', (Resolve-Path .\work\assembly.blend).Path,
   '--plan', (Resolve-Path .\work\show.json).Path, '--output', "$PWD\work\show01")
 exit $LASTEXITCODE

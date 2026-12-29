@@ -9,13 +9,11 @@
 ~~~powershell
 $skills = (Resolve-Path .\skills).Path
 $py = (Resolve-Path .\.venv\Scripts\python.exe).Path
-$blender = $env:BLENDER_EXE
-if (-not $blender) { $blender = (Get-Command blender.exe -CommandType Application -ErrorAction Stop).Source }
 $source = (Resolve-Path .\work\assembly.blend).Path
 $plan = (Resolve-Path .\work\view.json).Path
 $out = "$PWD\work\view01"
 & "$skills\keysight-ads-simulation\scripts\invoke_hidden.ps1" -Executable $py -ArgumentList @(
-  '-B', "$skills\cst-blender\scripts\views.py", '--blender', $blender,
+  '-B', "$skills\cst-blender\scripts\views.py",
   '--input', $source, '--plan', $plan, '--output', $out)
 exit $LASTEXITCODE
 ~~~

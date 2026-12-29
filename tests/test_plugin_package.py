@@ -116,6 +116,9 @@ def test_plugin_is_self_contained_and_preserves_skills(tmp_path):
         assert {"README.md", "skills/keysight-ads-simulation/LICENSE",
                 "skills/keysight-ads-simulation/agents/openai.yaml",
                 "skills/cst-figures/assets/research.mplstyle",
+                "skills/cst-blender/scripts/structure.py",
+                "skills/cst-blender/scripts/views.py",
+                "skills/cst-blender/references/structure.md",
                 "skills/cst-sessions/scripts/check_workflow.py",
                 "skills/keysight-ads-schematic/scripts/ideal_bias_tee.py",
                 "skills/keysight-ads-simulation/scripts/invoke_hidden.ps1"} <= names
