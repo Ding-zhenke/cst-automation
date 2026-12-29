@@ -1,5 +1,21 @@
 # cst-automation 与领域包的公共接口
 
+## 0.4.11 — Transient Qt window during a saved SAT import
+
+Workers advertising `sat-transient-review-v1` can verify a returned single
+`import_sat` in an owned background modeling plan before publishing its
+receipt. A successful recovery records `completion_evidence.import_review`,
+the original monitor evidence and a bounded read of the existing open tab.
+It requires a complete preceding inspection, an exact saved checkpoint,
+unchanged identities and reviewed input, and a matching native solid delta.
+The normal subsequent inspect remains the dependency for the next stage.
+This adds no public mutation or general fence override. Previously stopped
+jobs retain their original status.
+
+`retire_closed_working_project` also accepts the last native tab's successful
+`close_project(release_if_empty=True)` with an identified, verified DE exit
+and no registered environment. Retirement itself remains metadata-only.
+
 ## 0.4.7 — 同拓扑多参数工况共用一个 MWS 工程
 
 同拓扑、多取值的独立 EM 工况默认采用 CST Parameter Sweep。先单独提交

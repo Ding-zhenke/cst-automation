@@ -642,6 +642,9 @@ class DialogMonitor:
         self._thread = None
         self._state = dict(state='clear', attention_required=False, dialogs=[])
         self.failure = None
+        # Count transitions as well as keeping the first failure. A later
+        # clear must not hide an intervening warning or failed window scan.
+        self.failure_events = 0
         self._finished = None
 
     def snapshot(self):
@@ -656,8 +659,11 @@ class DialogMonitor:
             if state == self._state:
                 return
             self._state = copy.deepcopy(state)
-            if state['state'] in ('blocked_by_dialog', 'dialog_detected', 'timeout', 'monitor_error') and self.failure is None:
-                self.failure = copy.deepcopy(state)
+            if state['state'] != 'clear':
+                self.failure_events += 1
+                if self.failure is None and state['state'] in (
+                        'blocked_by_dialog', 'dialog_detected', 'timeout', 'monitor_error'):
+                    self.failure = copy.deepcopy(state)
         if self.on_event:
             try:
                 self.on_event(copy.deepcopy(state))

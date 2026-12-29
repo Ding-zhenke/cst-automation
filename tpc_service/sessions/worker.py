@@ -13,6 +13,7 @@ from .diagnostics import mark_stage, exception_diagnostics, exception_repr
 from .manager import FENCED_OPERATIONS
 from . import idle, model_build, model_exports
 from .job_index import JobIndex
+from . import sat_review
 from .schematic_recovery import OPERATION as SCHEMATIC_RECOVERY, ROLLBACK_ERROR, returned_vba_error
 
 
@@ -331,6 +332,7 @@ def run(folder):
             state['worker_capabilities'].append('native-static-sp-v3')
             from cst_automation.discrete_ports import CAPABILITY as DISCRETE_READ_CAPABILITY
             state['worker_capabilities'].append(DISCRETE_READ_CAPABILITY)
+            state['worker_capabilities'].append(sat_review.CAPABILITY)
             # A running journal means an uncertain SDK side effect. Never requeue it.
             uncertain = list(state.get('uncertain_jobs') or [])
             # Audit the original receipts once at process start. This also
@@ -343,7 +345,8 @@ def run(folder):
                     from .native import file_digest
                     checkpoint = read(folder / 'checkpoints' / (job['job_id'] + '.json'))
                     project = state['projects'].get(job['params'].get('project_id'))
-                    if (checkpoint and project and checkpoint.get('fingerprint') == job['fingerprint']
+                    if (not sat_review.single_import(job) and checkpoint and project
+                            and checkpoint.get('fingerprint') == job['fingerprint']
                             and Path(project['path']).is_file()
                             and file_digest(project['path']) == checkpoint.get('saved_digest')):
                         job.update(status='succeeded', result=checkpoint, recovered_from_checkpoint=True)
@@ -427,15 +430,25 @@ def run(folder):
                     result = runtime.execute(job)
                     mark_stage(runtime, 'worker.monitor_finalize')
                 monitor_failure, monitor_snapshot = _monitor_completion(monitor)
+                review = None
                 if monitor_failure:
-                    raise ServiceError('cst_dialog_blocked', 'Operation returned after a detected CST dialog; inspect evidence',
-                                       diagnostics=monitor_failure)
+                    if sat_review.single_import(job):
+                        try:
+                            review = sat_review.review(runtime, job, result, monitor, monitor_snapshot)
+                        except Exception as exc:
+                            job['import_review_refusal'] = exception_repr(exc)
+                    if not review:
+                        raise ServiceError('cst_dialog_blocked', 'Operation returned after a detected CST dialog; inspect evidence',
+                                           diagnostics=monitor_failure)
                 from .workflow import record_success
                 record_success(runtime, job)
                 job.update(status='succeeded', result=result, finished_at=time.time())
                 job['worker_runtime'] = _worker_runtime_info()
                 job['completion_evidence'] = dict(decision='succeeded', reason='operation_returned_without_monitor_failure',
                                                  monitor_failure_seen=False, final_monitor_snapshot=monitor_snapshot)
+                if review:
+                    job['completion_evidence'].update(reason='verified_sat_after_transient_window',
+                                                      monitor_failure_seen=True, import_review=review)
             except Exception as exc:
                 error = _error_for_exception(exc, runtime, job)
                 monitor_failure, monitor_snapshot = _monitor_completion(monitor, prior_failure=monitor_failure)
@@ -444,8 +457,18 @@ def run(folder):
                     _finish_failed_job(job, error, state, monitor_failure=monitor_failure, monitor_snapshot=monitor_snapshot)
                     write(folder / 'session.json', state)
             with lock(folder / 'state.lock'):
-                write(folder / 'jobs' / (job['job_id'] + '.json'), job)
                 state = read(folder / 'session.json')
+                if (job.get('completion_evidence', {}).get('import_review')
+                        and (state['sequence'] != job['sequence'] or state['status'] != 'ready'
+                             or state.get('uncertain_jobs') or state.get('close_requested')
+                             or any(state.get(k) != job['build_attempt'][k] for k in ('worker', 'environment')))):
+                    error = ServiceError('cst_dialog_blocked', 'Session changed during SAT review',
+                                         diagnostics=monitor_failure).to_dict()
+                    job['result'] = None
+                    _finish_failed_job(job, error, state, monitor_failure=monitor_failure,
+                                       monitor_snapshot=monitor_snapshot)
+                    write(folder / 'session.json', state)
+                write(folder / 'jobs' / (job['job_id'] + '.json'), job)
                 if job['operation'] == model_build.DISCARD and job['status'] == 'succeeded':
                     model_build.finish(state, job)
                     write(folder / 'session.json', state)

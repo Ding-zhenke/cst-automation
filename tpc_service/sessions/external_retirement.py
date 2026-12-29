@@ -44,7 +44,7 @@ def _close_receipt(jobs, job_id, project_id):
                 and params.get('project_id') == result.get('project_id') == project_id
                 and params.get('retire', False) is False
                 and result.get('backend') == 'cst' and result.get('saved') is True
-                and result.get('tab_closed') is True and result.get('environment_closed') is False
+                and result.get('tab_closed') is True
                 and result.get('retired') is False and not result.get('already_closed'))
 
     latest = max((j for j in jobs.values() if actual_close(j)),
@@ -167,6 +167,15 @@ def retire(manager, session_id, credential, project_id, *, working_path, expecte
         _require(record.get('saved_digest') == expected_digest,
                  'session_digest_mismatch', 'Requested digest differs from the registered save')
         closed = _close_receipt(jobs, close_job_id, project_id)
+        result = closed['result']
+        if result.get('environment_closed') is not False:
+            identity = result.get('released_environment')
+            _require(result.get('environment_closed') is True and state.get('environment') is None
+                     and closed['params'].get('release_if_empty') is True
+                     and result.get('release_reason') == 'exit_verified' and isinstance(identity, dict)
+                     and type(identity.get('pid')) is int and identity['pid'] > 0
+                     and identity.get('started') and identity.get('image'),
+                     'session_retirement_requires_closed', 'Missing verified native exit for the last tab')
 
         _check_claims(folder, state, jobs, project_id, path, own=True)
         for state_path in manager.root.glob('ses-*/session.json'):

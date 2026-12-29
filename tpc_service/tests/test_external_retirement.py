@@ -48,6 +48,29 @@ def scenario(tmp_path, monkeypatch):
     return manager, folder, path, request
 
 
+@pytest.mark.parametrize('issue', [None, 'missing_id', 'reason', 'implicit', 'still_registered'])
+def test_last_tab_verified_exit(scenario, issue):
+    manager, folder, path, request = scenario
+    journal = folder / 'jobs/job-close.json'
+    job = read(journal)
+    identity = dict(pid=42, started=1, image='cst')
+    job['params']['release_if_empty'] = issue != 'implicit'
+    job['result'].update(environment_closed=True, released_environment=identity,
+                         release_reason='already_exited' if issue == 'reason' else 'exit_verified')
+    if issue == 'missing_id':
+        identity.pop('started')
+    if issue == 'still_registered':
+        state = folder / 'session.json'
+        write(state, dict(read(state), environment=identity))
+    write(journal, job)
+    if issue:
+        with pytest.raises(ServiceError, match='verified native exit'):
+            manager.retire_closed_working_project(**request)
+    else:
+        assert manager.retire_closed_working_project(**request)['retired']
+    assert read(journal) == job and path.exists()
+
+
 def test_offline_receipt_and_idempotency(scenario):
     manager, folder, path, request = scenario
     close_path = folder / 'jobs/job-close.json'

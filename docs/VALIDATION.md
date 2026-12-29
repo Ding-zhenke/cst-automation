@@ -1,3 +1,21 @@
+## 2026-12-29 — SAT import after a transient blank window (0.4.11)
+
+CST Studio Suite 2026, isolated session, one worker and one new DE.
+Two temporary MWS projects used the same 2 mm SAT cube, 2 mm PEC
+reference cube and 1 mm gap. The control imported once with no event.
+For the second project a test-only wrapper injected one blank Qt monitor
+event followed by the actual clear snapshot after the SDK returned.
+The window did not recur spontaneously. Import, rebuild, save, idle checks,
+solid enumeration and material changes used the real SDK.
+
+The second import recorded `verified_sat_after_transient_window` and one
+new solid (default, 8 mm³). An independent inspect preceded the PEC
+assignment. Final readback showed both solids as PEC, 8 mm³ each, with one
+import call in the task. No solver started. Both projects were saved, closed,
+retired and removed. The final close returned `exit_verified`. The test
+worker exited. A separate offline replay matched 23 existing and 11 added
+solids and the later material checks from the original incident.
+
 ## 2026-12-23 — Native solid transfer to Blender (0.4.8)
 
 CST Studio Suite 2026, owned temporary copy of a three-piece coaxial

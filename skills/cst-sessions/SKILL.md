@@ -33,6 +33,8 @@ CST 空闲由所属会话自动核对。不要询问用户是否空闲，也不�
 
 ## 异常、交接与关闭
 
+单独的 SAT/SAB 导入阶段应保留前一阶段完整实体读回，并列明新增实体的体积和材料。若使用 CAD 临时材料，在下一阶段逐一赋值并核对。支持 `sat-transient-review-v1` 的 worker 可在保存后[自动复核一次短暂空白窗口](../../docs/guides/session_completion_monitor_evidence.md)。遇到 `verified_sat_after_transient_window`，跟踪原任务的下一份独立读回，避免重复导入。
+
 - 超时、断线、未知任务或 worker 失联时，先查原 job、进程、弹窗及工程，按[接续原任务](references/session-operations.md#接续原任务)恢复原队列。有恢复或维护需求时才读[相应异常与交接分支](references/session-operations.md#按现场选择处理程序)。
 - 交付时按[工程交付与过程工程清理](../cst-project-lifecycle/SKILL.md)主动收尾本任务的过程工程。单个标签用 `close_project`，结束时加 `release_if_empty=true`，核实空 DE 已退出。用户要求结束整个 DE 时用 `close` 并核实进程退出。使用稳定的 request-id。
 - 核对实际加载的解释器、模块和 worker 能力时查[环境与能力](references/runtime.md)。版本更新后以当前 worker 的能力读回为准。私有凭据和工程资料留在当前工程环境。

@@ -58,6 +58,8 @@ environment_closed=False、files_deleted=False 和 saved_digest。该回执不�
 
 ## 显式外部 working_path 的管理端退休
 
+0.4.11 起，最后一个标签用 `release_if_empty=true` 关闭后，管理端也接受原生 `exit_verified` 回执。要求回执含释放的进程身份且会话已无登记 DE。退出证据在原关闭回执中，退休本身只更新登记。
+
 同一任务曾以 `authorize_working_path=True` 登记外部过程工程时，先通过原 `close_project` 完成保存和原生关闭。使用原会话引用调用独立管理端接口，沿用已关闭的 `working` 工程登记。提供实际完成原生关闭的最新成功 job ID。
 
 ```python

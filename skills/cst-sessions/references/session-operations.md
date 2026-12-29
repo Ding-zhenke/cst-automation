@@ -21,6 +21,8 @@ exit $LASTEXITCODE
 
 ## 接续原任务
 
+0.4.11 起，单次 `import_sat` 遇到原 worker 丢失且只有保存检查点时保留 `needs_reconcile`，优先于下述通用检查点规则。原 worker 已发布成功回执时沿用原任务游标，详见[监测与导入复核](../../../docs/guides/session_completion_monitor_evidence.md)。
+
 超时、断线或宿主启动失败时保留结构化错误及 `stage/submission_state/next_step`，按[状态查询](#状态查询与提交)定位原 job，核对进程身份、弹窗、目标工程与已保存基线。需要恢复时在同一引用上调用 `resume`。保留原请求和工程，避免重交、复制工程、强停或重放未知写入。
 
 worker 存活时接回原队列并跟踪原 job。worker 丢失后，接替 worker 检查原 `running` 记录。对应 job 的 checkpoint 必须与原 job 的 `fingerprint` 一致，且登记的工程文件存在、磁盘摘要与 checkpoint 的 `saved_digest` 一致。匹配时原 job 记为 `succeeded`、`recovered_from_checkpoint=true`，结果来自该 checkpoint。缺少或不匹配时原 job 转为 `needs_reconcile`，保留现场供审阅。`resume` 后用 `job --job-id JOB_ID` 核实原任务的实际状态和回执。重连 DE 核对 PID、启动时间与镜像路径；受限环境的空进程列表不证明宿主空闲。恢复失败不改为连接任意窗口。
