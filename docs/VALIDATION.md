@@ -1,3 +1,21 @@
+## 2026-12-30 — Inherited F-solver limits and T-solver excitation plans (0.4.14)
+
+The two Automatic intervals in the [F-solver example](../skills/cst-f-solver-settings/SKILL.md)
+emitted empty From and To arguments, with one adaptation sample followed by
+an uncapped sampling row. Offline tests checked single-sided inheritance,
+explicit zero, fixed intervals, rejection before batch writes, and old worker
+refusal at submission and execution. CST 2026 Help documents the blank-limit
+behavior under FDSolver.AddSampleInterval and Frequency Domain Solver Parameters.
+
+The [T-solver planner](../skills/cst-t-solver-settings/SKILL.md) was exercised
+from the built wheel with 51,882 combinations of port counts from 1 to 12,
+mirror pair counts and required source subsets. Every required source remained
+in the plan. For every nontrivial test mapping, the predicted group count
+matched the generated Solver.DefSParaSymm blocks. Six swapped pairs yielded
+36 groups and six candidate excitations for a twelve-port matrix.
+These checks used offline fixtures. Native frequency-table persistence, actual
+stimulations, convergence and timing require a corresponding CST project run.
+
 ## 2026-12-29 — Parameter-driven 3D schematics (0.4.12)
 
 The six-part example in the [structure guide](../skills/cst-blender/references/structure.md)

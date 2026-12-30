@@ -328,6 +328,11 @@ class SessionManager:
                     and state.get('worker') and alive(state['worker'])
                     and HISTORY_CAPABILITY not in state.get('worker_capabilities', [])):
                 raise ServiceError('workflow_worker_upgrade_required', 'Content-bound settings history requires a compatible idle worker')
+            from .model_api import FD_INHERIT_BAND_CAPABILITY, uses_fd_inherited_band
+            if (operation == 'model_api' and uses_fd_inherited_band(params['calls'])
+                    and state.get('worker') and alive(state['worker'])
+                    and FD_INHERIT_BAND_CAPABILITY not in state.get('worker_capabilities', [])):
+                raise ServiceError('workflow_worker_upgrade_required', 'Blank FD sampling limits require a compatible idle worker')
             from .model_api import uses_hf_tet_adaptation_controls, HF_TET_ADAPTATION_CAPABILITY
             from .model_api import uses_hf_tet_curvature, HF_TET_CURVATURE_CAPABILITY
             from .model_api import uses_hf_tet_curvature_policy, HF_TET_CURVATURE_POLICY_CAPABILITY

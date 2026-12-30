@@ -280,6 +280,8 @@ End With"""
         """Append typed F-solver sample/adaptation intervals and sparse sweep controls.
 
         Separate solve samples, mesh-adaptation points and interpolated outputs.
+        Set start or stop to None or "" on non-Single intervals to inherit
+        the corresponding model frequency limit. Keep both keys explicit.
         No solver reset/selection, rebuild, save or solve; readback is unverified.
         Only explicit replace_intervals=True replaces existing interval rows.
         """

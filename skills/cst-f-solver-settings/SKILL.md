@@ -31,7 +31,20 @@ description: CST 频域 F 求解器设置建议。用于跨多个倍频程的宽
 1. 在同一工程定义有单位说明的 `fmin`、`fmax`，调用 `app.set_frequency_range("fmin", "fmax")`。已有工程沿用原参数名和公式。检查几何、端口与参考面是否也引用这两个量，确保切段时器件保持一致。
 2. 切换时成对更新上下限，核对 Max.Range、两行空端点、固定采样点、自适应点和监视器。已有固定行按段审阅，避免旧频段继续参与。先保全已有结果。
 3. 原生表已随全局范围联动时，仅切换参数。批量计算按[参数研究](../cst-parameter-study/SKILL.md)配置，每段一个独立序列，各含一对单值，如 `{"fmin":[18],"fmax":[80]}`。三段共三个工况。把两个三值列表放进同一序列会产生九种组合。
-4. 脚本配置先查[模型频带与采样行](../cst-mesh-frequency/references/frequency-and-adaptation.md#模型频带与采样行)。当前 `configure_fd_frequency` 的 start、stop 要求数值，`samples=None` 只留空数量。优先保留原生空端点。若只能写固定端点，按段同步重设两行数值范围并核对，再运行该段。仅在确认替换整张采样表时使用 `replace_intervals=True`。
+4. 脚本配置先查[模型频带与采样行](../cst-mesh-frequency/references/frequency-and-adaptation.md#模型频带与采样行)。从 0.4.14 起，所属会话检查 worker 具备 `fd-inherit-model-band-v1`。保留现有匹配表。确认整表替换且已开启四面体自适应时，一次写入下列配置。
+
+```python
+app.set_frequency_range("fmin", "fmax")
+app.configure_fd_frequency({
+    "replace_intervals": True,
+    "sampling_intervals": [
+        {"start": None, "stop": None, "spacing": "automatic", "samples": 1, "adaptation": True},
+        {"start": None, "stop": None, "spacing": "automatic", "samples": None, "adaptation": False},
+    ],
+})
+```
+
+`start`、`stop` 分别对应 From、To。显式填 `None`、JSON 的 `null` 或空字符串均可留空。两端都留空时，后续只改 `fmin` 和 `fmax`。仅留空一端时，另一端保持固定，逐段核对有效上下限顺序。数值 0 是显式端点。Single 行仍用两个相同的正频率。
 
 ## 逐段核验
 

@@ -69,6 +69,13 @@ def _numeric_text(value):
     return str(int(value)) if float(value).is_integer() else repr(float(value))
 
 
+def _interval_limit(value, label, spacing):
+    # Empty native range limits follow the project band on every rebuild.
+    if spacing != 'single' and (value is None or (isinstance(value, str) and value == '')):
+        return None
+    return _number(value, label, allow_zero=label == 'start' and spacing in ('automatic', 'linear'))
+
+
 def normalize_fd_frequency_settings(settings):
     """Validate the complete public settings schema without accessing CST.
 
@@ -95,14 +102,14 @@ def normalize_fd_frequency_settings(settings):
                 raise ValueError('Each interval requires start, stop, spacing, samples')
             adaptation = _boolean(item.get('adaptation', False), 'interval adaptation')
             spacing = _enum(item['spacing'], ('automatic', 'linear', 'logarithmic', 'single'), 'spacing')
-            start = _number(item['start'], 'start', allow_zero=spacing in ('automatic', 'linear'))
-            stop = _number(item['stop'], 'stop')
+            start = _interval_limit(item['start'], 'start', spacing)
+            stop = _interval_limit(item['stop'], 'stop', spacing)
             if spacing == 'single':
                 if start != stop or _integer(item['samples'], 'samples') != 1:
                     raise ValueError('Single intervals require equal bounds and samples=1')
                 samples = 1
             else:
-                if start >= stop:
+                if start is not None and stop is not None and start >= stop:
                     raise ValueError('Frequency intervals require start < stop')
                 if item['samples'] is None and spacing == 'automatic':
                     samples = None
@@ -195,8 +202,10 @@ def configure_fd_frequency(app, settings):
     spacing_names = dict(automatic='Automatic', linear='Equidistant', logarithmic='Logarithmic', single='Single')
     for item in requested.get('sampling_intervals', ()):
         samples = '' if item['samples'] is None else str(item['samples'])
+        start = '' if item['start'] is None else _numeric_text(item['start'])
+        stop = '' if item['stop'] is None else _numeric_text(item['stop'])
         commands.append('FDSolver.AddSampleInterval '
-                        f'"{_numeric_text(item["start"])}", "{_numeric_text(item["stop"])}", '
+                        f'"{start}", "{stop}", '
                         f'"{samples}", "{spacing_names[item["spacing"]]}", {item["adaptation"]}')
         if item['start'] == 0:
             warnings.append('CST ignores the zero Equidistant sample or replaces the zero Automatic lower limit; this does not request a DC solve.')

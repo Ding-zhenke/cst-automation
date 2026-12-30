@@ -57,11 +57,52 @@ def _basis_reviewed(spec):
             isinstance(spec.get('physical_basis'), str) and bool(spec['physical_basis'].strip()))
 
 
-def generate_mirror_vba(spec):
-    """Return a configuration-only Solver history block, using reviewed scalar equality."""
-    groups = _groups(_mapping(spec))
+def _reviewed_mapping(spec):
+    mapping = _mapping(spec)
     if not _basis_reviewed(spec):
         raise ValueError('Provide physical_basis and explicitly set confirmed_equal_phase to true')
+    return mapping
+
+
+def plan_mirror_excitations(spec):
+    """Estimate source coverage for a full single-mode matrix under one reflection.
+
+    Each fixed port needs its own reflection. One column per swapped pair
+    determines its partner after permuting the receiving ports. Both sources
+    remain in the plan when both have independent field requirements.
+    """
+    mapping = _reviewed_mapping(spec)
+    required = spec.get('required_excitations', [])
+    if not isinstance(required, list):
+        raise ValueError('required_excitations must be a list of port numbers')
+    sources = {_port(i) for i in required}
+    if not sources.issubset(mapping):
+        raise ValueError('required_excitations contains a port outside port_mirror')
+    partners = []
+    pairs = 0
+    for port in sorted(mapping):
+        other = mapping[port]
+        if port > other:
+            continue
+        if port == other:
+            sources.add(port)
+            continue
+        pairs += 1
+        if port in sources and other in sources:
+            continue
+        representative = other if other in sources else port
+        sources.add(representative)
+        partners.append(dict(source=representative, mirrored=mapping[representative]))
+    # Per swapped pair: one reflection group, one per fixed port, and
+    # two transmission groups shared with each other swapped pair.
+    return dict(port_count=len(mapping), symmetry_group_count=pairs * (len(mapping) - pairs),
+                planned_excitations=sorted(sources), planned_count=len(sources),
+                mirrored_columns=partners, potential_saved_count=len(mapping) - len(sources))
+
+
+def generate_mirror_vba(spec):
+    """Return a configuration-only Solver history block, using reviewed scalar equality."""
+    groups = _groups(_reviewed_mapping(spec))
     lines = ['With Solver', ' .ResetSParaSymm']
     for group in groups:
         lines.append(' .DefSParaSymm')
@@ -274,6 +315,7 @@ def verify_saved_mirror(path, spec):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(required=True, dest='command')
+    sub.add_parser('plan', help='estimate independent full-matrix excitations').add_argument('spec', type=Path)
     sub.add_parser('generate', help='print a configuration-only VBA block').add_argument('spec', type=Path)
     verify = sub.add_parser('verify', help='audit a saved native project or history')
     verify.add_argument('spec', type=Path)
@@ -281,6 +323,9 @@ def main(argv=None):
     args = parser.parse_args(argv)
     try:
         spec = json.loads(args.spec.read_bytes())
+        if args.command == 'plan':
+            print(json.dumps(plan_mirror_excitations(spec), indent=2))
+            return 0
         if args.command == 'generate':
             print(generate_mirror_vba(spec))
             return 0

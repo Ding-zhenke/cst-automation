@@ -7,6 +7,7 @@ FEM_SETTINGS_CAPABILITY = 'fem-settings-no-rebuild-v1'
 FEM_DISCRETE_CAPABILITY = 'fem-discrete-sweep-v1'
 MESH_SETTINGS_CAPABILITY = 'mesh-settings-no-rebuild-v1'
 MODEL_BAND_CAPABILITY = 'model-band-no-rebuild-v1'
+FD_INHERIT_BAND_CAPABILITY = 'fd-inherit-model-band-v1'
 HF_TET_ADAPTATION_CAPABILITY = 'hf-tet-adaptation-controls-v1'
 HF_TET_ORDER_CAPABILITY = 'hf-tet-order-controls-v1'
 HF_TET_CURVATURE_CAPABILITY = 'hf-tet-curvature-order-v1'
@@ -40,6 +41,17 @@ SETTINGS_ONLY_METHODS = frozenset(('clear_em_results', 'configure_td_controls',
 
 def settings_only(calls):
     return bool(calls) and all(call.get('method') in SETTINGS_ONLY_METHODS for call in calls)
+
+
+def uses_fd_inherited_band(calls):
+    """Detect blank From/To fields after validation, including keyword calls."""
+    for call in calls:
+        if call['method'] == 'configure_fd_frequency':
+            settings = call['args'][0] if call.get('args') else call['kwargs']['settings']
+            if any(row[key] in (None, '') for row in settings.get('sampling_intervals', ())
+                   for key in ('start', 'stop')):
+                return True
+    return False
 
 
 def uses_fem_discrete(calls):

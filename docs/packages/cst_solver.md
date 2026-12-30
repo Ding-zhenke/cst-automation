@@ -155,7 +155,10 @@ actual CPU threads must be checked in the native run log.
 
 `configure_fd_frequency(settings)` separates broadband intervals, mesh-adaptation
 frequencies and interpolated output resolution. Interval fields are start, stop,
-spacing, samples and optional boolean adaptation (False by default). Explicit
+spacing, samples and optional boolean adaptation (False by default).
+For a range, use `start=None` and/or `stop=None` to inherit the project's
+lower and/or upper frequency limit. Empty strings are equivalent. A Single
+row retains its equal positive numeric endpoints. Explicit
 `replace_intervals=True` replaces interval definitions; otherwise they append.
 `adaptation_frequencies` adds Single rows with adaptation True. Automatic-row
 adaptation is selectable: estimate electrical size and mesh cost first, using

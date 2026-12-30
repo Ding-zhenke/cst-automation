@@ -158,6 +158,7 @@ Ordinary `close_project` retains its save-first contract.
 
 - `cst_automation.isolator_bands.analyze_isolator_band` and `rank_candidates` accept directed carrier measurements, RF sweep grids, an anchor and joint limits. Band edges are sampled endpoints. Ranking can use bandwidth, mean or maximum insertion loss. This compatibility API belongs to the Python runtime and is distributed separately from the skills.
 - `cst_automation.sparameter_mirror.generate_mirror_vba` generates a settings block for a reviewed reciprocal single-mode map. `verify_saved_mirror` verifies the effective saved configuration against that map. [Input and command examples](../skills/cst-simulation/references/sparameter-mirror.md).
+- `cst_automation.sparameter_mirror.plan_mirror_excitations(spec)` or `python -m cst_automation.sparameter_mirror plan mirror.json` estimates full-matrix excitation coverage for the same reviewed map. Optional `required_excitations` lists ports whose independent fields are needed. The plan preserves these sources, reports candidate representatives and their mirror partners, and counts possible savings. It neither configures the source list nor verifies an actual run. The VBA generator only sets symmetry groups. Check field-source requirements separately in CST. [T-solver planning](../skills/cst-t-solver-settings/SKILL.md).
 - `cst_automation.carrier_field.export_field_basis` exports identified leaves through an already owned CST app. `setup.export_complex_field_ascii(..., grid=...)` supports native fixed-number subvolume sampling. `reconstruct_field` consumes a saved basis and direction-specific incident waves to write a complex field NPZ and provenance. [Field reconstruction](../skills/cst-circuit/references/fixed-carrier-field.md).
 - Project-owned workflow comparisons read named evidence selectors from both netlists, native geometry/port readbacks and SNP files. JSON and Markdown previews share the same parsed connection records. [Executable candidate comparison](../skills/cst-sessions/references/candidate-comparison.md).
 
@@ -2094,7 +2095,34 @@ unsupported. Mixed `configure_sweep` bounds stay numeric and reject strings.
 `setup.configure_fd_frequency(settings)` accepts a sparse mapping:
 `sampling_intervals` is a list of `{start, stop, spacing, samples}` with optional
 boolean `adaptation` (default False) and spacing
-`automatic|linear|logarithmic|single` and `samples=None` only for automatic;
+`automatic|linear|logarithmic|single` and `samples=None` only for automatic.
+For automatic, linear and logarithmic intervals, set either or both required
+`start` (From) and `stop` (To) fields to Python `None` (JSON `null`) or `""`
+to inherit that limit of the model frequency range. Receipts normalize blanks
+to `None`. CST receives literal empty arguments through `FDSolver.AddSampleInterval`.
+Numeric zero remains explicit. Both numeric limits must be ordered. With a
+blank, check the effective range after each parameter change. Single rows
+still require equal positive numeric limits and one sample. The session
+`model_api` checks `fd-inherit-model-band-v1` for blanks at submission and execution.
+
+For a reviewed replacement of the sampling table, with existing project
+parameters and tetrahedral mesh adaptation enabled, configure once:
+
+```python
+app.set_frequency_range("fmin", "fmax")
+app.configure_fd_frequency({
+    "replace_intervals": True,
+    "sampling_intervals": [
+        {"start": None, "stop": None, "spacing": "automatic", "samples": 1, "adaptation": True},
+        {"start": None, "stop": None, "spacing": "automatic", "samples": None, "adaptation": False},
+    ],
+})
+```
+
+Switch bands by updating the two model parameters together. Check any fixed
+monitor or adaptation frequencies separately. The sampling settings do not
+enable mesh adaptation or independently verify the effective frequency range.
+
 `adaptation_frequencies` is a list of positive single-frequency adaptation
 points. Optional `output_samples` (strict integer 3..2147483647; booleans,
 floats and strings rejected), `output_spacing`

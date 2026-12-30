@@ -35,10 +35,13 @@ required data and verify the old and new native run IDs, parameters and curves,
 including save/reopen when authorized. The model band is not the F-solver
 sampling table or evidence that DC or all retained HB products are covered.
 
-`configure_fd_frequency` interval endpoints and adaptation points currently
-accept numeric values only. They do not create parameter references or update
-the model band. Recheck those separately configured rows when changing band
-parameters; quoted model-band expressions alone do not establish their linkage.
+`configure_fd_frequency` accepts explicit `None` (JSON `null`) or `""` for either
+or both `start` and `stop` in automatic, linear and logarithmic intervals.
+Blank fields inherit the corresponding global limits. Use
+[`fmin` and `fmax` with two Automatic rows](../../cst-f-solver-settings/SKILL.md#用-fmin-和-fmax-切换)
+for parameter-driven switching. Session workers need `fd-inherit-model-band-v1`.
+Check each effective range, especially with one fixed limit. Single rows and
+explicit adaptation frequencies still require positive numeric values.
 
 For FIT hex meshes, legacy `Mesh.LinesPerWavelength` alone may not affect the
 modern generator. `set_mesh_auto` and `set_mesh_properties` also write the

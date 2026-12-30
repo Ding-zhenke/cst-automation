@@ -2,7 +2,8 @@ import json
 
 import pytest
 
-from cst_automation.sparameter_mirror import generate_mirror_vba, main, verify_saved_mirror
+from cst_automation.sparameter_mirror import (
+    generate_mirror_vba, main, plan_mirror_excitations, verify_saved_mirror)
 
 
 SPEC = dict(port_mirror={'1': 2, '2': 1, '3': 4, '4': 3},
@@ -16,6 +17,40 @@ def history(tmp_path, *blocks):
                        for i, block in enumerate(blocks)]}
     path.write_text(json.dumps(obj), encoding='utf-8')
     return path
+
+
+def test_plan_cli_and_required_field_sources(tmp_path, capsys):
+    path = tmp_path / 'mirror.json'
+    path.write_text(json.dumps(SPEC), encoding='utf-8')
+    assert main(['plan', str(path)]) == 0
+    plan = json.loads(capsys.readouterr().out)
+    assert plan['planned_excitations'] == [1, 3]
+    assert plan['potential_saved_count'] == 2
+    assert plan['symmetry_group_count'] == 4
+    plan = plan_mirror_excitations(dict(SPEC, required_excitations=[2, 3, 4]))
+    assert plan['planned_excitations'] == [2, 3, 4]
+    assert plan['mirrored_columns'] == [dict(source=2, mirrored=1)]
+
+
+@pytest.mark.parametrize('pairs,fixed', [(1, 0), (2, 1), (4, 4), (5, 1), (6, 0)])
+def test_mirror_plan_covers_all_rows_with_fixed_ports(pairs, fixed):
+    n = 2 * pairs + fixed
+    mapping = {i: (2 * pairs + 1 - i if i <= 2 * pairs else i) for i in range(1, n + 1)}
+    spec = dict(SPEC, port_mirror=mapping)
+    plan = plan_mirror_excitations(spec)
+    assert plan['planned_count'] == pairs + fixed
+    assert plan['symmetry_group_count'] == generate_mirror_vba(spec).count('.DefSParaSymm')
+    assert set(plan['planned_excitations']) | {p['mirrored'] for p in plan['mirrored_columns']} == set(mapping)
+
+
+def test_plan_without_swaps_and_invalid_inputs():
+    plan = plan_mirror_excitations(dict(SPEC, port_mirror={1: 1, 3: 3}))
+    assert plan['planned_excitations'] == [1, 3]
+    assert plan['potential_saved_count'] == plan['symmetry_group_count'] == 0
+    for change in (dict(required_excitations=[5]), dict(required_excitations='1'),
+                   dict(confirmed_equal_phase=False), dict(port_mirror={1: 2})):
+        with pytest.raises(ValueError):
+            plan_mirror_excitations(dict(SPEC, **change))
 
 
 def test_four_port_mirror_orbits_and_saved_rows(tmp_path):

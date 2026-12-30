@@ -292,6 +292,8 @@ def run(folder):
             state['worker_capabilities'].append(EXPLORATORY_SP_NETWORK_CAPABILITY)
             state['worker_capabilities'].append(SP_CAPABILITY)
             state['worker_capabilities'].append(HF_TET_ORDER_CAPABILITY)
+            from .model_api import FD_INHERIT_BAND_CAPABILITY
+            state['worker_capabilities'].append(FD_INHERIT_BAND_CAPABILITY)
             from cst_automation.fd_linear import LF_CAPABILITY
             state['worker_capabilities'].append(LF_CAPABILITY)
             from cst_automation.settings_history import CAPABILITY as HISTORY_CAPABILITY
