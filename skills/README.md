@@ -15,6 +15,8 @@
 
 Windows 非交互 Python 从首进程用[后台启动器](keysight-ads-simulation/scripts/invoke_hidden.ps1)。离线绘图可在沙箱内完成。首次原生 CST 或 ADS 命令使用有许可证的宿主，指定 `sandbox_permissions="require_escalated"`，按[执行环境](cst-sessions/references/task-routing.md#执行环境)核对。原生写入或求解按当前授权执行。
 
+Windows 上通过 CST SDK 打开、保存或另存工程前，先执行[工程路径检查](cst-sessions/SKILL.md#windows-工程路径)，防止中文路径写成乱码。
+
 ## 跨阶段提交
 
 涉及跨轮建模、场路交接、接续或优化时按[跨阶段提交](cst-sessions/references/task-routing.md#跨阶段提交)核对。

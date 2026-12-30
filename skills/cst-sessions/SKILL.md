@@ -9,6 +9,14 @@ description: Bind CST work to its owning conversation, check session or job stat
 
 首次 SDK 导入、许可证探测、原生 worker 启动或恢复（含 `resume`），以及后续原生调用，均在有许可证的宿主执行。Codex 命令指定 `sandbox_permissions="require_escalated"`，Windows 非交互 Python 使用[后台启动器](../keysight-ads-simulation/scripts/invoke_hidden.ps1)并保留日志、退出码和诊断弹窗。离线读取已有回执按[执行环境](../README.md#执行环境)操作。
 
+## Windows 工程路径
+
+**禁止把含中文等非 ASCII 字符的路径直接交给 CST SDK 打开可写工程、保存或另存。** CST 2026 曾在打开时返回正确的 `filename()`，保存时却在乱码目录另写一份，原归档仍为旧参数。仅供用户查看已有工程时，优先用 Windows Unicode 启动参数打开原文件，核实桌面窗口和目标目录下的模型。
+
+- 直接调用 SDK 前用[路径检查脚本](scripts/cst_paths.py)的 `sdk_path(target, alias)` 校验。中文目录用空闲盘符临时 `subst` 映射工程父目录，保留 ASCII 文件名，把返回的别名原样传给 SDK。禁止对别名再做 `resolve()`。同一工程只开一次，映射保留到工程关闭，解除前复核归属。文件名含中文或无法映射时，先在获准的纯 ASCII 目录使用独立副本，关闭后按授权交付并核对依赖，保留原件。
+- 打开后、修改前调用 `verify_project(env, project, target, alias)`，已有工程保存用 `save_checked` 复核文件身份、`filename()` 和 `list_open_projects()`。新建或另存前检查目标路径，写后立即核对两处读回。受管工程沿用所属会话，在原入口执行同等检查。
+- 保存后从目标位置核对归档、参数与模型历史，交付前重开复核。遇到路径漂移、乱码、归档未更新或参数不符，立即停止后续写入和求解，保留现场。只清理已验证归属且有完整副本的本次产物。
+
 ## 选择运行环境
 
 已安装插件与开发仓库分别更新。新任务先核对解释器、包来源和安装版本，再按实际 worker 的能力选择接口。已有会话沿用原恢复引用、解释器和 worker；不要因另一个环境更新而切换正在运行的任务。许可证、解释器路径、远程地址和本机运行选项由各宿主单独配置。只分析已保存的结果时不必新建会话。
