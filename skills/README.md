@@ -8,6 +8,7 @@
 
 - 三维结构示意图、已有场景、爆炸图、局部特写和 GIF 直接读 [Blender](cst-blender/SKILL.md)。同版重绘优先查项目 viewsets。
 - 二维结构、层表、科研图读[绘图](cst-figures/SKILL.md)。
+- 求解器设置建议按[频域 F](cst-f-solver-settings/SKILL.md)或[时域 T](cst-t-solver-settings/SKILL.md)选择。F 跨多个倍频程时先评估分段和 `fmin`、`fmax` 联动。
 - 其他任务及涉及原生操作的步骤先读[详细任务分派](cst-sessions/references/task-routing.md)。新建 MWS 用[建模计划](../docs/guides/model_flow.md)和[后台任务](../docs/guides/task_cli.md)。同拓扑仅改参数先读[参数研究](cst-parameter-study/SKILL.md)。
 
 ## 执行环境

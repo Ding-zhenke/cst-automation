@@ -147,6 +147,7 @@ python -m cst_automation analyze fake_sparams_job.csv --output-dir work/csv-repo
 | 你手里的任务 | 可以交付什么 | 从这里开始 |
 | --- | --- | --- |
 | CST 三维建模、网格、单次仿真 | 参数化工程、端口读回、原生日志、按 Run ID 读取的曲线 | [建模](skills/cst-modeling/SKILL.md) · [网格与频率](skills/cst-mesh-frequency/SKILL.md) · [EM 求解](skills/cst-simulation/SKILL.md) |
+| CST 求解器设置 | 频域分段和自动采样、时域网格和稳态终止条件 | [频域 F](skills/cst-f-solver-settings/SKILL.md) · [时域 T](skills/cst-t-solver-settings/SKILL.md) |
 | 扫参和结果归档 | 扫描设置、每个工况的 Touchstone 文件、参数清单 | [参数研究](skills/cst-parameter-study/SKILL.md) · [结果读取](skills/cst-results/SKILL.md) |
 | CST Design Studio 场路联合 | 连接 EM 块的原理图、电路任务设置、静态 S 参数或瞬态结果 | [原理图](skills/cst-schematic/SKILL.md) · [电路任务](skills/cst-circuit/SKILL.md) |
 | ADS 电路与版图 | 可编辑原理图、DC/SP/HB 数据集、原生数据显示页面、物理版图 | [原理图](skills/keysight-ads-schematic/SKILL.md) · [仿真](skills/keysight-ads-simulation/SKILL.md) · [结果](skills/keysight-ads-results/SKILL.md) · [版图](skills/keysight-ads-layout/SKILL.md) |

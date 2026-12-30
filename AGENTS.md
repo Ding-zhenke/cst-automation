@@ -13,6 +13,7 @@
 
 ## 工程操作
 
+- 选择求解器设置时，按[频域 F](skills/cst-f-solver-settings/SKILL.md)或[时域 T](skills/cst-t-solver-settings/SKILL.md)读取建议。F 求解跨多个倍频程时先评估同工程分段，用 `fmin`、`fmax` 成对切换。
 - 同拓扑只改参数、分别仿真多个取值时，先读[参数研究](skills/cst-parameter-study/SKILL.md)。默认一个参数化工程执行 CST 原生扫参，按实际参数与正 Run ID 验收，不按取值重复建模。
 
 - 新建和重建 CST 模型默认参数化。先定义带说明和单位的设计量及 `fmin`、`fmax`，用 `set_frequency_range("fmin", "fmax")` 设置模型频带。几何、装配和端口保留参数引用，按[参数引用检查](skills/cst-modeling/references/geometry-review.md#提交前检查参数引用)审阅固定数值。已有模型沿用原参数依赖。

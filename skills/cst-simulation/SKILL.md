@@ -23,6 +23,8 @@ Windows 下首个非交互 Python 进程用[后台启动脚本](../keysight-ads-
 
 ## 按操作读取
 
+选择或调整求解器设置时先读[频域 F](../cst-f-solver-settings/SKILL.md)或[时域 T](../cst-t-solver-settings/SKILL.md)。F 求解跨多个倍频程时优先评估同一工程分段求解。
+
 | 触发条件 | 必读内容与边界 |
 |---|---|
 | 选择频率表、网格与自适应点 | [网格与频率](../cst-mesh-frequency/SKILL.md)。核算电尺寸，区分实际采样、插值和网格迭代；保留目标残差和 Delta-S 判据。 |

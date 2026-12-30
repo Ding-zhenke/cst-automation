@@ -9,6 +9,8 @@ description: Choose or change CST electromagnetic mesh and frequency sampling se
 
 ## 选择或修改设置
 
+按求解器选择[频域 F 的分段与采样](../cst-f-solver-settings/SKILL.md)或[时域 T 的激励与收敛](../cst-t-solver-settings/SKILL.md)。F 求解跨多个倍频程时先规划每段的模型频带，再选择自适应频点。
+
 新建 EM 模型默认先定义工程频率参数 `fmin`、`fmax`，含零下限，调用
 `set_frequency_range("fmin", "fmax")`。已有工程优先沿用原参数及派生关系。
 模型频带与 F 求解器采样表分别核查。
