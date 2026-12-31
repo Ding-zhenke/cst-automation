@@ -1,5 +1,16 @@
 # cst-automation 与领域包的公共接口
 
+## ADS batch exchange
+
+`cst_automation.ads_batch` provides `dispatch(plan, run)`, `publish(run)` and
+`collect(run, *, wait=0)`. These offline functions accept filesystem paths and return
+JSON-compatible reports. `execute(queue, resource, batch, sha256, scratch, runner)`
+is the compute-side adapter for one explicitly selected request. The ADS skill
+supplies the runner on the licensed machine. See the [v1 exchange format and
+commands](../skills/keysight-ads-simulation/references/batch.md). Each resource
+receives an independent request and returns a verified per-case inventory.
+No CST session or background network service is involved.
+
 ## Antenna Magus reference lookup
 
 `cst_automation.magus.lookup_magus(query='', *, database=None, reference=None,

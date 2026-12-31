@@ -19,6 +19,8 @@ MAPPED_RESOURCES = {
         Path("cst_automation/templates/schematic_sp_audit.py"),
     Path("skills/cst-circuit/scripts/carrier_field.py"):
         Path("cst_automation/carrier_field.py"),
+    Path("skills/keysight-ads-simulation/scripts/ads_batch.py"):
+        Path("cst_automation/ads_batch.py"),
 }
 
 

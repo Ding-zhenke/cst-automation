@@ -7,6 +7,17 @@ views and three Vivaldi entries had eight views. The example database retained
 30 numeric references, counted separately. Checks cover installed sketches
 and reference lookup only. No native frequency synthesis or EM was performed.
 
+## 2027-01-01 — ADS batch exchange (0.4.15)
+
+Fourteen offline tests covered distribution, explicit resource selection,
+input deduplication, incomplete and failed cases, replay, interrupted returns,
+foreign results, invalid archive members and changed local evidence. Four
+plugin packaging tests passed. The unpacked plugin processed eight synthetic
+cases split between two local exchange directories with the simulator and
+dataset reader replaced by stubs. Both the wheel and source archive contain
+the exchange module. Live network throughput, licensing, real ADS results
+and speedup across machines remain unmeasured.
+
 ## 2026-12-31 — Offline Antenna Magus example references
 
 The CST 2026 example database supplied 30 reference records and 71 named PNG

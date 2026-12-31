@@ -102,6 +102,10 @@ for band in bands:
 
 Codex 可以通过 `Result.export_touchstone_sweep` 交付每个工况的 `run_<id>.s2p` 和 `manifest.json`。在仓库的微带线实机验证中，同一工程的 1.7、1.9、2.1 mm 三种线宽分别对应 Run 1、2、3。每个文件都含 1–6 GHz 的 1001 个采样点和四条复数 S 参数，文件哈希与清单逐一匹配。[导出接口](skills/cst-results/references/exports-and-history.md) · [实机验证记录](docs/VALIDATION.md)
 
+### 把 ADS 计算分发到多台机器
+
+按独立工况分批，一台机器一次启动 ADS Python，顺序计算分到的网表。通过共享目录发出输入，收回每个工况的 `.ds`、日志和状态。支持指定机器和轮流分配，详见[多机批量计算](skills/keysight-ads-simulation/references/batch.md)。
+
 ### 用 ADS 验证双音混频器
 
 > 用仓库的 ADS 混频器示例，在新目录 `<工作区路径>` 搭一个可编辑的二极管混频器。LO 设为 1 GHz，RF 设为 1.1 GHz，运行谐波平衡（HB）并生成报告。请从结果数据集找到 100 MHz 差频分量，列出实际频率、幅值和单位，给我原理图所在的 cell、数据集和频谱 CSV。
