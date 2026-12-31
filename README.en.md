@@ -2,7 +2,9 @@
 
 Use `cst magus patch --frequency-ghz 10 --output-dir work/patch` to review
 [Antenna Magus sketches and reference or scaled dimensions](docs/guides/antenna-magus.md)
-from a local CST installation.
+from a local CST installation. Use `cst magus --professional --output-dir work/professional`
+for a searchable gallery of installed Professional sketches. Dimensions and
+frequency matching require numeric references.
 
 **Use AI to build CST models, run electromagnetic simulations and analyze S-parameters. In Keysight ADS, ask it to draw a circuit and run harmonic balance.**
 

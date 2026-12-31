@@ -3,9 +3,14 @@
 ## Antenna Magus reference lookup
 
 `cst_automation.magus.lookup_magus(query='', *, database=None, reference=None,
-component_id=None, frequency_ghz=None, band_ghz=None, fixed_mm=None, output_dir=None)`
-and `cst magus` search a read-only CST example database or one local reference
-JSON. See [schema, frequency matching and examples](guides/antenna-magus.md).
+component_id=None, frequency_ghz=None, band_ghz=None, fixed_mm=None, output_dir=None,
+library='auto')` and `cst magus` search installed examples and the Professional
+design sketch catalog. Use `library='professional'` or `'examples'` to restrict
+the source. Explicit database, numeric ID and local reference inputs stay scoped
+to their original sources. Professional rows use `match='catalog'`, a stable
+`catalog_key`, null numeric ID and scale, and empty parameters. The report
+counts reference and catalog rows separately because designs can overlap.
+See [schema, frequency matching and examples](guides/antenna-magus.md).
 Results include source identifiers, frequency anchors in GHz, match status,
 linear scale, per-parameter source and candidate values, units and warnings.
 Only a requested fresh output directory receives local sketches, JSON and HTML.

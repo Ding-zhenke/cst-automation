@@ -6,7 +6,7 @@
 
 ## 本仓库新增的通用入口
 
-- `cst_automation/magus.py` 提供本机天线参考检索、结构图匹配与尺缩。示例库和原图留在用户本地。
+- `cst_automation/magus.py` 提供本机天线参考检索、结构图匹配与尺缩。`_magus_sketches.py` 合并专业版目录与更新包并转换静态设计图。数据库和原图留在用户本地。
 - `tpc_service/sessions/solid_export.py` 负责原生分件 STL 与实体清单，[Blender 技能](../skills/cst-blender/SKILL.md)负责后台导入、保存和重开核验。
 
 - `cst_automation/scaffold*.py` 维护离线模板与生成器，复用建模、参数研究、分析和报告 API。两个 CLI 共用同一入口。

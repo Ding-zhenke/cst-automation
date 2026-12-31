@@ -15,7 +15,7 @@ SCRIPTS = (
 
 SCENARIOS = (
     {'id': 'antenna-magus', 'title': 'Antenna Magus reference lookup and geometric scaling',
-     'aliases': ('天线选型', '天线尺缩', '天线示意图', 'ant magus'),
+     'aliases': ('天线选型', '天线尺缩', '天线示意图', 'ant magus', '专业版天线库'),
      'entrypoints': ('cst_automation.magus.lookup_magus',)},
     {'id': 'parameter-sweep', 'title': 'Configure parameter sweep axes without starting a solve',
      'aliases': ('扫参', '参数扫描', '参数研究', 'sweep configuration'),
@@ -86,8 +86,8 @@ CONTRACTS = {
     'cst_automation.magus.lookup_magus': {
         'units': {'frequency': 'GHz', 'length': 'mm'},
         'minimal_example': "lookup_magus('patch', frequency_ghz=10)",
-        'preconditions': ['CST example database or a local reference JSON.'],
-        'output': 'Matched reference designs, dimensions, optional PNG sketches and HTML.',
+        'preconditions': ['Installed Professional catalog, CST example database or local reference JSON.'],
+        'output': 'Reference parameters or catalog-only entries, optional PNG/SVG sketches and HTML.',
         'evidence_level': 'Reference data or initial estimate. No solver or license check.',
         'action_class': 'offline_analysis', 'worker_requirement': {'required': False},
         'common_errors': ['Missing database, inconsistent units or existing output directory.'],

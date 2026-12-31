@@ -23,6 +23,8 @@ def main(argv=None):
     magus.add_argument('query', nargs='?', default='', help='Title or tags, e.g. patch, 端射')
     magus.add_argument('--id', type=int, dest='component_id')
     source = magus.add_mutually_exclusive_group()
+    source.add_argument('--professional', dest='library', action='store_const', const='professional')
+    source.add_argument('--examples', dest='library', action='store_const', const='examples')
     source.add_argument('--database', type=Path, help='Path to Examples/antennamagus.db')
     source.add_argument('--reference', type=Path, help='Local SI reference JSON and adjacent PNGs')
     target = magus.add_mutually_exclusive_group()
@@ -66,11 +68,12 @@ def main(argv=None):
             if len(fixed) != len(args.fixed_mm):
                 raise ValueError('Duplicate --fixed-mm dimension')
             result = lookup_magus(args.query, database=args.database, reference=args.reference,
+                                  library=args.library or 'auto',
                                   component_id=args.component_id, frequency_ghz=args.frequency_ghz,
                                   band_ghz=args.band_ghz, fixed_mm=fixed, output_dir=args.output_dir)
             if len(result['matches']) > 1:
                 result['matches'] = [{k: m[k] for k in ('id', 'title', 'reference_ghz', 'match',
-                                                        'length_scale', 'warnings')}
+                                                        'length_scale', 'warnings', 'catalog_key') if k in m}
                                      for m in result['matches']]
         elif args.command == 'init':
             from .scaffold import initialize

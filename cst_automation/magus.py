@@ -1,4 +1,4 @@
-"""Offline antenna references from CST's Antenna Magus example catalog."""
+"""Offline Antenna Magus references and Professional sketches."""
 import json
 import math
 import re
@@ -16,7 +16,10 @@ _ALIASES = {
     '波导': 'waveguide', '微带': 'microstrip', '贴片': 'patch', '矩形': 'rectangular',
     '圆形': 'circular', '印刷': 'printed', '螺旋': 'helix', '平面螺旋': 'spiral',
     '蝴蝶结': 'bow tie', '缝隙': 'slot', '阵列': 'array', '抛物面': 'parabolic',
-    '天线': 'antenna',
+    '天线': 'antenna', '线性渐变槽': 'ltsa', '线性锥形槽': 'ltsa',
+    '渐变槽': 'tapered slot', '微带馈电': 'microstrip fed', '反极性': 'antipodal',
+    '反对跖': 'antipodal', '对跖': 'antipodal', '维瓦尔第': 'vivaldi', '透镜': 'lens', '反射面': 'reflector',
+    '过渡': 'transition', '介质': 'dielectric', '平面': 'planar', '槽': 'slot',
 }
 _PNG = b'\x89PNG\r\n\x1a\n'
 
@@ -26,10 +29,18 @@ def _tokens(query):
         raise ValueError('Expected an antenna name or tag')
     for cn in sorted(_ALIASES, key=len, reverse=True):
         query = query.replace(cn, ' ' + _ALIASES[cn] + ' ')
-    words = re.findall(r'\w+', query.casefold())
+    words = re.findall(r'[^\W_]+', query.casefold().replace('endfire', 'end fire'))
     if query.strip() and not words:
         raise ValueError('Supply an antenna name or tag')
     return [w for w in words if w != 'antenna']
+
+
+def _contains(tokens, words):
+    return all(any(w.startswith(t) for w in words) for t in tokens)
+
+
+def _accepts(tokens, title, tags):
+    return _contains(tokens, _tokens(' '.join([title, *tags])))
 
 
 def _database(database):
@@ -185,8 +196,7 @@ def _collect(db, ref, tokens, component_id, target, fixed, images):
         if component_id is not None and tid != component_id:
             continue
         tags = _values(db, 'tags', tid) if db else raw.get('tags', [])
-        words = _tokens(' '.join([title, *tags]))
-        if not all(any(w.startswith(t) for w in words) for t in tokens):
+        if not _accepts(tokens, title, tags):
             continue
         if db is not None:
             doc = json.loads(raw) if raw else {'parameters': []}
@@ -231,42 +241,89 @@ h2{border-top:2px solid #146882;padding-top:1em}figure{display:inline-block;marg
 width:46%;vertical-align:top}img{max-width:100%;max-height:300px}small,figcaption{color:#466073}
 th,td{padding:.4em .6em;text-align:left;border-bottom:1px solid #ccdce3}
 table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th{background:#eaf4f8}
-strong{color:#006f66}aside{color:#9c4113}</style><h1>Antenna Magus · 结构与参数</h1>''']
+strong{color:#006f66}aside{color:#9c4113}
+.catalog img{width:100%;height:240px;object-fit:contain}
+.catalog figure{margin-top:1em;text-align:center}strong{display:block}
+input{padding:.55em;width:min(90%,28em);font-size:1em}
+nav{position:sticky;top:0;background:white;padding:.6em 0;border-bottom:1px solid #ccdce3}
+@media(max-width:600px){figure{width:96%}section{overflow:auto}}</style>
+<h1>Antenna Magus · 结构与参数</h1>''']
     target = report['target_ghz']
     if target:
         html.append('<p>目标频率　' + ' – '.join(map(fmt, dict.fromkeys(target))) + ' GHz</p>')
-    html.append('<small>原图按参考设计显示。候选参数尚未仿真。频率用 GHz，长度用 mm。</small>')
-    html.append(f"<p>数据源　{safe(Path(report['source']).name)}</p>")
+    if report['reference_count']:
+        html.append('<small>原图按参考设计显示。候选参数尚未仿真。频率用 GHz，长度用 mm。</small>')
+    html.append('<p>数据源　' + ' · '.join(safe(Path(s).name) for s in report['sources']) + '</p>')
+    if report['catalog_count']:
+        summary = f"专业版结构 {report['catalog_count']} 项"
+        if report['reference_count']:
+            summary += f"　参数参考 {report['reference_count']} 项（可能重叠）"
+        html.append(f"<p>{summary}</p><small>专业版设计图展示结构和尺寸符号。频带、材料和尺寸值待核对。端射分类按结构名推断。</small>")
+    if report['count'] > 1:
+        html.append('''<nav><input type="search" placeholder="筛选结构名称或关键词，例如 LTSA" aria-label="筛选结构">
+ <span id="total"></span></nav>''')
     if not report['matches']:
         html.append('<p>未找到对应结构，请更换检索词或提供本地参考。</p>')
+    aliases = {k: _tokens(v) for k, v in _ALIASES.items() if k != '天线'}
     for m in report['matches']:
-        html.append(f"<h2>{m['id'] or '本地'}　{safe(m['title'])}</h2><strong>{modes[m['match']]}</strong>　"
-                    f"长度倍率 {fmt(m['length_scale'])}　参考字段 {safe(m['anchor'] or '—')}")
+        catalog = m['match'] == 'catalog'
+        keywords = ' '.join([m['title'], *m['tags']]).lower()
+        words = _tokens(keywords)
+        keywords += ' ' + ' '.join(k for k, v in aliases.items() if _contains(v, words))
+        html.append(f'<section class="{m["match"]}" data-keywords="{safe(keywords)}">')
+        if catalog:
+            html.append(f"<h2>{safe(m['title'])}</h2><strong>专业版结构图</strong>")
+        else:
+            html.append(f"<h2>{m['id'] or '本地'}　{safe(m['title'])}</h2><strong>{modes[m['match']]}</strong>　"
+                        f"长度倍率 {fmt(m['length_scale'])}　参考字段 {safe(m['anchor'] or '—')}")
         for note in m['warnings']:
             html.append(f'<aside>{safe(note)}</aside>')
         for view in m['sketches']:
             if 'file' in view:
-                html.append(f'''<figure><img src="{view['file']}" alt="{safe(view['name'])}">
+                html.append(f'''<figure><a href="{view['file']}"><img loading="lazy" src="{view['file']}" alt="{safe(view['name'])}"></a>
 <figcaption>{safe(view['description'])}</figcaption></figure>''')
+        if catalog:
+            html.append('</section>')
+            continue
         html.append('<table><tr><th>参数 / 符号</th><th>单位</th><th>参考值</th><th>候选值</th><th>来源</th></tr>')
         for key, p in m['parameters'].items():
             html.append(f"""<tr><td>{safe(key)}　{safe(p['symbol'])}<br><small>{safe(p['description'])}</small></td>
 <td>{safe(p['unit'])}</td><td>{fmt(p['original'])}</td><td>{fmt(p['candidate'])}</td>
 <td>{origins[p['origin']]}</td></tr>""")
-        html.append('</table>')
+        html.append('</table></section>')
+    if report['count'] > 1:
+        html.append('''<script>
+const field=document.querySelector('input'), rows=document.querySelectorAll('section');
+function filterRows(){
+ const terms=field.value.toLowerCase().trim().split(/ +/);
+ let count=0;
+ for(const row of rows){
+  row.hidden=!terms.every(t=>row.dataset.keywords.includes(t));
+  if(!row.hidden)count++;
+ }
+ document.getElementById('total').textContent=count+' / '+rows.length;
+}
+field.addEventListener('input',filterRows);filterRows();
+</script>''')
     return '\n'.join(html) + '</html>'
 
 
 def lookup_magus(query='', *, database=None, reference=None, component_id=None,
-                 frequency_ghz=None, band_ghz=None, fixed_mm=None, output_dir=None):
+                 frequency_ghz=None, band_ghz=None, fixed_mm=None, output_dir=None, library='auto'):
     """Search local Magus titles/tags and return reference or estimated dimensions.
 
     Supply a database path or a local reference JSON with SI values and PNGs.
     Frequency input is a single GHz point or two GHz band edges. fixed_mm maps
     length parameter names to fixed mm values for one selected design.
-    A new output directory also receives sketches, parameters.json and index.html.
+    library selects 'auto', 'examples' or 'professional'. Catalog rows have only
+    structure sketches. Output includes sketches, parameters.json and index.html.
     """
     target = _target(frequency_ghz, band_ghz)
+    if library not in ('auto', 'professional', 'examples'):
+        raise ValueError('Unknown Antenna Magus library')
+    explicit = database is not None or reference is not None or component_id is not None
+    if (library == 'professional' and explicit) or (library == 'examples' and reference is not None):
+        raise ValueError('Conflicting library and reference selection')
     if reference is not None and (database is not None or component_id is not None):
         raise ValueError('Use reference separately from database and component_id')
     if component_id is not None and (type(component_id) is not int or component_id < 1):
@@ -277,19 +334,35 @@ def lookup_magus(query='', *, database=None, reference=None, component_id=None,
         raise ValueError('Select one component_id or local reference before fixing dimensions')
     tokens = _tokens(query)
     path = Path(reference).expanduser().resolve() if reference is not None else _database(database)
-    if not path.is_file():
+    pro = path.parent.parent / 'AntennaMagus' / 'datastore-professional.dat'
+    use_pro = not explicit and library != 'examples' and pro.is_file()
+    if library == 'professional' and not use_pro:
+        raise FileNotFoundError(f'Missing Professional catalog: {pro}')
+    if not path.is_file() and not use_pro:
         raise FileNotFoundError(f'Missing antenna source: {path}')
     output = Path(output_dir).resolve() if output_dir is not None else None
     images = {} if output else None
     args = (path, tokens, component_id, target, fixed_mm or {}, images)
+    sources, matches = [], []
     if reference is not None:
+        sources.append(str(path))
         matches = _collect(None, *args)
-    else:
+    elif library != 'professional' and path.is_file():
+        sources.append(str(path))
         with closing(sqlite3.connect(path.as_uri() + '?mode=ro', uri=True)) as db:
             db.execute('PRAGMA trusted_schema=OFF')
             matches = _collect(db, *args)
-    result = dict(source=str(path), query=query, target_ghz=list(target) if target else None,
-                  matches=matches, count=len(matches))
+    reference_count = len(matches)
+    if use_pro:
+        from ._magus_sketches import professional
+        sources.append(str(pro))
+        delta = pro.with_name('delta-professional.dat')
+        if delta.is_file():
+            sources.append(str(delta))
+        matches.extend(professional(pro.parent, lambda title, tags: _accepts(tokens, title, tags), images))
+    result = dict(source=sources[0], sources=sources, query=query, target_ghz=list(target) if target else None,
+                  matches=matches, count=len(matches), reference_count=reference_count,
+                  catalog_count=len(matches)-reference_count)
     if output:
         result['report'] = str(output / 'index.html')
         content = json.dumps(result, ensure_ascii=False, indent=2, allow_nan=False)

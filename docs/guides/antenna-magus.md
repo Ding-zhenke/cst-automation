@@ -1,6 +1,21 @@
 # Antenna Magus 结构检索与尺缩
 
-先按拓扑、馈电方式和辐射方向选结构，再看频带与材料。用户已有尺寸、层叠或版图时保留这些约束。默认读取本机 CST 安装目录的 `Examples/antennamagus.db`，也可以指定另一份示例库。检索与导出全程离线，不启动 CST 或 Magus。
+先按拓扑、馈电方式和辐射方向选结构，再看频带与材料。用户已有尺寸、层叠或版图时保留这些约束。默认同时查找本机 CST 安装目录下的 Professional 结构图和示例库。检索与导出全程离线，不启动 CST 或 Magus。
+
+## 专业版结构图
+
+```text
+cst magus --professional --output-dir work/professional
+cst magus "微带 线性渐变槽" --band-ghz 76 116 --output-dir work/ltsa
+cst magus Vivaldi --professional
+cst magus --examples
+```
+
+第一条命令生成当前安装的结构图册。打开 `index.html` 可筛选关键词，点击单张图查看矢量细节。Python 使用 `lookup_magus('LTSA', library='professional')`。默认 `auto` 搜索可用来源，`examples` 限定示例库。指定示例 ID、数据库或独立参考时只查询该来源。可通过 `CST_INSTALL_PATH` 选择 CST 安装根目录。
+
+- Professional 从 `AntennaMagus/datastore-professional.dat` 的结构目录索引，按同名路径合并可选的 `delta-professional.dat`。每项保留目录标识 `catalog_key` 和各视图的来源。按目录名和补充别名筛选，端射是按天线类型推断的选型提示。关键词可用 LTSA、Vivaldi、八木、线性渐变槽、微带等。
+- `match=catalog` 只提供原图中的结构和尺寸符号。读取器只转换可直接读取的 `DesignSketches` 静态矢量图元，不执行 XAML。遇到受保护图纸或不支持的图元时记录提示。原生综合、参数和模型导出由已许可的 Magus 完成。取得参考尺寸和频率后可按下文整理为本地 JSON，再做尺缩。图中像素和符号不提供绝对长度。
+- 示例和专业版可能包含同一拓扑。`catalog_count` 和 `reference_count` 分别统计专业版目录和参数记录，`count` 为匹配行数。按频带取参与估算只对提供数值的参考记录生效。专业版行单独列在后面，目标频带只作需求记录。
 
 ## 查找与取图
 
@@ -12,11 +27,12 @@ cst magus --id 246 --band-ghz 76 116 --fixed-mm substrate_height 0.05 --output-d
 cst magus --reference my-design.json --frequency-ghz 10 --output-dir work/my-design
 ```
 
-首行列出当前库的 ID。按标题与标签检索，每个词都需命中，支持常见中文别名。例中的 ID 只作示范，按实际检索结果选择。用 `--database PATH` 指定数据库文件。多个候选依次按已知频段包含、参考点一致、接近目标的尺缩值排序。多条结果在终端只展示摘要。导出目录须为新目录，包含以下文件。
+首行列出各来源的检索结果。按标题与标签检索，每个词都需命中，支持常见中文别名。例中的 ID 只作示范，按实际检索结果选择。用 `--database PATH` 指定数据库文件。多个参数候选依次按已知频段包含、参考点一致、接近目标的尺缩值排序。多条结果在终端只展示摘要。导出目录须为新目录，包含以下文件。
 
 - `index.html` 并排展示原始结构图，逐项对照参数符号、原值、候选值与来源。
 - `parameters.json` 保留当前库的条目 ID、标题、标签、参考频率、倍率、原图名称、参数和提示。
 - `*-view-*.png` 来自该结构的图纸附件。用原文件名匹配参考表中的视图，输出时重命名。保留图中原标记，缩放后的数值见表格。
+- `pro-*.svg` 是专业版设计图的本地静态预览，文件序号随版本变化，引用时保留目录标识与视图名。
 
 Codex 在 Windows 上按[后台启动要求](../../skills/README.md#执行环境)调用仓库 Python，示例如下。
 

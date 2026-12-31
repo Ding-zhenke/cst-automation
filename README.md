@@ -10,7 +10,7 @@
 
 ## 从需求到可编辑的工程
 
-选天线时，用 `cst magus 端射 --band-ghz 76 116 --output-dir work/endfire` 从本机 Antenna Magus 示例库提取[原始结构图和参数](docs/guides/antenna-magus.md)。优先列出频段匹配项，其他结构按参考频率估算尺寸。
+选天线时，用 `cst magus 端射 --band-ghz 76 116 --output-dir work/endfire` 同时查找本机 [Antenna Magus 专业版结构图和示例参数](docs/guides/antenna-magus.md)。用 `cst magus --professional --output-dir work/professional` 生成可筛选的专业版图册。已有数值参考的条目支持频段匹配与尺缩。
 
 | 想做什么 | 入口 |
 |---|---|

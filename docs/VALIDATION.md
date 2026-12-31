@@ -1,3 +1,12 @@
+## 2027-01-01 — Installed Professional sketch catalog
+
+On a CST 2026 installation the base archive contained 386 antenna directories.
+The update added two. All 1,189 design sketches across the 388 directories
+converted to nonempty SVGs and parsed back. The microstrip-fed LTSA had four
+views and three Vivaldi entries had eight views. The example database retained
+30 numeric references, counted separately. Checks cover installed sketches
+and reference lookup only. No native frequency synthesis or EM was performed.
+
 ## 2026-12-31 — Offline Antenna Magus example references
 
 The CST 2026 example database supplied 30 reference records and 71 named PNG
