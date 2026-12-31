@@ -1,5 +1,9 @@
 # cst-automation
 
+Use `cst magus patch --frequency-ghz 10 --output-dir work/patch` to review
+[Antenna Magus sketches and reference or scaled dimensions](docs/guides/antenna-magus.md)
+from a local CST installation.
+
 **Use AI to build CST models, run electromagnetic simulations and analyze S-parameters. In Keysight ADS, ask it to draw a circuit and run harmonic balance.**
 
 [简体中文](README.md) · **English**　|　[Try the CSV example](#start-with-a-csv) · [Set up Codex](#set-up-codex) · [Browse the skills](skills/README.md)

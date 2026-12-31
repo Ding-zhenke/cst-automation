@@ -1,5 +1,16 @@
 # cst-automation 与领域包的公共接口
 
+## Antenna Magus reference lookup
+
+`cst_automation.magus.lookup_magus(query='', *, database=None, reference=None,
+component_id=None, frequency_ghz=None, band_ghz=None, fixed_mm=None, output_dir=None)`
+and `cst magus` search a read-only CST example database or one local reference
+JSON. See [schema, frequency matching and examples](guides/antenna-magus.md).
+Results include source identifiers, frequency anchors in GHz, match status,
+linear scale, per-parameter source and candidate values, units and warnings.
+Only a requested fresh output directory receives local sketches, JSON and HTML.
+No CST SDK, project writes, synthesis or solve. This adds no session operation.
+
 ## 0.4.11 — Transient Qt window during a saved SAT import
 
 Workers advertising `sat-transient-review-v1` can verify a returned single

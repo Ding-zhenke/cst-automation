@@ -1,3 +1,12 @@
+## 2026-12-31 — Offline Antenna Magus example references
+
+The CST 2026 example database supplied 30 reference records and 71 named PNG
+sketches. A read-only catalog run resolved every attachment. A rectangular
+patch's top and side views matched their labels despite a reversed attachment
+order. Synthetic tests cover direct band and point matches, geometric scaling,
+fixed thickness, missing anchors and units. These checks cover reference lookup
+only. They do not exercise the licensed synthesizer, model generation or EM.
+
 ## 2026-12-30 — Inherited F-solver limits and T-solver excitation plans (0.4.14)
 
 The two Automatic intervals in the [F-solver example](../skills/cst-f-solver-settings/SKILL.md)

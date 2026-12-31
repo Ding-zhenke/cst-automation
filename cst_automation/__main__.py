@@ -19,6 +19,17 @@ def main(argv=None):
     api.add_argument('query')
     api.add_argument('--limit', type=int, default=10)
     api.add_argument('--brief', action='store_true', help='Compact signatures and script references')
+    magus = commands.add_parser('magus', help='Search local Antenna Magus sketches and reference dimensions')
+    magus.add_argument('query', nargs='?', default='', help='Title or tags, e.g. patch, 端射')
+    magus.add_argument('--id', type=int, dest='component_id')
+    source = magus.add_mutually_exclusive_group()
+    source.add_argument('--database', type=Path, help='Path to Examples/antennamagus.db')
+    source.add_argument('--reference', type=Path, help='Local SI reference JSON and adjacent PNGs')
+    target = magus.add_mutually_exclusive_group()
+    target.add_argument('--frequency-ghz', type=float)
+    target.add_argument('--band-ghz', type=float, nargs=2, metavar=('LOW', 'HIGH'))
+    magus.add_argument('--fixed-mm', nargs=2, action='append', default=[], metavar=('NAME', 'MM'))
+    magus.add_argument('--output-dir', type=Path, help='New directory for sketches, HTML and JSON')
     from .scaffold import CATALOG
     init = commands.add_parser('init', help='Create an editable offline starter in a new directory')
     init.add_argument('kind', choices=CATALOG)
@@ -49,6 +60,18 @@ def main(argv=None):
         if args.command == 'api':
             from .discovery import describe_api
             result = describe_api(args.query, limit=args.limit, brief=args.brief)
+        elif args.command == 'magus':
+            from .magus import lookup_magus
+            fixed = dict(args.fixed_mm)
+            if len(fixed) != len(args.fixed_mm):
+                raise ValueError('Duplicate --fixed-mm dimension')
+            result = lookup_magus(args.query, database=args.database, reference=args.reference,
+                                  component_id=args.component_id, frequency_ghz=args.frequency_ghz,
+                                  band_ghz=args.band_ghz, fixed_mm=fixed, output_dir=args.output_dir)
+            if len(result['matches']) > 1:
+                result['matches'] = [{k: m[k] for k in ('id', 'title', 'reference_ghz', 'match',
+                                                        'length_scale', 'warnings')}
+                                     for m in result['matches']]
         elif args.command == 'init':
             from .scaffold import initialize
             result = initialize(args.kind, args.directory, args.template)

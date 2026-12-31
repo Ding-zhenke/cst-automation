@@ -10,6 +10,8 @@
 
 ## 从需求到可编辑的工程
 
+选天线时，用 `cst magus 端射 --band-ghz 76 116 --output-dir work/endfire` 从本机 Antenna Magus 示例库提取[原始结构图和参数](docs/guides/antenna-magus.md)。优先列出频段匹配项，其他结构按参考频率估算尺寸。
+
 | 想做什么 | 入口 |
 |---|---|
 | 从 .blend 制作整机展开、分件标注、芯片与金丝特写的循环 GIF | [爆炸动画与分镜方案](skills/cst-blender/references/animation.md) |

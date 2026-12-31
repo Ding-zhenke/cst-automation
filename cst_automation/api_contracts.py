@@ -14,6 +14,9 @@ SCRIPTS = (
 )
 
 SCENARIOS = (
+    {'id': 'antenna-magus', 'title': 'Antenna Magus reference lookup and geometric scaling',
+     'aliases': ('天线选型', '天线尺缩', '天线示意图', 'ant magus'),
+     'entrypoints': ('cst_automation.magus.lookup_magus',)},
     {'id': 'parameter-sweep', 'title': 'Configure parameter sweep axes without starting a solve',
      'aliases': ('扫参', '参数扫描', '参数研究', 'sweep configuration'),
      'entrypoints': ('cst_solver.setup.configure_sweep', 'cst_solver.setup.configure_discrete_sweep')},
@@ -80,6 +83,15 @@ SCENARIOS = (
 )
 
 CONTRACTS = {
+    'cst_automation.magus.lookup_magus': {
+        'units': {'frequency': 'GHz', 'length': 'mm'},
+        'minimal_example': "lookup_magus('patch', frequency_ghz=10)",
+        'preconditions': ['CST example database or a local reference JSON.'],
+        'output': 'Matched reference designs, dimensions, optional PNG sketches and HTML.',
+        'evidence_level': 'Reference data or initial estimate. No solver or license check.',
+        'action_class': 'offline_analysis', 'worker_requirement': {'required': False},
+        'common_errors': ['Missing database, inconsistent units or existing output directory.'],
+    },
     **{'cst_solver.setup.' + name: {
         'units': {'parameters': 'Existing project parameter units.'},
         'minimal_example': f"app.{name}('width_scan', parameters)",

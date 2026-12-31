@@ -19,6 +19,8 @@ ADS 仿真、扫参和读结果默认后台运行。需要桌面时执行[单 Ma
 
 ## 任务入口
 
+常见天线与馈电过渡在选型或首次建模前，先按 [Antenna Magus 检索与尺缩](../../../docs/guides/antenna-magus.md) 查标题、标签、原始结构图和频率参数，按用户指定的材料、板厚、金属厚度和馈电约束复核候选。已有明确图纸或原工程时以其为准。
+
 同一拓扑仅改变参数做多组仿真（如“分别跑 50、100、150 µm，其他条件保持一致”），即使用户没写扫参，也先读[参数研究](../../cst-parameter-study/SKILL.md)。默认单工程 CST 原生 Parameter Sweep，建模前确定扫描轴和联动公式。
 
 新建可复用脚手架先查 `cst scaffold list` 和 `cst scaffold describe KIND`。

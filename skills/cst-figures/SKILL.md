@@ -7,6 +7,7 @@ description: 结构示意图、三维结构图、几何预览、PCB 或封装分
 
 # 科研图与结构预览
 
+- 需要常见天线参考图时，先用 [Antenna Magus 检索与尺缩](../../docs/guides/antenna-magus.md) 取原图，注明参考频率、已锁定尺寸和预测值。新设计审阅图按实际候选参数绘制。
 数据及尺寸由当前工程、用户输入或已保存结果取得；绘图本身不授权修改模型或运行求解。通用结构图和科研数据图使用 Python/Matplotlib 等精确工具，不能用生图猜测数据或真实尺寸。
 
 - 画三维结构示意图时走 [Blender 场景复用](../cst-blender/SKILL.md)。优先复用已有 .blend 或用真实参数直接出图，自动探测本机 Blender。参数图缺少 Blender 时用 Python。二维尺寸、平面版图和层表图继续用 Matplotlib。仅需示意时优先离线出图。

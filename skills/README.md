@@ -6,6 +6,7 @@
 
 ## 任务入口
 
+- 常见天线或馈电过渡的选型、参考图和尺寸初值，先查 [Antenna Magus 示例库](../docs/guides/antenna-magus.md)。优先采用频段匹配的原参数，缺目标频段时保留原图并给尺缩初值。
 - 三维结构示意图、已有场景、爆炸图、局部特写和 GIF 直接读 [Blender](cst-blender/SKILL.md)。同版重绘优先查项目 viewsets。
 - 二维结构、层表、科研图读[绘图](cst-figures/SKILL.md)。
 - 求解器设置建议按[频域 F](cst-f-solver-settings/SKILL.md)或[时域 T](cst-t-solver-settings/SKILL.md)选择。F 跨多个倍频程时先评估分段和 `fmin`、`fmax` 联动。
