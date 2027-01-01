@@ -42,15 +42,16 @@ def _unique(names):
         raise ValueError("Expected unique names (case insensitive), at least one")
 
 
-def _prepare(plan):
+def _prepare(plan, local_queue=None):
     config = _json(plan)
     resources = config["resources"]
     cases = config["cases"]
     _unique(resources)
     _unique([case["id"] for case in cases])
-    queues = {key: (plan.parent / path).resolve() for key, path in resources.items()}
+    queues = {key: (Path(local_queue) if local_queue is not None else plan.parent / path).resolve()
+              for key, path in resources.items()}
     for queue in queues.values():
-        if not queue.is_dir():
+        if local_queue is None and not queue.is_dir():
             raise NotADirectoryError(queue)
 
     groups = {key: [] for key in queues}
@@ -91,7 +92,13 @@ def _prepare(plan):
 
 def dispatch(plan, run):
     """Prepare the whole batch locally, then publish to each assigned share."""
-    queues, groups, assets = _prepare(Path(plan).resolve())
+    prepare(plan, run)
+    return publish(run)
+
+
+def prepare(plan, run, *, local_queue=None):
+    """Build exactly the input packets needed by a transport, without publishing."""
+    queues, groups, assets = _prepare(Path(plan).resolve(), local_queue)
     run = Path(run).resolve()
     run.mkdir(parents=True)
     batch = uuid.uuid4().hex
@@ -112,8 +119,9 @@ def dispatch(plan, run):
                     for k, _, text, _ in group}
         nodes[node] = {"queue": str(queues[node]), "cases": cases, "netlists": netlists,
                        "sha256": _digest(packet), "bytes": packet.stat().st_size}
-    _save(run / "batch.json", {"batch": batch, "resources": nodes})
-    return publish(run)
+    record = {"batch": batch, "resources": nodes}
+    _save(run / "batch.json", record)
+    return record
 
 
 def _slot(queue, batch, resource):

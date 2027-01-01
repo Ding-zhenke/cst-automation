@@ -1,3 +1,15 @@
+## 2027-01-01 — UU ADS controller (0.4.16)
+
+Offline checks exercised two simulated nodes, automatic collection, lost
+launch acknowledgements, timeouts, duplicate targets and rejected transfer
+receipts. On Windows the launch commands and packaged PowerShell worker
+ran locally against a stub ADS wrapper. A wrong archive digest blocked launch.
+Both the successful and failed preflight paths returned the expected status.
+The unpacked plugin returned two synthetic results using the installed UU
+0.8.10 packing and verification code with local copies for the network hop.
+Live UU sessions, process survival after terminal closure, licensed ADS and
+network throughput have not been exercised.
+
 ## 2027-01-01 — Installed Professional sketch catalog
 
 On a CST 2026 installation the base archive contained 386 antenna directories.

@@ -6,6 +6,7 @@
 
 ## 本仓库新增的通用入口
 
+- ADS 仿真技能内的 `ads_uu.py` 和 `run_uu_node.ps1` 负责 UU 分发、计算端启动和结果回收。UU 传输与会话依赖独立安装的 UU File Bridge。
 - `cst_automation/ads_batch.py` 维护 ADS 批次分配、文件交换和回收协议。插件打包时映射同一源码到 ADS 仿真技能，计算端沿用该技能的网表求解脚本。
 - `cst_automation/magus.py` 提供本机天线参考检索、结构图匹配与尺缩。`_magus_sketches.py` 合并专业版目录与更新包并转换静态设计图。数据库和原图留在用户本地。
 - `tpc_service/sessions/solid_export.py` 负责原生分件 STL 与实体清单，[Blender 技能](../skills/cst-blender/SKILL.md)负责后台导入、保存和重开核验。

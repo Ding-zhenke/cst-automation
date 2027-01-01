@@ -9,7 +9,7 @@ Run simulations and sweeps headlessly. Never launch a Main per candidate, freque
 
 Identify the testbench, requested analysis, excitation, sweep axes and intended deliverable. For setup only, save and verify the controller, sources and emitted netlist, then finish. For an authorized run, deliver the exact netlist, log, current dataset and requested measurements.
 
-For multiple compute hosts, use [batch dispatch and collection](references/batch.md). Keep native frequency sweeps intact. Send only reviewed independent netlists and their declared dependencies to approved resources. Run the pinned batch on each licensed host and collect its datasets and logs.
+For multiple compute hosts, choose [one-command UU dispatch, ADS launch and return](references/uu-batch.md) or [shared-directory dispatch and collection](references/batch.md). Keep native frequency sweeps intact. Send only reviewed independent netlists and their declared dependencies to approved resources. Run the pinned batch on each licensed host and collect its datasets and logs.
 
 For CST EM sweep exports, run the [offline handoff check](../../docs/guides/cosimulation_handoff.md)
 with `review_handoff("ads", source, target, manifest_path=...)` before relying on the network.

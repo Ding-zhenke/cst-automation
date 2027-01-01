@@ -104,7 +104,7 @@ Codex 可以通过 `Result.export_touchstone_sweep` 交付每个工况的 `run_<
 
 ### 把 ADS 计算分发到多台机器
 
-按独立工况分批，一台机器一次启动 ADS Python，顺序计算分到的网表。通过共享目录发出输入，收回每个工况的 `.ds`、日志和状态。支持指定机器和轮流分配，详见[多机批量计算](skills/keysight-ads-simulation/references/batch.md)。
+使用 [UU 自动分发](skills/keysight-ads-simulation/references/uu-batch.md)时，从主机一次发出独立工况，远端后台启动 ADS，完成后主机自动取回 `.ds`、日志和状态。已有共享目录的环境也可用[共享目录批处理](skills/keysight-ads-simulation/references/batch.md)。
 
 ### 用 ADS 验证双音混频器
 

@@ -2,6 +2,12 @@
 
 ## ADS batch exchange
 
+`prepare(plan, run, *, local_queue=None)` writes the same v1 packets and
+returns the batch record without network operations. A local queue override
+keeps transport-specific resource settings out of the solver packets.
+The optional [UU controller](../skills/keysight-ads-simulation/references/uu-batch.md)
+uses this entry and the existing compute and collection APIs.
+
 `cst_automation.ads_batch` provides `dispatch(plan, run)`, `publish(run)` and
 `collect(run, *, wait=0)`. These offline functions accept filesystem paths and return
 JSON-compatible reports. `execute(queue, resource, batch, sha256, scratch, runner)`
